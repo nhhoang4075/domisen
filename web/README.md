@@ -24,15 +24,81 @@ Luôn hiện: nút bốn chế độ, dải cảnh báo (gas, đột nhập, boa
 
 **Giọng nói** dùng Web Speech API của trình duyệt, tiếng Việt (`vi-VN`). Chạy trên Chrome và Edge; Firefox chưa hỗ trợ
 nên nút bị ẩn. Trình duyệt chỉ cho dùng micro khi trang mở bằng `localhost` hoặc `https`, nên trên điện thoại
-(mở bằng IP) nút sẽ báo lỗi micro: demo giọng nói trên chính máy chạy server. Chrome gửi tiếng nói lên máy chủ của Google
+mở bằng `http://<IP>` nút sẽ báo lỗi micro: demo giọng nói trên chính máy chạy server, hoặc mở bằng `https` (mục "Cài lên điện thoại"). Chrome gửi tiếng nói lên máy chủ của Google
 để nhận dạng, cần Internet. Câu hiểu được: "bật đèn trần", "đèn ngủ 30 phần trăm", "mở cửa", "đóng rèm",
 "thu giàn phơi", "đèn màu đỏ", "chế độ đi ngủ"... (xem `test/voice.test.ts`).
+
+## Cài lên điện thoại
+
+Dashboard cài được lên màn hình chính như một app (PWA, ứng dụng web cài được): có biểu tượng riêng, mở ra không có
+thanh địa chỉ, thanh thẻ nằm ở đáy màn hình. Không cần app riêng cho iOS hay Android: mọi điều khiển vẫn là trang web này.
+Điện thoại phải cùng WiFi với laptop chạy server, và server phải đang chạy.
+
+Trình duyệt chỉ cho **cài app, dùng service worker và dùng micro** khi trang mở bằng `https` hoặc `localhost`
+([MDN](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Guides/Making_PWAs_installable)).
+Trên điện thoại trang mở bằng IP của laptop, nên có hai cách:
+
+| | Cách 1: `http` (không cần làm gì thêm) | Cách 2: `https` (cần chứng chỉ) |
+|---|---|---|
+| Điều khiển, trạng thái, biểu đồ, luật, nhật ký | Có | Có |
+| Biểu tượng trên màn hình chính | Chỉ là lối tắt tới trang | App cài đặt đầy đủ |
+| Service worker (mở nhanh, còn khung trang khi mất mạng) | Không | Có |
+| Giọng nói | Không (trình duyệt chặn micro) | Được phép dùng micro; chưa thử trên Android và iPhone thật |
+
+### Cách 1: lối tắt qua `http`
+
+1. Trên laptop, tìm IP: Mac `ipconfig getifaddr en0`, Windows `ipconfig` (dòng IPv4).
+2. Trên điện thoại mở `http://<IP laptop>:3000`.
+3. Android (Chrome): menu ⋮ > **Thêm vào màn hình chính**. iPhone (Safari): nút Chia sẻ > **Thêm vào MH chính**.
+
+### Cách 2: app đầy đủ qua `https`
+
+Dùng [mkcert](https://github.com/FiloSottile/mkcert) để tạo chứng chỉ cho mạng nội bộ. Làm một lần trên laptop chạy server:
+
+1. Cài mkcert: Mac `brew install mkcert`, Windows `choco install mkcert` hoặc `scoop bucket add extras` rồi `scoop install mkcert`.
+2. Tạo CA riêng của máy và cho laptop tin nó: `mkcert -install`.
+3. Tạo chứng chỉ cho laptop (thay `192.168.1.10` bằng IP laptop; IP đổi thì tạo lại):
+
+   ```bash
+   cd server
+   mkdir certs
+   mkcert -cert-file certs/cert.pem -key-file certs/key.pem localhost 127.0.0.1 192.168.1.10
+   ```
+
+4. Thêm vào `server/.env` rồi chạy lại server (`server/certs/` đã có trong `.gitignore`, không commit):
+
+   ```
+   TLS_CERT_FILE=certs/cert.pem
+   TLS_KEY_FILE=certs/key.pem
+   ```
+
+   Server in `Server chạy ở https://localhost:3000/`. Từ giờ trên laptop cũng mở bằng `https://localhost:3000`.
+
+5. Cho điện thoại tin CA của mkcert. File cần gửi là `rootCA.pem` trong thư mục mà `mkcert -CAROOT` in ra.
+   **Chỉ gửi `rootCA.pem`, không bao giờ gửi `rootCA-key.pem`**: ai có file khóa đó tạo được chứng chỉ giả mà máy bạn tin.
+   - iPhone: gửi `rootCA.pem` qua AirDrop hoặc email, mở file để cài hồ sơ (Cài đặt > Đã tải về hồ sơ),
+     rồi vào Cài đặt > Cài đặt chung > Giới thiệu > Cài đặt tin cậy chứng nhận, bật tin cậy cho chứng chỉ mkcert.
+   - Android: Cài đặt > Bảo mật > Mã hóa và thông tin xác thực > Cài đặt chứng chỉ > Chứng chỉ CA (tên mục khác nhau theo hãng máy).
+     Một số máy hoặc bản Chrome không tin CA do người dùng tự cài; khi đó trang vẫn báo "không an toàn", dùng Cách 1.
+6. Trên điện thoại mở `https://<IP laptop>:3000`, rồi cài:
+   - Android (Chrome): menu ⋮ > **Cài đặt ứng dụng** (hoặc **Thêm vào màn hình chính**).
+   - iPhone: nút Chia sẻ > **Thêm vào MH chính**. iOS 16.4 trở lên làm được từ Safari, Chrome, Edge hoặc Firefox; bản cũ hơn chỉ từ Safari.
+
+Board ESP32 và broker không đổi gì: HTTPS chỉ là đường giữa trình duyệt và server.
+
+### Mất kết nối
+
+App không có dữ liệu riêng: mọi trạng thái lấy từ server. Mất WiFi hoặc server tắt thì app vẫn mở được khung trang
+(Cách 2), hiện "Mất kết nối server, đang nối lại" và tự nối lại khi có mạng. Service worker (`public/sw.js`) không bao giờ
+lưu đệm API hay WebSocket, nên trạng thái thiết bị trên app luôn là thật.
 
 ## Cấu trúc
 
 | File | Việc |
 |---|---|
 | `index.html`, `src/main.tsx` | Điểm vào |
+| `public/` | App trên điện thoại: `manifest.webmanifest`, `sw.js` (service worker), `icons/` (PNG vẽ từ `icon.svg` và `icon-maskable.svg`, ví dụ `rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png`). Server phục vụ `sw.js` và `icons/` ở đường dẫn cố định (`server/src/pwa.ts`) |
+| `src/pwa.ts` | Đăng ký service worker, chỉ khi trang mở bằng `https` hoặc `localhost` |
 | `src/App.tsx` | Thanh trên cùng, cảnh báo, các thẻ: Điều khiển, Biểu đồ, Luật, Nhật ký, Cài đặt |
 | `src/useHouse.ts` | Nối WebSocket `/ws`, tự nối lại khi mất kết nối |
 | `src/houseState.ts` | Dựng trạng thái nhà từ tin WebSocket (hàm thuần, có test) |
@@ -50,6 +116,6 @@ Chạy trong thư mục `web` (cài một lần bằng `bun install` ở thư m�
 
 | Lệnh | Việc |
 |---|---|
-| `bun test` | Test trạng thái nhà, biểu đồ, giọng nói, mô tả luật, mặt bằng, dựng HTML của các thành phần |
+| `bun test` | Test trạng thái nhà, biểu đồ, giọng nói, mô tả luật, mặt bằng, dựng HTML của các thành phần, service worker |
 | `bun run typecheck` | Kiểm tra kiểu TypeScript |
 | `bun run build` | Gói thử trang web ra `web/dist` (đã gitignore), để chắc không lỗi import |

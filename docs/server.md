@@ -35,6 +35,7 @@ Biến môi trường, Bun tự đọc file `server/.env` (sao từ `server/.env
 | `MQTT_USERNAME`, `MQTT_PASSWORD` | có | Tài khoản trong `broker/passwd` |
 | `DATABASE_URL` | có | Ví dụ `postgres://postgres:postgres@localhost:5432/domisen` |
 | `PORT` | không | Cổng HTTP, mặc định `3000` |
+| `TLS_CERT_FILE`, `TLS_KEY_FILE` | không | Đường dẫn chứng chỉ và khóa (PEM). Điền cả hai thì server chạy HTTPS và WebSocket `wss` ở cùng cổng; điền một thì dừng. Cần khi cài dashboard lên điện thoại (`web/README.md`) |
 
 ## Nhận tin MQTT
 
@@ -201,6 +202,9 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt.
 | `GET /api/rules/fields` | `{"devices":[{"deviceId","label","fields":{"temp":"number"}}]}`: trường dùng làm điều kiện được |
 | `POST /api/demo/gas` | `{"on":true}` hoặc `{"on":false}`. `202` |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
+
+Ngoài API, server phục vụ trang web ở `/` và file của app trên điện thoại (`server/src/pwa.ts`): `GET /sw.js` (service worker, `Cache-Control: no-cache`)
+và `GET /icons/<tên>` (biểu tượng trong `web/public/icons`, manifest trỏ tới đây).
 
 ## WebSocket `/ws`
 

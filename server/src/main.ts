@@ -6,6 +6,7 @@ import { PostgresStore } from "./adapters/postgres.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
 import { createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes } from "./http.ts";
+import { pwaRoutes } from "./pwa.ts";
 import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
@@ -16,8 +17,19 @@ import dashboard from "../../web/index.html";
 /** Tắt server lâu hơn bấy nhiêu thì thoát luôn. */
 const SHUTDOWN_TIMEOUT_MS = 5000;
 
+/** Đọc chứng chỉ HTTPS (xem web/README.md, mục "Cài lên điện thoại"). Thiếu file thì dừng và nói rõ file nào. */
+async function readTls(files: { certFile: string; keyFile: string }): Promise<{ cert: string; key: string }> {
+  const read = async (path: string, name: string) => {
+    const file = Bun.file(path);
+    if (!(await file.exists())) throw new ConfigError(`Không thấy file ${name}: ${path}`);
+    return file.text();
+  };
+  return { cert: await read(files.certFile, "TLS_CERT_FILE"), key: await read(files.keyFile, "TLS_KEY_FILE") };
+}
+
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
+  const tls = config.tls ? await readTls(config.tls) : undefined;
 
   const store = await PostgresStore.connect(config.databaseUrl).catch((e: unknown) => {
     throw new ConfigError(`Không nối được PostgreSQL (${String(e)}). Kiểm tra DATABASE_URL và PostgreSQL đã chạy chưa.`);
@@ -61,8 +73,10 @@ async function main(): Promise<void> {
     broker,
     port: config.port,
     development: process.env.NODE_ENV !== "production",
+    tls,
     routes: {
       "/": dashboard,
+      ...pwaRoutes(),
       ...fixedRuleRoutes(fixedRules),
       ...modeRoutes(modes, store),
       ...userRuleRoutes(userRules),
