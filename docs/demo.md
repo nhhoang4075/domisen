@@ -28,7 +28,7 @@ Theo kịch bản 6 phút trong `docs/plan/ke-hoach.html`, thêm phần chuẩn 
 | 0:00 | Giới thiệu mô hình và mặt bằng trên dashboard | | Thẻ Điều khiển, mặt bằng nhà |
 | 0:30 | Bấm số 1 trên mặt bằng; kéo thanh trượt đèn trần | Đèn sáng, sáng dần | Vòng số 1 chuyển xanh |
 | 1:00 | Bấm nút giọng nói, nói "bật quạt" | Quạt chạy | Thông báo "Nghe: ..." |
-| 1:30 | Bấm "Đi ngủ" trước cho nhà tối, rồi quẹt thẻ ở cửa | Cửa mở, màn hình "Chào mừng về nhà", đèn bật, rèm mở, đèn màu ấm | Chế độ chuyển "Về nhà", nhật ký "Thẻ ... quẹt ở cửa" |
+| 1:30 | Bấm "Đi ngủ" trước cho nhà tối, rồi quẹt thẻ ở cửa | Cửa mở, màn hình "Chào mừng về nhà", đèn bật, rèm mở, đèn màu ấm | Chế độ chuyển "Về nhà", nhật ký `Quẹt thẻ đã đăng ký "..." ở cửa` |
 | 2:15 | Che cảm biến ánh sáng; hà hơi vào DHT22 | Đèn bật, rèm đóng; quạt chạy | Nhật ký "Luật (trời tối và có người)" |
 | 3:00 | Thẻ Luật: bấm luật mẫu "Chuyển động thì đèn màu đỏ", Lưu, rồi vẫy tay trước PIR | Đèn màu đỏ | Nhật ký "Luật ... chạy" |
 | 3:45 | Bấm "Vắng nhà", **đợi 10 giây**, mở cửa sổ phòng ngủ | Còi kêu | Dải đỏ "Đột nhập khi vắng nhà" |
