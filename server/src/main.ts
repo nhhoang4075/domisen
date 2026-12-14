@@ -73,8 +73,8 @@ async function main(): Promise<void> {
       log.error("Tắt server quá 5 giây, thoát luôn");
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS).unref();
-    // true: đóng luôn các WebSocket đang mở (tab dashboard), nếu không stop() chờ mãi.
     userRules.stop();
+    // true: đóng luôn các WebSocket đang mở (tab dashboard), nếu không stop() chờ mãi.
     await server.stop(true);
     await broker.close();
     await store.close();
