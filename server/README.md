@@ -43,7 +43,7 @@ bun run start      # hoặc bun run dev: tự chạy lại khi sửa code
 ```
 
 Lần đầu server tự tạo bảng. Thấy `Server chạy ở http://localhost:3000/` và `Đã nối broker ...` là xong.
-Mở <http://localhost:3000> để dùng dashboard (thư mục `web/`).
+Mở <http://localhost:3000> để dùng dashboard (thư mục `web/`). Cài lên điện thoại như một app: [`web/README.md`](../web/README.md#cài-lên-điện-thoại).
 Thử nhanh: `curl http://localhost:3000/api/state`, hoặc gửi lệnh:
 
 ```bash
@@ -56,7 +56,7 @@ Windows PowerShell (`curl` ở đây là lệnh khác): `Invoke-RestMethod -Meth
 
 | Lệnh | Việc |
 |---|---|
-| `bun test` | Test lõi, dịch vụ, API, adapter MQTT (broker Aedes chạy trong test), store bản giả. Không cần broker hay PostgreSQL |
+| `bun test` | Test lõi, dịch vụ, API, adapter MQTT (broker Aedes chạy trong test), store bản giả. Không cần broker hay PostgreSQL. Test HTTPS cần lệnh `openssl`, không có thì tự bỏ qua |
 | `TEST_DATABASE_URL=postgres://.../domisen_test bun test` | Thêm contract test của `PostgresStore`. Database phải tên kết thúc bằng `_test` vì test xóa sạch nó |
 | `bun run typecheck` | Kiểm tra kiểu TypeScript |
 

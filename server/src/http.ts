@@ -23,6 +23,8 @@ export interface HttpDeps {
   /** Đường dẫn thêm (các phần sau gắn vào: chế độ, luật, trang web...). */
   routes?: Record<string, unknown>;
   development?: boolean;
+  /** Nội dung chứng chỉ và khóa (PEM), không phải đường dẫn. Có thì chạy HTTPS và WebSocket wss. */
+  tls?: { cert: string; key: string };
 }
 
 export class HttpError extends Error {
@@ -178,6 +180,8 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
     port: deps.port,
     // Chế độ phát triển: Bun gói lại trang web mỗi khi sửa file và hiện lỗi chi tiết.
     development: deps.development ?? false,
+    // Tài liệu: https://bun.com/docs/runtime/http/tls
+    ...(deps.tls ? { tls: deps.tls } : {}),
     routes: {
       "/api/health": () => json({ ok: true, broker: broker.connected() }),
 

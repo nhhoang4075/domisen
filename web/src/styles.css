@@ -219,3 +219,35 @@ legend { display: flex; gap: 6px; align-items: center; font-weight: 600; padding
 .rule-row { display: flex; gap: 6px; align-items: center; justify-content: space-between; }
 .rule-parts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .rule-parts input[type="number"] { width: 5.5em; }
+
+/* Điện thoại và app cài lên màn hình chính (PWA).
+   env(safe-area-inset-*): chừa chỗ tai thỏ và thanh home (cần viewport-fit=cover trong index.html). */
+.topbar { padding-top: calc(12px + env(safe-area-inset-top)); padding-left: calc(20px + env(safe-area-inset-left)); padding-right: calc(20px + env(safe-area-inset-right)); }
+
+@media (pointer: coarse) {
+  /* Ngón tay cần vùng chạm khoảng 44 px. */
+  button { min-height: 40px; }
+  .toggle { min-height: 40px; }
+  input[type="range"] { height: 32px; }
+}
+
+@media (max-width: 640px) {
+  .topbar { padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); gap: 8px; }
+  /* Thanh thẻ thành thanh cố định ở đáy màn hình như app điện thoại, ngón cái với tới được. */
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; margin: 0;
+    display: flex; flex-wrap: nowrap; gap: 0; justify-content: space-around;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 4px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+  }
+  .tabs a { flex: 1; text-align: center; padding: 12px 2px; font-size: 0.8rem; border-radius: 8px; }
+  main { padding: 12px 12px calc(96px + env(safe-area-inset-bottom)); }
+  .subbar { padding: 8px 12px; }
+  .modes { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; }
+  .grid { grid-template-columns: 1fr; }
+  .charts { grid-template-columns: 1fr; }
+  .toasts { right: 12px; left: 12px; bottom: calc(72px + env(safe-area-inset-bottom)); max-width: none; }
+  .alert { padding: 10px 12px; }
+  .log li { grid-template-columns: 12px 1fr; }
+  .log li time { grid-column: 1 / -1; }
+}
