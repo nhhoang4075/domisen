@@ -1,0 +1,94 @@
+// Khung trang: thanh trên cùng, cảnh báo, các thẻ (tab) chuyển bằng địa chỉ #...
+
+import { useEffect, useState } from "react";
+import { AlertBanner, Toasts } from "./components/Alerts.tsx";
+import { ClimateChart } from "./components/ClimateChart.tsx";
+import { DeviceCard } from "./components/DeviceCard.tsx";
+import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
+import { boardOnline, type HouseView } from "./houseState.ts";
+import { DEVICES, ROOMS } from "./shared.ts";
+import { useHouse, type Connection } from "./useHouse.ts";
+
+const TABS = [
+  { id: "dieu-khien", label: "Điều khiển" },
+  { id: "bieu-do", label: "Biểu đồ" },
+  { id: "cai-dat", label: "Cài đặt" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+function useTab(): TabId {
+  const read = (): TabId => {
+    const id = location.hash.slice(1);
+    return TABS.some((t) => t.id === id) ? (id as TabId) : "dieu-khien";
+  };
+  const [tab, setTab] = useState(read);
+  useEffect(() => {
+    const onHash = () => setTab(read());
+    addEventListener("hashchange", onHash);
+    return () => removeEventListener("hashchange", onHash);
+  }, []);
+  return tab;
+}
+
+export function App() {
+  const { view, connection } = useHouse();
+  const tab = useTab();
+  return (
+    <>
+      <header className="topbar">
+        <h1>Domisen</h1>
+        <ConnectionBadge connection={connection} view={view} />
+        <nav className="tabs">
+          {TABS.map((t) => (
+            <a key={t.id} href={`#${t.id}`} className={t.id === tab ? "active" : ""} aria-current={t.id === tab ? "page" : undefined}>
+              {t.label}
+            </a>
+          ))}
+        </nav>
+      </header>
+      <AlertBanner alerts={view.alerts} />
+      <main>
+        {tab === "dieu-khien" && <Controls view={view} />}
+        {tab === "bieu-do" && <ClimateChart liveTemp={view.devices["living/climate"]?.state.temp} />}
+        {tab === "cai-dat" && <FixedRuleSettingsPanel />}
+      </main>
+      <Toasts />
+    </>
+  );
+}
+
+function Controls({ view }: { view: HouseView }) {
+  const rooms = Object.keys(ROOMS).filter((room) => DEVICES.some((d) => d.id.startsWith(`${room}/`)));
+  return (
+    <>
+      {rooms.map((room) => (
+        <section key={room} className="room">
+          <h2>{ROOMS[room]}</h2>
+          <div className="grid">
+            {DEVICES.filter((d) => d.id.startsWith(`${room}/`)).map((d) => (
+              <DeviceCard key={d.id} device={d} snapshot={view.devices[d.id]} online={boardOnline(view, d.board)} />
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+const BOARD_LABELS: Record<string, string> = { guard: "Board an ninh", comfort: "Board tiện nghi" };
+
+function ConnectionBadge({ connection, view }: { connection: Connection; view: HouseView }) {
+  if (connection !== "open") {
+    return <span className="badge warning">{connection === "connecting" ? "Đang nối server..." : "Mất kết nối server, đang nối lại"}</span>;
+  }
+  return (
+    <span className="boards">
+      {Object.entries(BOARD_LABELS).map(([board, label]) => (
+        <span key={board} className={`badge ${boardOnline(view, board) ? "good" : "muted"}`}>
+          {label}: {boardOnline(view, board) ? "đang chạy" : "mất kết nối"}
+        </span>
+      ))}
+    </span>
+  );
+}
