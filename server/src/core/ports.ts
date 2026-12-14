@@ -30,6 +30,18 @@ export interface Clock {
 
 export const systemClock: Clock = { now: () => new Date() };
 
+/** Hẹn giờ chạy một việc sau một khoảng. Trả về hàm hủy. */
+export interface Timers {
+  after(ms: number, fn: () => void): () => void;
+}
+
+export const systemTimers: Timers = {
+  after(ms, fn) {
+    const handle = setTimeout(fn, ms);
+    return () => clearTimeout(handle);
+  },
+};
+
 export interface Logger {
   info(message: string): void;
   warn(message: string): void;

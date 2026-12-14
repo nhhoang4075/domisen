@@ -34,6 +34,8 @@ const SOURCE_LABELS: Record<CommandSource, string> = {
 /** Phần tự động hóa gắn thêm vào server (luật, chế độ...). */
 export interface Automation {
   onDeviceChange?(change: DeviceChange): void | Promise<void>;
+  /** Server vừa gửi một lệnh (từ web, luật hay chế độ). Luật dùng để biết người dùng đã tự điều khiển. */
+  onCommand?(deviceId: string, command: Command, source: CommandSource): void;
 }
 
 export type SendResult =
@@ -79,7 +81,8 @@ export class Domisen {
   }
 
   /** Kiểm tra rồi gửi lệnh xuống board. Không đợi board trả lời: state mới sẽ đến qua MQTT. */
-  async sendCommand(deviceId: string, body: unknown, source: CommandSource): Promise<SendResult> {
+  /** `note`: ghi thêm vào nhật ký, ví dụ tên luật. */
+  async sendCommand(deviceId: string, body: unknown, source: CommandSource, note?: string): Promise<SendResult> {
     const checked = checkCommand(deviceId, body);
     if (!checked.ok) return { ...checked, reason: "invalid" };
     if (!this.deps.broker.connected()) {
@@ -87,12 +90,20 @@ export class Domisen {
     }
     this.deps.broker.publish(topics.cmdTopic(deviceId), JSON.stringify(checked.command), { retain: false });
     const device = findDevice(deviceId)!;
+    for (const automation of this.automations) {
+      try {
+        automation.onCommand?.(deviceId, checked.command, source);
+      } catch (e) {
+        this.deps.log.error(`Lỗi tự động hóa khi gửi lệnh ${deviceId}`, e);
+      }
+    }
+    const who = note ? `${SOURCE_LABELS[source]} (${note})` : SOURCE_LABELS[source];
     await this.record({
       kind: "command",
       severity: "info",
       deviceId,
-      message: `${SOURCE_LABELS[source]}: ${describeCommand(device, checked.command)}`,
-      data: { source, command: checked.command },
+      message: `${who}: ${describeCommand(device, checked.command)}`,
+      data: { source, command: checked.command, ...(note ? { note } : {}) },
     });
     return checked;
   }
