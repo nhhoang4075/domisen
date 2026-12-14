@@ -168,7 +168,7 @@ export class HomeModes implements Automation {
         kind: "card",
         severity: "info",
         deviceId: CARD_READER,
-        message: `Thẻ ${card.name} quẹt ở cửa`,
+        message: `Quẹt thẻ đã đăng ký "${card.name}" ở cửa`,
         data: { uid },
       });
       await this.setMode("home", "card");
@@ -179,7 +179,7 @@ export class HomeModes implements Automation {
       kind: "card",
       severity: "warning",
       deviceId: CARD_READER,
-      message: `Thẻ lạ ${uid} quẹt ở cửa`,
+      message: `Quẹt thẻ lạ ${uid} ở cửa`,
       data: { uid },
     });
     await this.showBriefly("Thẻ không\nhợp lệ");
