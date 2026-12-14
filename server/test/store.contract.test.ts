@@ -1,0 +1,80 @@
+// Contract test của port Store: cùng một bộ test chạy cho bản giả (MemoryStore) và PostgreSQL.
+// PostgreSQL chỉ chạy khi có TEST_DATABASE_URL, và tên database phải kết thúc bằng _test vì test xóa sạch dữ liệu.
+//   TEST_DATABASE_URL=postgres://postgres@localhost:5432/domisen_test bun test
+
+import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { MemoryStore } from "../src/adapters/memory.ts";
+import { PostgresStore } from "../src/adapters/postgres.ts";
+import type { Store } from "../src/core/ports.ts";
+
+const TEST_URL = process.env.TEST_DATABASE_URL;
+
+/** Kết nối tới database test, xóa sạch rồi chạy migration. */
+export async function freshPostgres(): Promise<PostgresStore> {
+  if (!TEST_URL) throw new Error("thiếu TEST_DATABASE_URL");
+  const name = new URL(TEST_URL).pathname.slice(1);
+  if (!name.endsWith("_test")) throw new Error(`TEST_DATABASE_URL phải trỏ tới database tên kết thúc bằng _test, đang là "${name}"`);
+  const store = await PostgresStore.connect(TEST_URL);
+  await store.sql.unsafe("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+  await store.migrate();
+  return store;
+}
+
+const factories: [string, () => Promise<Store>][] = [["MemoryStore", async () => new MemoryStore()]];
+if (TEST_URL) factories.push(["PostgresStore", freshPostgres]);
+
+const opened: PostgresStore[] = [];
+afterAll(async () => {
+  for (const s of opened) await s.close();
+});
+
+describe.each(factories)("Store: %s", (_name, make) => {
+  let store: Store;
+  beforeEach(async () => {
+    store = await make();
+    if (store instanceof PostgresStore) opened.push(store);
+  });
+
+  test("addEvent trả về id tăng dần và đủ trường", async () => {
+    const at = new Date("2026-12-14T10:00:00Z");
+    const a = await store.addEvent({ at, kind: "gas", severity: "alarm", deviceId: "kitchen/gas", message: "Có gas", data: { alarm: true } });
+    const b = await store.addEvent({ at, kind: "node", severity: "info", message: "Board guard đã kết nối" });
+    expect(b.id).toBeGreaterThan(a.id);
+    expect(a).toMatchObject({ at: "2026-12-14T10:00:00.000Z", kind: "gas", severity: "alarm", deviceId: "kitchen/gas", message: "Có gas", data: { alarm: true } });
+    expect(b).toMatchObject({ deviceId: null, data: null });
+  });
+
+  test("listEvents: mới nhất trước, giới hạn và phân trang theo id", async () => {
+    const at = new Date("2026-12-14T10:00:00Z");
+    for (let i = 1; i <= 5; i++) await store.addEvent({ at, kind: "command", severity: "info", message: `lệnh ${i}` });
+    const page1 = await store.listEvents({ limit: 2 });
+    expect(page1.map((e) => e.message)).toEqual(["lệnh 5", "lệnh 4"]);
+    const page2 = await store.listEvents({ limit: 2, beforeId: page1[1]!.id });
+    expect(page2.map((e) => e.message)).toEqual(["lệnh 3", "lệnh 2"]);
+  });
+
+  test("climateHistory: trung bình theo khoảng, bỏ giá trị null, cũ trước, trong khoảng thời gian", async () => {
+    const t = (s: string) => new Date(`2026-12-14T10:${s}Z`);
+    await store.saveReading("living/climate", { temp: 27, humidity: 60 }, t("00:05"));
+    await store.saveReading("living/climate", { temp: 28, humidity: 62 }, t("00:35"));
+    await store.saveReading("living/climate", { temp: null, humidity: null }, t("00:50"));
+    await store.saveReading("living/climate", { temp: 30, humidity: 70 }, t("01:10"));
+    await store.saveReading("living/fan", { on: true, level: 50 }, t("00:20"));
+    await store.saveReading("living/climate", { temp: 40, humidity: 90 }, t("09:00")); // ngoài khoảng
+
+    const points = await store.climateHistory({ from: t("00:00"), to: t("05:00"), bucketSeconds: 60 });
+    expect(points).toEqual([
+      { at: "2026-12-14T10:00:00.000Z", temp: 27.5, humidity: 61 },
+      { at: "2026-12-14T10:01:00.000Z", temp: 30, humidity: 70 },
+    ]);
+  });
+
+  test("setting: chưa có thì undefined, ghi đè được, giữ kiểu JSON", async () => {
+    expect(await store.getSetting("thresholds")).toBeUndefined();
+    await store.setSetting("thresholds", { fanOn: 30 });
+    await store.setSetting("thresholds", { fanOn: 29.5, fanOff: 28 });
+    expect(await store.getSetting<Record<string, number>>("thresholds")).toEqual({ fanOn: 29.5, fanOff: 28 });
+    await store.setSetting("mode", "sleep");
+    expect(await store.getSetting<string>("mode")).toBe("sleep");
+  });
+});

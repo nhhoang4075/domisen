@@ -1,0 +1,116 @@
+// Store thật bằng PostgreSQL, dùng client có sẵn của Bun (Bun.SQL), không thêm thư viện.
+// Tài liệu: https://bun.com/docs/runtime/sql
+
+import { SQL } from "bun";
+import { readdir } from "node:fs/promises";
+import { join } from "node:path";
+import type { Store } from "../core/ports.ts";
+import type { ClimatePoint, HouseEvent, NewEvent, Severity } from "../core/types.ts";
+
+const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
+
+export class PostgresStore implements Store {
+  constructor(readonly sql: SQL) {}
+
+  static async connect(url: string): Promise<PostgresStore> {
+    const sql = new SQL(url);
+    await sql`SELECT 1`;
+    return new PostgresStore(sql);
+  }
+
+  /** Chạy các file migrations/*.sql chưa chạy, theo thứ tự tên. Trả về tên các file vừa chạy. */
+  async migrate(): Promise<string[]> {
+    await this.sql`CREATE TABLE IF NOT EXISTS schema_migrations (
+      name text PRIMARY KEY,
+      applied_at timestamptz NOT NULL DEFAULT now()
+    )`;
+    const done = new Set((await this.sql`SELECT name FROM schema_migrations`).map((r: { name: string }) => r.name));
+    const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
+    const applied: string[] = [];
+    for (const name of files) {
+      if (done.has(name)) continue;
+      const text = await Bun.file(join(MIGRATIONS_DIR, name)).text();
+      await this.sql.begin(async (tx) => {
+        await tx.unsafe(text);
+        await tx`INSERT INTO schema_migrations (name) VALUES (${name})`;
+      });
+      applied.push(name);
+    }
+    return applied;
+  }
+
+  async saveReading(deviceId: string, state: unknown, at: Date): Promise<void> {
+    await this.sql`INSERT INTO readings (device_id, state, at) VALUES (${deviceId}, ${state as object}, ${at})`;
+  }
+
+  async addEvent(event: NewEvent): Promise<HouseEvent> {
+    const data = event.data === undefined ? null : this.sql.json(event.data as never);
+    const [row] = await this.sql`
+      INSERT INTO events (at, kind, severity, device_id, message, data)
+      VALUES (${event.at}, ${event.kind}, ${event.severity}, ${event.deviceId ?? null}, ${event.message}, ${data})
+      RETURNING *`;
+    return toEvent(row);
+  }
+
+  async listEvents(options: { limit: number; beforeId?: number }): Promise<HouseEvent[]> {
+    const rows =
+      options.beforeId === undefined
+        ? await this.sql`SELECT * FROM events ORDER BY id DESC LIMIT ${options.limit}`
+        : await this.sql`SELECT * FROM events WHERE id < ${options.beforeId} ORDER BY id DESC LIMIT ${options.limit}`;
+    return rows.map(toEvent);
+  }
+
+  async climateHistory(options: { from: Date; to: Date; bucketSeconds: number }): Promise<ClimatePoint[]> {
+    const rows = await this.sql`
+      SELECT date_bin(make_interval(secs => ${options.bucketSeconds}), at, timestamptz '2000-01-01 00:00:00+00') AS bucket,
+             round(avg((state->>'temp')::numeric), 1)::float8     AS temp,
+             round(avg((state->>'humidity')::numeric), 1)::float8 AS humidity
+      FROM readings
+      WHERE device_id = 'living/climate' AND at >= ${options.from} AND at <= ${options.to}
+      GROUP BY bucket
+      HAVING count(state->>'temp') > 0 OR count(state->>'humidity') > 0
+      ORDER BY bucket`;
+    return rows.map((r: { bucket: Date; temp: number | null; humidity: number | null }) => ({
+      at: r.bucket.toISOString(),
+      temp: r.temp,
+      humidity: r.humidity,
+    }));
+  }
+
+  async getSetting<T>(key: string): Promise<T | undefined> {
+    const [row] = await this.sql`SELECT value FROM settings WHERE key = ${key}`;
+    return row ? (row.value as T) : undefined;
+  }
+
+  async setSetting(key: string, value: unknown): Promise<void> {
+    await this.sql`
+      INSERT INTO settings (key, value) VALUES (${key}, ${this.sql.json(value as never)})
+      ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
+  }
+
+  async close(): Promise<void> {
+    await this.sql.close({ timeout: 5 });
+  }
+}
+
+interface EventRow {
+  id: string | number;
+  at: Date;
+  kind: string;
+  severity: Severity;
+  device_id: string | null;
+  message: string;
+  data: unknown;
+}
+
+function toEvent(row: EventRow): HouseEvent {
+  return {
+    id: Number(row.id),
+    at: row.at.toISOString(),
+    kind: row.kind,
+    severity: row.severity,
+    deviceId: row.device_id,
+    message: row.message,
+    data: row.data ?? null,
+  };
+}

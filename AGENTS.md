@@ -1,6 +1,6 @@
 # AGENTS.md: hướng dẫn cho người và coding agent làm việc trên Domisen
 
-Domisen là mô hình nhà thông minh gồm 2 board ESP32 (`guard` và `comfort`) nói chuyện với một server qua MQTT. Hiện đã làm phần firmware; server và web làm sau.
+Domisen là mô hình nhà thông minh gồm 2 board ESP32 (`guard` và `comfort`) nói chuyện với một server qua MQTT. Firmware nằm ở `firmware/` (PlatformIO, C++), server ở `server/` (Bun, TypeScript, PostgreSQL).
 
 ## Đọc trước khi làm
 
@@ -9,6 +9,7 @@ Domisen là mô hình nhà thông minh gồm 2 board ESP32 (`guard` và `comfort
 3. `docs/mqtt-topics.md`: tên topic và nội dung tin của từng thiết bị. Đây là hợp đồng.
 4. `docs/gpio.md`: chân GPIO và cách đấu dây.
 5. `docs/giai-thich-code.html`: giải thích code và các linh kiện (mở bằng trình duyệt).
+6. `docs/server.md`: hành vi, API, WebSocket và bảng dữ liệu của server. Làm server thì đọc file này như `docs/architecture.md`.
 
 ## Luật không được phá
 
@@ -49,6 +50,16 @@ PlatformIO (xem README). Mọi lệnh chạy trong thư mục `firmware`:
 | `bash tools/check-purity.sh` | Lõi không dính phần cứng |
 | `pio run` | Biên dịch cả hai board (cần `include/domisen_config.h`, sao từ `domisen_config.example.h`, giá trị giả cũng được để biên dịch) |
 
+Server (mọi lệnh chạy trong thư mục `server`, cài một lần bằng `bun install` ở thư mục gốc):
+
+| Lệnh | Việc |
+|---|---|
+| `bun test` | Test lõi, dịch vụ, API, adapter MQTT với bản giả và broker chạy trong test |
+| `TEST_DATABASE_URL=postgres://.../domisen_test bun test` | Thêm contract test của PostgreSQL (CI luôn chạy) |
+| `bun run typecheck` | Kiểm tra kiểu TypeScript |
+
+Thư viện npm ghim cứng phiên bản (không dùng `^`), `bun.lock` đưa lên git.
+
 Nạp lên board là việc của người có phần cứng. Người viết code không cần board: dùng bản giả để chứng minh code đúng, rồi ghi trong PR những gì cần thử trên board.
 
 ## Commit
@@ -66,7 +77,8 @@ Tiếng Việt, một dòng đầu ngắn nói rõ việc đã làm, ví dụ `T
 
 ## Xong nghĩa là
 
-- `pio test -e native`, `bash tools/check-purity.sh` và `pio run` đều xanh.
+- Firmware: `pio test -e native`, `bash tools/check-purity.sh` và `pio run` đều xanh.
+- Server: `bun test` (có `TEST_DATABASE_URL`) và `bun run typecheck` đều xanh.
 - Đã đối chiếu **từng yêu cầu** trong issue và `docs/mqtt-topics.md` với code. Giá trị trong test lấy từ tài liệu, không lấy từ code.
 - Tài liệu liên quan đã cập nhật nếu hành vi thật đổi (và chỉ khi chủ dự án đã duyệt đổi).
 - PR có checklist cần thử trên board.

@@ -13,9 +13,9 @@ comfort (ESP32 B: khách, ngủ) ─┘
 |---|---|
 | `firmware/` | PlatformIO, 2 board `guard` và `comfort`. Kiến trúc lõi và adapter, xem [`docs/architecture.md`](docs/architecture.md) |
 | `broker/` | Cấu hình Mosquitto (có mật khẩu), chạy giống nhau trên Mac và Windows |
-| `server/` | Nhận MQTT, lưu dữ liệu, API (chưa làm) |
+| `server/` | Bun + PostgreSQL: nhận MQTT, lưu số đo và nhật ký, API và WebSocket cho web. Cách chạy: [`server/README.md`](server/README.md) |
 | `web/` | Dashboard (chưa làm) |
-| `docs/` | Bảng GPIO, quy ước MQTT, kiến trúc, kế hoạch. Mở `docs/giai-thich-code.html` bằng trình duyệt để xem giải thích code bằng hình |
+| `docs/` | Bảng GPIO, quy ước MQTT, kiến trúc, server ([`docs/server.md`](docs/server.md)), kế hoạch. Mở `docs/giai-thich-code.html` bằng trình duyệt để xem giải thích code bằng hình |
 
 ## Tên board
 
