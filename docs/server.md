@@ -122,8 +122,8 @@ Thiết bị không có trong cột lệnh thì giữ nguyên. Thời gian và m
 
 Thẻ được phép lưu ở bảng `cards` (thêm, xóa trên web hoặc `POST/DELETE /api/cards`). Khi board gửi `entrance/card-reader/state` `{"uid":"..."}`:
 
-- **Thẻ đã đăng ký:** ghi nhật ký "Thẻ <tên> quẹt ở cửa" rồi vào chế độ `home` (mở cửa, bật đèn, mở rèm...). Đang `away` thì thôi canh chống trộm.
-- **Thẻ lạ:** ghi nhật ký mức `warning`, nhớ UID để web hiện nút "Thêm thẻ này", màn hình cửa hiện "Thẻ không\nhợp lệ" **5 giây** rồi trả lại chữ cũ. Không mở cửa.
+- **Thẻ đã đăng ký:** ghi nhật ký `Quẹt thẻ đã đăng ký "<tên>" ở cửa` rồi vào chế độ `home` (mở cửa, bật đèn, mở rèm...). Đang `away` thì thôi canh chống trộm.
+- **Thẻ lạ:** ghi nhật ký mức `warning`, nhớ UID để web hiện nút "Dùng UID này", màn hình cửa hiện "Thẻ không\nhợp lệ" **5 giây** rồi trả lại chữ cũ. Không mở cửa.
 - Web nhận tin WebSocket `card` mỗi lần quẹt.
 
 ## Chống trộm
