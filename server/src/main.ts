@@ -1,0 +1,48 @@
+// Điểm vào của server: đọc cấu hình, nối PostgreSQL và broker, lắp các phần lại với nhau.
+// Chạy: cd server && bun run start (xem server/README.md).
+
+import { MqttBroker } from "./adapters/mqtt.ts";
+import { PostgresStore } from "./adapters/postgres.ts";
+import { ConfigError, loadConfig } from "./config.ts";
+import { consoleLogger as log, systemClock } from "./core/ports.ts";
+import { createHttpServer } from "./http.ts";
+import { Domisen } from "./services/domisen.ts";
+
+async function main(): Promise<void> {
+  const config = loadConfig(process.env);
+
+  const store = await PostgresStore.connect(config.databaseUrl).catch((e: unknown) => {
+    throw new ConfigError(`Không nối được PostgreSQL (${String(e)}). Kiểm tra DATABASE_URL và PostgreSQL đã chạy chưa.`);
+  });
+  const applied = await store.migrate();
+  if (applied.length > 0) log.info(`Đã tạo bảng: ${applied.join(", ")}`);
+
+  const broker = MqttBroker.start(
+    { url: config.mqttUrl, username: config.mqttUsername, password: config.mqttPassword },
+    log,
+  );
+  const domisen = new Domisen({ broker, store, clock: systemClock, log });
+  domisen.start();
+
+  const server = createHttpServer({ domisen, store, broker, port: config.port });
+  log.info(`Server chạy ở ${server.url}`);
+
+  const stop = async () => {
+    log.info("Đang tắt server...");
+    await server.stop();
+    await broker.close();
+    await store.close();
+    process.exit(0);
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}
+
+main().catch((e: unknown) => {
+  if (e instanceof ConfigError) {
+    console.error(e.message);
+  } else {
+    console.error("Server dừng vì lỗi:", e);
+  }
+  process.exit(1);
+});
