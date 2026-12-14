@@ -56,7 +56,10 @@ Server đăng ký `domisen/#` mỗi lần nối broker.
 | `node` | Board đổi `online`/`offline` | `warning` khi mất, `info` khi nối |
 | `device` | `bedroom/window` đổi `open`, `entrance/door` đổi `position` (không tính lần đầu) | `info` |
 | `device-error` | Board gửi `.../error` | `warning` |
-| `command` | Server gửi lệnh, kèm nguồn (`Web`, `Luật`, `Chế độ`, `Server`) | `info` |
+| `command` | Server gửi lệnh, kèm nguồn (`Web`, `Luật`, `Chế độ`, `An ninh`, `Server`) | `info` |
+| `mode` | Đổi chế độ | `info` |
+| `card` | Quẹt thẻ | `info` thẻ đúng, `warning` thẻ lạ |
+| `intrusion` | Đột nhập khi vắng nhà; bật `away` lúc cửa sổ mở | `alarm`; `warning` |
 
 ## Cảnh báo
 
@@ -66,6 +69,8 @@ Cảnh báo là thứ đang còn hiệu lực, hiện ở đầu dashboard, khá
 |---|---|---|
 | `gas` (`alarm`) | State `kitchen/gas` có `alarm: true`, kể cả tin retain | `alarm: false` |
 | `node:<board>` (`warning`) | `status` là `offline` | `online` hoặc có uptime |
+| `intrusion` (`alarm`) | Đột nhập khi đang canh chống trộm | Rời `away` |
+| `gas-demo` (`alarm`) | `POST /api/demo/gas` `{"on":true}` | `{"on":false}` |
 
 ## Luật tự động cố định
 
@@ -98,6 +103,43 @@ Cài đặt mặc định (lưu ở bảng `settings`, khóa `fixed-rules`; đ�
 
 Mẹo demo (theo kế hoạch): đặt `onAtOrAbove` chỉ cao hơn nhiệt độ phòng khoảng 1°C để hà hơi vào DHT22 là quạt chạy.
 
+## Chế độ
+
+`services/modes.ts`. Đổi chế độ bằng web (`POST /api/mode`), bằng MQTT (`domisen/mode/set`, xem `docs/mqtt-topics.md`) hoặc quẹt thẻ.
+Mỗi lần đổi: lưu vào `settings` (khóa `mode`), gửi `domisen/mode/state` `{"mode":"..."}` (retain), ghi nhật ký, rồi gửi lệnh của chế độ (nguồn `Chế độ`).
+Chọn lại chế độ đang ở thì làm lại từ đầu. Lúc khởi động server chỉ đọc chế độ đã lưu và gửi `mode/state`, không gửi lệnh thiết bị. Chưa lưu thì là `home`.
+
+| Chế độ | Lệnh gửi | Luật cố định tạm dừng |
+|---|---|---|
+| `home` Về nhà | Cửa `open` (tự `closed` sau **10 giây** nếu người dùng không tự điều khiển cửa), màn hình "Chào mừng\nvề nhà", đèn trần bật 80, rèm `open`, đèn màu trắng ấm `#FFB46B` mức 60, đèn ngủ tắt | |
+| `sleep` Đi ngủ | Đèn trần tắt, đèn màu tắt, đèn ngủ bật 20, rèm `closed`, cửa `closed`, màn hình "Chúc ngủ ngon" | `autoLight` (đi lại ban đêm không bật đèn trần) |
+| `guest` Tiếp khách | Đèn trần bật 100, rèm `open`, quạt bật 60, đèn màu `#FFB46B` mức 100, màn hình "Xin chào\nquý khách" | |
+| `away` Vắng nhà | Tắt đèn trần, đèn ngủ, đèn màu, quạt; rèm `closed`, cửa `closed`, màn hình "Vắng nhà"; bật chống trộm | `autoLight`, `autoFan` |
+
+Thiết bị không có trong cột lệnh thì giữ nguyên. Thời gian và mức sáng là hằng số trong `core/modes.ts`.
+
+## Thẻ từ
+
+Thẻ được phép lưu ở bảng `cards` (thêm, xóa trên web hoặc `POST/DELETE /api/cards`). Khi board gửi `entrance/card-reader/state` `{"uid":"..."}`:
+
+- **Thẻ đã đăng ký:** ghi nhật ký "Thẻ <tên> quẹt ở cửa" rồi vào chế độ `home` (mở cửa, bật đèn, mở rèm...). Đang `away` thì thôi canh chống trộm.
+- **Thẻ lạ:** ghi nhật ký mức `warning`, nhớ UID để web hiện nút "Thêm thẻ này", màn hình cửa hiện "Thẻ không\nhợp lệ" **5 giây** rồi trả lại chữ cũ. Không mở cửa.
+- Web nhận tin WebSocket `card` mỗi lần quẹt.
+
+## Chống trộm
+
+Bật khi vào `away`, bắt đầu canh sau **10 giây** (để người trong nhà kịp ra; hằng số `ARM_DELAY_SECONDS`).
+Trong lúc canh, `bedroom/window` đổi sang `open: true` hoặc `living/motion` đổi sang `motion: true` thì: bật còi `house/alarm`, bật cảnh báo `intrusion` mức `alarm`
+(ví dụ "Đột nhập khi vắng nhà: cửa sổ phòng ngủ mở") và ghi nhật ký mức `alarm`.
+Bật `away` khi cửa sổ đang mở thì ghi nhật ký nhắc. Rời `away` (chọn chế độ khác hoặc quẹt thẻ đúng) thì thôi canh, xóa cảnh báo và tắt còi,
+**trừ khi đang có gas** (còi lúc đó là của quy tắc an toàn trên board).
+
+## Giả lập rò gas (demo)
+
+Kế hoạch cho phép dùng nút "giả lập rò gas" nếu không được dùng bật lửa gas khi demo. `POST /api/demo/gas` `{"on":true}`: bật cảnh báo `gas-demo`
+("Giả lập rò gas (demo)"), ghi nhật ký, bật còi và quạt hút bằng lệnh MQTT. `{"on":false}` xóa cảnh báo và tắt cả hai.
+Đây là lệnh từ server, **không** phải quy tắc an toàn của board: không chạy khi mất mạng và không khóa quạt hút như gas thật.
+
 ## Kiểm tra lệnh
 
 Trước khi gửi `.../cmd`, server kiểm tra lệnh theo đúng mục của từng loại thiết bị trong `docs/mqtt-topics.md` (board vẫn tự kiểm tra lại).
@@ -117,6 +159,12 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt.
 | `GET /api/events?limit=50&before=<id>` | Nhật ký mới nhất trước. `limit` 1 đến 500, `before` để xem trang cũ hơn |
 | `GET /api/settings/rules` | Cài đặt luật tự động cố định |
 | `PUT /api/settings/rules` | Thân là một phần cài đặt, ví dụ `{"autoFan":{"onAtOrAbove":28,"offBelow":27}}`. Trả cài đặt mới; `400` nếu khóa lạ, sai kiểu hoặc ngoài giới hạn |
+| `GET /api/mode` | `{"mode":"home","modes":[{"id","label"}]}` |
+| `POST /api/mode` | `{"mode":"sleep"}`. `202`; `400` nếu chế độ lạ |
+| `GET /api/cards` | `{"cards":[{"uid","name","createdAt"}],"lastUnknown":{"uid","at"} hoặc null}` |
+| `POST /api/cards` | `{"uid":"A3F2197C","name":"Thẻ của Hoàng"}`: thêm hoặc đổi tên. `uid` hex 4 đến 20 ký tự (đổi sang chữ hoa), `name` 1 đến 40 ký tự. `201` |
+| `DELETE /api/cards/<uid>` | `200`; `404` nếu không có |
+| `POST /api/demo/gas` | `{"on":true}` hoặc `{"on":false}`. `202` |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
 
 ## WebSocket `/ws`
@@ -125,11 +173,13 @@ Chỉ server gửi, web ra lệnh qua REST. Mỗi tin là JSON có `type`:
 
 | `type` | Khi nào | Nội dung |
 |---|---|---|
-| `snapshot` | Ngay khi mở kết nối | Như `GET /api/state` |
+| `snapshot` | Ngay khi mở kết nối | Như `GET /api/state` (có thêm `mode`) |
 | `device` | Có state mới (kể cả retain) | `deviceId`, `state`, `at` |
 | `node` | Board đổi status hoặc gửi uptime | `board`, `node` (`status`, `uptime`, `at`) |
 | `event` | Có dòng nhật ký mới | `event` |
 | `alerts` | Danh sách cảnh báo đổi | `alerts` (cả danh sách) |
+| `mode` | Chế độ đổi | `mode` |
+| `card` | Có người quẹt thẻ | `uid`, `known`, `name` (null nếu thẻ lạ), `at` |
 
 Mất kết nối thì web tự nối lại và nhận `snapshot` mới.
 
@@ -143,3 +193,4 @@ Bảng tạo bằng các file `server/migrations/*.sql`, server tự chạy file
 | `readings` | `device_id`, `state` (jsonb), `at`. Chỉ mục `(device_id, at)` |
 | `events` | `at`, `kind`, `severity`, `device_id`, `message`, `data` (jsonb) |
 | `settings` | `key`, `value` (jsonb) |
+| `cards` | `uid` (hex chữ hoa), `name`, `created_at` |

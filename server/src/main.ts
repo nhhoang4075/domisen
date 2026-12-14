@@ -5,9 +5,10 @@ import { MqttBroker } from "./adapters/mqtt.ts";
 import { PostgresStore } from "./adapters/postgres.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
-import { createHttpServer, fixedRuleRoutes } from "./http.ts";
+import { createHttpServer, fixedRuleRoutes, modeRoutes } from "./http.ts";
 import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
+import { HomeModes } from "./services/modes.ts";
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -23,8 +24,18 @@ async function main(): Promise<void> {
     log,
   );
   const domisen = new Domisen({ broker, store, clock: systemClock, log });
-  const fixedRules = new FixedRules({ domisen, store, clock: systemClock, timers: systemTimers, log });
+  const modes = new HomeModes({ domisen, store, clock: systemClock, timers: systemTimers, log });
+  await modes.load();
+  const fixedRules = new FixedRules({
+    domisen,
+    store,
+    clock: systemClock,
+    timers: systemTimers,
+    log,
+    allowed: (rule) => modes.allows(rule),
+  });
   await fixedRules.load();
+  domisen.use(modes);
   domisen.use(fixedRules);
   domisen.start();
 
@@ -33,7 +44,7 @@ async function main(): Promise<void> {
     store,
     broker,
     port: config.port,
-    routes: { ...fixedRuleRoutes(fixedRules) },
+    routes: { ...fixedRuleRoutes(fixedRules), ...modeRoutes(modes, store) },
   });
   log.info(`Server chạy ở ${server.url}`);
 
