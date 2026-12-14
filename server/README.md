@@ -49,6 +49,8 @@ Thử nhanh: `curl http://localhost:3000/api/state`, hoặc gửi lệnh:
 curl -X POST http://localhost:3000/api/devices/living/ceiling-light/cmd -d '{"on":true,"level":70}'
 ```
 
+Windows PowerShell (`curl` ở đây là lệnh khác): `Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/devices/living/ceiling-light/cmd -Body '{"on":true,"level":70}'`.
+
 ## Kiểm tra
 
 | Lệnh | Việc |
