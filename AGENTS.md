@@ -58,6 +58,16 @@ Server (mọi lệnh chạy trong thư mục `server`, cài một lần bằng `
 | `TEST_DATABASE_URL=postgres://.../domisen_test bun test` | Thêm contract test của PostgreSQL (CI luôn chạy) |
 | `bun run typecheck` | Kiểm tra kiểu TypeScript |
 
+Web (mọi lệnh chạy trong thư mục `web`; trang web do server phục vụ, xem `web/README.md`):
+
+| Lệnh | Việc |
+|---|---|
+| `bun test` | Test trạng thái nhà, biểu đồ, dựng HTML các thành phần |
+| `bun run typecheck` | Kiểm tra kiểu TypeScript |
+| `bun run build` | Gói thử trang web |
+
+Web dùng lại `server/src/core` (thiết bị, kiểm tra lệnh, kiểu dữ liệu) thay vì chép lại.
+
 Thư viện npm ghim cứng phiên bản (không dùng `^`), `bun.lock` đưa lên git.
 
 Nạp lên board là việc của người có phần cứng. Người viết code không cần board: dùng bản giả để chứng minh code đúng, rồi ghi trong PR những gì cần thử trên board.
@@ -79,6 +89,7 @@ Tiếng Việt, một dòng đầu ngắn nói rõ việc đã làm, ví dụ `T
 
 - Firmware: `pio test -e native`, `bash tools/check-purity.sh` và `pio run` đều xanh.
 - Server: `bun test` (có `TEST_DATABASE_URL`) và `bun run typecheck` đều xanh.
+- Web: `bun test`, `bun run typecheck` và `bun run build` đều xanh.
 - Đã đối chiếu **từng yêu cầu** trong issue và `docs/mqtt-topics.md` với code. Giá trị trong test lấy từ tài liệu, không lấy từ code.
 - Tài liệu liên quan đã cập nhật nếu hành vi thật đổi (và chỉ khi chủ dự án đã duyệt đổi).
 - PR có checklist cần thử trên board.

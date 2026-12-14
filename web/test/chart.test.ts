@@ -1,0 +1,37 @@
+import { describe, expect, test } from "bun:test";
+import { linePath, nearest, niceTicks, scales } from "../src/chart.ts";
+import { reconnectDelay } from "../src/useHouse.ts";
+
+describe("biểu đồ", () => {
+  test("vạch chia tròn số bao trọn khoảng đo", () => {
+    expect(niceTicks(26.3, 31.8)).toEqual([26, 28, 30, 32]);
+    expect(niceTicks(55, 72)).toEqual([55, 60, 65, 70, 75]);
+    expect(niceTicks(30, 30)).toEqual([29, 29.5, 30, 30.5, 31]);
+  });
+
+  test("điểm null làm đứt đường", () => {
+    const pts = [
+      { t: 0, v: 1 },
+      { t: 1, v: null },
+      { t: 2, v: 2 },
+      { t: 3, v: 3 },
+    ];
+    expect(linePath(pts, (t) => t * 10, (v) => v)).toBe("M0.0,1.0M20.0,2.0L30.0,3.0");
+  });
+
+  test("thang đo đặt điểm đầu ở lề trái, điểm cuối ở lề phải", () => {
+    const box = { width: 100, height: 50, left: 10, right: 10, top: 5, bottom: 5 };
+    const { x, y, ticks } = scales([{ t: 0, v: 20 }, { t: 60, v: 30 }], box);
+    expect([x(0), x(60)]).toEqual([10, 90]);
+    expect(y(ticks[0]!)).toBe(45);
+    expect(y(ticks[ticks.length - 1]!)).toBe(5);
+  });
+
+  test("điểm gần con trỏ nhất, bỏ qua điểm lỗi", () => {
+    expect(nearest([{ t: 0, v: 1 }, { t: 10, v: null }, { t: 20, v: 3 }], 11)).toEqual({ t: 20, v: 3 });
+  });
+});
+
+test("nối lại WebSocket sau 1, 2, 4 rồi tối đa 5 giây", () => {
+  expect([0, 1, 2, 3, 10].map(reconnectDelay)).toEqual([1000, 2000, 4000, 5000, 5000]);
+});

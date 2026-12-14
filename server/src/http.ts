@@ -22,6 +22,7 @@ export interface HttpDeps {
   port: number;
   /** Đường dẫn thêm (các phần sau gắn vào: chế độ, luật, trang web...). */
   routes?: Record<string, unknown>;
+  development?: boolean;
 }
 
 export class HttpError extends Error {
@@ -175,6 +176,8 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
 
   const server = Bun.serve({
     port: deps.port,
+    // Chế độ phát triển: Bun gói lại trang web mỗi khi sửa file và hiện lỗi chi tiết.
+    development: deps.development ?? false,
     routes: {
       "/api/health": () => json({ ok: true, broker: broker.connected() }),
 
