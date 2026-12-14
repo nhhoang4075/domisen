@@ -11,9 +11,9 @@ Giống firmware: lõi thuần và adapter (xem `docs/architecture.md`).
 
 | Thư mục | Chứa | Được import |
 |---|---|---|
-| `server/src/core` | Luật thuần: tên topic (`topics.ts`, một tên một nguồn), danh sách thiết bị (`devices.ts`), kiểm tra lệnh (`commands.ts`), trạng thái nhà (`house.ts`), cảnh báo (`alerts.ts`), các **port** (`ports.ts`: `Broker`, `Store`, `Clock`, `Logger`) | Chỉ code trong `core` |
-| `server/src/services` | `Domisen` (như `Hub` của board): nhận tin, cập nhật trạng thái, lưu, ghi nhật ký, đẩy xuống web, gửi lệnh | `core` |
-| `server/src/adapters` | Cài đặt port: `MqttBroker` (MQTT.js), `PostgresStore` (Bun.SQL), bản giả `FakeBroker`, `MemoryStore`, `FakeClock` | `core`, thư viện ngoài |
+| `server/src/core` | Luật thuần: tên topic (`topics.ts`, một tên một nguồn), danh sách thiết bị (`devices.ts`), kiểm tra lệnh (`commands.ts`), trạng thái nhà (`house.ts`), cảnh báo (`alerts.ts`), các **port** (`ports.ts`: `Broker`, `Store`, `Clock`, `Timers`, `Logger`) | Chỉ code trong `core` |
+| `server/src/services` | `Domisen` (như `Hub` của board): nhận tin, cập nhật trạng thái, lưu, ghi nhật ký, đẩy xuống web, gửi lệnh. Các phần tự động hóa (`FixedRules`...) gắn vào bằng `domisen.use(...)` | `core` |
+| `server/src/adapters` | Cài đặt port: `MqttBroker` (MQTT.js), `PostgresStore` (Bun.SQL), bản giả `FakeBroker`, `MemoryStore`, `FakeClock` (đồng hồ và hẹn giờ, tua được) | `core`, thư viện ngoài |
 | `server/src/http.ts` | API REST và WebSocket bằng `Bun.serve` | Tất cả |
 | `server/src/main.ts` | Chỉ **lắp ráp**: đọc cấu hình, tạo adapter, tạo `Domisen`, mở HTTP | Tất cả |
 
@@ -67,6 +67,37 @@ Cảnh báo là thứ đang còn hiệu lực, hiện ở đầu dashboard, khá
 | `gas` (`alarm`) | State `kitchen/gas` có `alarm: true`, kể cả tin retain | `alarm: false` |
 | `node:<board>` (`warning`) | `status` là `offline` | `online` hoặc có uptime |
 
+## Luật tự động cố định
+
+Chạy trong `services/fixedRules.ts`. Đây là luật **tiện nghi** nên nằm ở server (đổi không phải nạp lại board); luật an toàn gas vẫn ở board.
+Luật chỉ chạy theo **tin mới**: tin retain lúc server mới nối không làm luật hành động.
+Lệnh do luật gửi ghi nhật ký với nguồn `Luật` và tên luật, ví dụ "Luật (trời tối và có người): Đèn trần: bật, mức 80%".
+
+| Luật (khóa cài đặt) | Khi nào | Làm gì |
+|---|---|---|
+| Trời tối và có người (`autoLight`) | `living/light-sensor` có `dark: true` **và** có người: `living/motion` đang `motion: true`, hoặc mới hết chuyển động chưa quá `offAfterMinutes` phút. Xét lại mỗi khi `dark` đổi sang `true` hoặc có chuyển động | Đèn trần đang tắt thì bật `{"on":true,"level":<level>}` |
+| | Hết chuyển động đủ `offAfterMinutes` phút | Tắt đèn trần, **chỉ khi chính luật đã bật nó** |
+| Nóng (`autoFan`) | `living/climate` có `temp >= onAtOrAbove` | Quạt đang tắt thì bật `{"on":true,"level":<level>}` |
+| | `temp < offBelow` | Tắt quạt, **chỉ khi chính luật đã bật nó** |
+| Trời tối (`autoCurtain`) | `dark` đổi sang `true` | Rèm chưa đóng thì `{"position":"closed"}`. Sáng lại không tự mở |
+| Trời mưa (`autoClothesline`) | `balcony/rain` đổi `raining` sang `true` | Giàn phơi chưa ở trong thì `{"position":"in"}`. Tạnh không tự đưa ra |
+
+**Luật không giành quyền của người dùng.** Đèn trần hoặc quạt do luật bật mà người dùng ra lệnh khác (từ web, từ chế độ), hoặc thiết bị bị tắt bằng cách khác (nút chạm trên tường, MQTTX), thì luật thôi giữ thiết bị đó và không tự tắt nữa. Thiết bị người dùng tự bật thì luật không bao giờ tự tắt.
+`temp` là `null` (cảm biến lỗi) thì luật quạt không làm gì.
+
+Cài đặt mặc định (lưu ở bảng `settings`, khóa `fixed-rules`; đổi trên web hoặc qua API):
+
+| Khóa | Mặc định | Giới hạn |
+|---|---|---|
+| `autoLight.enabled`, `autoFan.enabled`, `autoCurtain.enabled`, `autoClothesline.enabled` | `true` | |
+| `autoLight.level` | `80` | 1 đến 100 |
+| `autoLight.offAfterMinutes` | `3` | 1 đến 120 |
+| `autoFan.onAtOrAbove` | `30` (°C) | 0 đến 60 |
+| `autoFan.offBelow` | `29` (°C) | 0 đến 60, phải nhỏ hơn `onAtOrAbove` để quạt không bật tắt liên tục |
+| `autoFan.level` | `100` | 1 đến 100 |
+
+Mẹo demo (theo kế hoạch): đặt `onAtOrAbove` chỉ cao hơn nhiệt độ phòng khoảng 1°C để hà hơi vào DHT22 là quạt chạy.
+
 ## Kiểm tra lệnh
 
 Trước khi gửi `.../cmd`, server kiểm tra lệnh theo đúng mục của từng loại thiết bị trong `docs/mqtt-topics.md` (board vẫn tự kiểm tra lại).
@@ -84,6 +115,8 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt.
 | `GET /api/state` | Ảnh chụp trạng thái: `devices` (state và lúc nhận), `nodes`, `alerts` |
 | `POST /api/devices/<phòng>/<thiết-bị>/cmd` | Thân là lệnh như trong `docs/mqtt-topics.md`. `202` `{"ok":true,"command":{...}}`; `400` lệnh sai; `503` mất broker |
 | `GET /api/events?limit=50&before=<id>` | Nhật ký mới nhất trước. `limit` 1 đến 500, `before` để xem trang cũ hơn |
+| `GET /api/settings/rules` | Cài đặt luật tự động cố định |
+| `PUT /api/settings/rules` | Thân là một phần cài đặt, ví dụ `{"autoFan":{"onAtOrAbove":28,"offBelow":27}}`. Trả cài đặt mới; `400` nếu khóa lạ, sai kiểu hoặc ngoài giới hạn |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
 
 ## WebSocket `/ws`

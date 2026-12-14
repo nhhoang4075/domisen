@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
-import { bucketSecondsFor, createHttpServer } from "../src/http.ts";
+import { bucketSecondsFor, createHttpServer, fixedRuleRoutes } from "../src/http.ts";
+import { FixedRules } from "../src/services/fixedRules.ts";
 import type { ServerMessage } from "../src/core/types.ts";
 import { flush, setup } from "./helpers.ts";
 
@@ -12,7 +13,14 @@ afterEach(async () => {
 
 function start() {
   const ctx = setup();
-  server = createHttpServer({ domisen: ctx.domisen, store: ctx.store, broker: ctx.broker, port: 0 });
+  const rules = new FixedRules({ ...ctx, timers: ctx.clock });
+  server = createHttpServer({
+    domisen: ctx.domisen,
+    store: ctx.store,
+    broker: ctx.broker,
+    port: 0,
+    routes: { ...fixedRuleRoutes(rules) },
+  });
   const url = (path: string) => new URL(path, server!.url).toString();
   return { ...ctx, url };
 }
@@ -70,6 +78,18 @@ describe("REST", () => {
   test("biểu đồ có khoảng 360 điểm, tối thiểu 10 giây một điểm", () => {
     expect(bucketSecondsFor(60)).toBe(10);
     expect(bucketSecondsFor(24 * 60)).toBe(240);
+  });
+});
+
+describe("cài đặt luật", () => {
+  test("GET xem, PUT đổi một phần, PUT sai thì 400", async () => {
+    const { url } = start();
+    const get = (await (await fetch(url("/api/settings/rules"))).json()) as { autoFan: { onAtOrAbove: number } };
+    expect(get.autoFan.onAtOrAbove).toBe(30);
+    const put = await fetch(url("/api/settings/rules"), { method: "PUT", body: JSON.stringify({ autoFan: { onAtOrAbove: 31 } }) });
+    expect(((await put.json()) as { autoFan: { onAtOrAbove: number } }).autoFan.onAtOrAbove).toBe(31);
+    const bad = await fetch(url("/api/settings/rules"), { method: "PUT", body: JSON.stringify({ autoFan: { offBelow: 40 } }) });
+    expect(bad.status).toBe(400);
   });
 });
 
