@@ -10,6 +10,8 @@ import type { Domisen } from "./services/domisen.ts";
 import type { FixedRules } from "./services/fixedRules.ts";
 import type { HomeModes } from "./services/modes.ts";
 import { isMode, MODES } from "./core/modes.ts";
+import { ruleFields } from "./core/userRules.ts";
+import type { UserRules } from "./services/userRules.ts";
 
 const WS_TOPIC = "house";
 
@@ -80,6 +82,42 @@ export function fixedRuleRoutes(rules: FixedRules) {
       PUT: handle(async (req) => {
         const result = await rules.updateSettings(await readJson(req));
         return result.ok ? json(result.settings) : errorResponse(400, result.error);
+      }),
+    },
+  };
+}
+
+/** Luật người dùng tạo. */
+export function userRuleRoutes(rules: UserRules) {
+  const idOf = (raw: string) => (/^\d+$/.test(raw) ? Number(raw) : undefined);
+  return {
+    "/api/rules": {
+      GET: () => json({ rules: rules.list() }),
+      POST: handle(async (req) => {
+        const result = await rules.add(await readJson(req));
+        return result.ok ? json(result.rule, 201) : errorResponse(400, result.error);
+      }),
+    },
+    "/api/rules/fields": {
+      GET: () =>
+        json({
+          devices: DEVICES.map((d) => ({ deviceId: d.id, label: d.label, fields: ruleFields(d.id) })).filter(
+            (d) => Object.keys(d.fields).length > 0,
+          ),
+        }),
+    },
+    "/api/rules/:id": {
+      PUT: handle(async (req: BunRequest<"/api/rules/:id">) => {
+        const id = idOf(req.params.id);
+        if (id === undefined) return errorResponse(404, "không có luật này");
+        const result = await rules.update(id, await readJson(req));
+        if (result.ok) return json(result.rule);
+        return errorResponse(result.notFound ? 404 : 400, result.error);
+      }),
+      DELETE: handle(async (req: BunRequest<"/api/rules/:id">) => {
+        const id = idOf(req.params.id);
+        const removed = id !== undefined && (await rules.remove(id));
+        return removed ? json({ ok: true }) : errorResponse(404, "không có luật này");
       }),
     },
   };

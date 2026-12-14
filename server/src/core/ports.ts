@@ -2,6 +2,7 @@
 // không biết MQTT.js, Bun.SQL hay Bun.serve. Bản thật nằm ở src/adapters, bản giả cho test ở src/adapters/memory.ts.
 
 import type { Card, ClimatePoint, HouseEvent, NewEvent } from "./types.ts";
+import type { RuleInput, UserRule } from "./userRules.ts";
 
 /** Gửi và nhận tin MQTT. */
 export interface Broker {
@@ -30,6 +31,13 @@ export interface Store {
   saveCard(uid: string, name: string): Promise<Card>;
   /** Trả true nếu có thẻ để xóa. */
   removeCard(uid: string): Promise<boolean>;
+
+  /** Luật người dùng tạo, cũ trước. */
+  listRules(): Promise<UserRule[]>;
+  addRule(rule: RuleInput): Promise<UserRule>;
+  /** Trả undefined nếu không có luật đó. */
+  updateRule(id: number, rule: RuleInput): Promise<UserRule | undefined>;
+  removeRule(id: number): Promise<boolean>;
 }
 
 export interface Clock {
