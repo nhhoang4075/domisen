@@ -132,7 +132,7 @@ describe("thẻ từ", () => {
     await send("entrance/card-reader", { uid: "A3F2197C" });
     expect(modes.current()).toBe("home");
     expect(cmds("entrance/door")[0]).toEqual({ position: "open" });
-    expect(store.events.map((e) => e.message)).toContain("Thẻ Hoàng quẹt ở cửa");
+    expect(store.events.map((e) => e.message)).toContain('Quẹt thẻ đã đăng ký "Hoàng" ở cửa');
     expect(store.events.map((e) => e.message)).toContain("Chế độ Về nhà (quẹt thẻ)");
   });
 
@@ -142,7 +142,7 @@ describe("thẻ từ", () => {
     await send("entrance/card-reader", { uid: "DEADBEEF" });
     expect(modes.current()).toBe("away");
     expect(cmds("entrance/door")).toEqual([]);
-    expect(store.events.find((e) => e.kind === "card")).toMatchObject({ severity: "warning", message: "Thẻ lạ DEADBEEF quẹt ở cửa" });
+    expect(store.events.find((e) => e.kind === "card")).toMatchObject({ severity: "warning", message: "Quẹt thẻ lạ DEADBEEF ở cửa" });
     expect(modes.unknownCard()?.uid).toBe("DEADBEEF");
     expect(cmds("entrance/display")).toEqual([{ text: "Thẻ không\nhợp lệ" }]);
     clock.advance(5_000);
