@@ -62,10 +62,23 @@ test("nhận state retain có cờ retained, tin mới không có; gửi lệnh 
   await board.endAsync();
 });
 
-test("sai mật khẩu thì không nối được", async () => {
+test("báo khi nối được broker", async () => {
+  const server = MqttBroker.start({ url, username: "domisen", password: "bi-mat" }, new SilentLogger());
+  const changes: boolean[] = [];
+  server.onConnectionChange((c) => changes.push(c));
+  await waitFor(() => changes.includes(true));
+  expect(server.connected()).toBe(true);
+  await server.close();
+});
+
+test("sai mật khẩu thì không nối được, và báo mất kết nối", async () => {
   const log = new SilentLogger();
   const server = MqttBroker.start({ url, username: "domisen", password: "sai" }, log);
+  const changes: boolean[] = [];
+  server.onConnectionChange((c) => changes.push(c));
   await Bun.sleep(300);
   expect(server.connected()).toBe(false);
+  expect(changes).toContain(false);
+  expect(changes).not.toContain(true);
   await server.close();
 });

@@ -1,10 +1,12 @@
 // Ô điều khiển một thiết bị. Mỗi loại thiết bị (DeviceKind) có điều khiển riêng, lệnh giống docs/mqtt-topics.md.
 // Lệnh được kiểm tra bằng đúng hàm của server trước khi gửi, sai thì báo ngay không cần gọi server.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sendCommand } from "../api.ts";
-import { reportError } from "../notify.ts";
-import { checkCommand, positionLabel, type DeviceInfo, type DeviceSnapshot } from "../shared.ts";
+import { ask, commandConfirm } from "../confirm.ts";
+import { notify, reportError } from "../notify.ts";
+import { pendingStatus, pendingVersion, startPending, subscribePending, type PendingStatus } from "../pending.ts";
+import { checkCommand, findDevice, positionLabel, type DeviceInfo, type DeviceSnapshot } from "../shared.ts";
 
 interface Props {
   device: DeviceInfo;
@@ -12,23 +14,43 @@ interface Props {
   online: boolean;
 }
 
+/** Board không trả lời lệnh trong thời gian chờ. */
+function reportLate(deviceId: string): void {
+  const label = findDevice(deviceId)?.label ?? deviceId;
+  notify(`${label}: board chưa trả lời lệnh. Kiểm tra board còn điện và WiFi.`, "warning");
+}
+
+/** Gửi lệnh: kiểm tra, hỏi lại nếu là việc khó rút lại (mở cửa), rồi chờ board trả lời. */
 export function send(deviceId: string, command: Record<string, unknown>): void {
   const checked = checkCommand(deviceId, command);
   if (!checked.ok) {
     reportError(new Error(checked.error));
     return;
   }
-  sendCommand(deviceId, checked.command).catch(reportError);
+  if (!ask(commandConfirm(deviceId, command))) return;
+  sendCommand(deviceId, checked.command)
+    .then(() => startPending(deviceId, reportLate))
+    .catch(reportError);
 }
+
+/** Trạng thái lệnh đang chờ của một thiết bị, tự vẽ lại khi đổi. */
+export function usePending(deviceId: string): PendingStatus | undefined {
+  useSyncExternalStore(subscribePending, pendingVersion, pendingVersion);
+  return pendingStatus(deviceId);
+}
+
+export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "board chưa trả lời" };
 
 export function DeviceCard({ device, snapshot, online }: Props) {
   const state = snapshot?.state;
+  const pending = usePending(device.id);
   return (
-    <article className={`card device ${online ? "" : "offline"}`} aria-label={device.label}>
+    <article className={`card device ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
       <header>
         <span className="num">{device.number}</span>
         <h3>{device.label}</h3>
         {!online && <span className="badge muted">board mất kết nối</span>}
+        {online && pending && <span className={`badge ${pending === "late" ? "warning" : "pending"}`}>{PENDING_LABEL[pending]}</span>}
       </header>
       {state ? <Body device={device} state={state} disabled={!online} /> : <p className="muted">Chưa có dữ liệu</p>}
     </article>

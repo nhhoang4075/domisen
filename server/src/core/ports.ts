@@ -11,6 +11,8 @@ export interface Broker {
   publish(topic: string, payload: string, options: { retain: boolean }): void;
   /** `retained`: tin cũ broker giữ lại, nhận được ngay lúc đăng ký. */
   onMessage(handler: (topic: string, payload: string, retained: boolean) => void): void;
+  /** Báo mỗi lần nối được hoặc mất kết nối broker, để web hiện cảnh báo. */
+  onConnectionChange(handler: (connected: boolean) => void): void;
 }
 
 /** Nơi lưu số đo, nhật ký và cài đặt (PostgreSQL). */

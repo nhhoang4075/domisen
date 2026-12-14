@@ -1,7 +1,6 @@
 // Bốn nút chế độ một chạm (docs/server.md, mục "Chế độ").
 
-import { post } from "../api.ts";
-import { reportError } from "../notify.ts";
+import { setMode } from "../mode.ts";
 
 export const MODE_BUTTONS = [
   { id: "home", label: "Về nhà", hint: "Mở cửa, bật đèn, mở rèm, chào mừng" },
@@ -14,8 +13,9 @@ export function ModeBar({ mode }: { mode: string }) {
   return (
     <div className="modes" role="group" aria-label="Chế độ">
       {MODE_BUTTONS.map((m) => (
-        <button key={m.id} className={m.id === mode ? "active" : ""} title={m.hint} aria-pressed={m.id === mode} onClick={() => post("/api/mode", { mode: m.id }).catch(reportError)}>
-          {m.label}
+        <button key={m.id} className={m.id === mode ? "active" : ""} aria-pressed={m.id === mode} onClick={() => setMode(m.id, mode)}>
+          <span className="mode-label">{m.label}</span>
+          <small className="mode-hint">{m.hint}</small>
         </button>
       ))}
     </div>

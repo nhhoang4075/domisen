@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { post } from "../api.ts";
+import { setMode } from "../mode.ts";
 import { dismiss, onToasts, reportError, type Toast } from "../notify.ts";
 import type { Alert } from "../shared.ts";
 
@@ -15,7 +16,7 @@ export function AlertBanner({ alerts }: { alerts: Alert[] }) {
             {a.severity === "alarm" ? "⚠" : "!"}
           </span>
           <strong>{a.severity === "alarm" ? "Nguy hiểm" : "Chú ý"}:</strong> {a.message}
-          {a.id === "intrusion" && <button onClick={() => post("/api/mode", { mode: "home" }).catch(reportError)}>Tôi đã về, tắt báo động</button>}
+          {a.id === "intrusion" && <button onClick={() => setMode("home", "away")}>Tôi đã về, tắt báo động</button>}
           {a.id === "gas-demo" && <button onClick={() => post("/api/demo/gas", { on: false }).catch(reportError)}>Dừng giả lập</button>}
           <span className="since">từ {new Date(a.since).toLocaleTimeString("vi-VN")}</span>
         </div>
