@@ -135,3 +135,22 @@ describe("gửi lệnh", () => {
     expect(broker.published).toEqual([]);
   });
 });
+
+describe("broker", () => {
+  test("mất broker thì có cảnh báo cho web, nối lại thì xóa", () => {
+    const { broker, domisen } = setup();
+    const sent: ServerMessage[] = [];
+    domisen.subscribe((m) => sent.push(m));
+
+    broker.setConnected(false);
+    expect(domisen.snapshot().alerts).toMatchObject([{ id: "broker", severity: "warning" }]);
+    expect(domisen.snapshot().alerts[0]?.message).toContain("mất kết nối broker");
+    // Báo mất lần nữa (mqtt.js gửi cả "offline" lẫn "close") không đẩy thêm tin.
+    broker.setConnected(false);
+    expect(sent.filter((m) => m.type === "alerts")).toHaveLength(1);
+
+    broker.setConnected(true);
+    expect(domisen.snapshot().alerts).toEqual([]);
+    expect(sent.filter((m) => m.type === "alerts")).toHaveLength(2);
+  });
+});

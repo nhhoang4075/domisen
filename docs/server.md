@@ -74,6 +74,7 @@ Cảnh báo là thứ đang còn hiệu lực, hiện ở đầu dashboard, khá
 | `node:<board>` (`warning`) | `status` là `offline` | `online` hoặc có uptime |
 | `intrusion` (`alarm`) | Đột nhập khi đang canh chống trộm | Rời `away` |
 | `gas-demo` (`alarm`) | `POST /api/demo/gas` `{"on":true}` | `{"on":false}` |
+| `broker` (`warning`) | Server mất kết nối broker MQTT (kể cả lần nối đầu thất bại) | Nối lại được |
 
 ## Luật tự động cố định
 

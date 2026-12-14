@@ -12,11 +12,16 @@ export interface MqttOptions {
 
 export class MqttBroker implements Broker {
   private handler: ((topic: string, payload: string, retained: boolean) => void) | undefined;
+  private connectionHandler: ((connected: boolean) => void) | undefined;
 
   private constructor(private readonly client: MqttClient) {
     client.on("message", (topic, payload, packet) => {
       this.handler?.(topic, payload.toString("utf8"), packet.retain);
     });
+    client.on("connect", () => this.connectionHandler?.(true));
+    // "close" đến cả khi lần nối đầu tiên thất bại, "offline" khi đang nối mà mất.
+    client.on("close", () => this.connectionHandler?.(false));
+    client.on("offline", () => this.connectionHandler?.(false));
   }
 
   /** Nối broker và đăng ký `domisen/#`. Tự nối lại sau 2 giây khi mất kết nối. */
@@ -43,6 +48,10 @@ export class MqttBroker implements Broker {
       warned = true;
     });
     return new MqttBroker(client);
+  }
+
+  onConnectionChange(handler: (connected: boolean) => void): void {
+    this.connectionHandler = handler;
   }
 
   connected(): boolean {

@@ -4,6 +4,7 @@ import { useEffect, useReducer, useState } from "react";
 import { api } from "./api.ts";
 import { applyMessage, EMPTY_VIEW, mergeEvents, type HouseView } from "./houseState.ts";
 import { notify } from "./notify.ts";
+import { settlePending } from "./pending.ts";
 import type { HouseEvent, ServerMessage } from "./shared.ts";
 
 export type Connection = "connecting" | "open" | "closed";
@@ -16,6 +17,19 @@ type Action = { kind: "message"; message: ServerMessage } | { kind: "history"; e
 function reducer(view: HouseView, action: Action): HouseView {
   if (action.kind === "history") return { ...view, events: mergeEvents(view.events, action.events) };
   return applyMessage(view, action.message);
+}
+
+/** Việc phụ khi có tin mới: gỡ lệnh đang chờ, hiện thông báo cho tin người dùng cần biết ngay. */
+export function reactTo(message: ServerMessage): void {
+  if (message.type === "device") settlePending(message.deviceId);
+  if (message.type !== "event") return;
+  const event = message.event;
+  if (event.kind === "rule-notify") notify(event.message, event.severity);
+  if (event.kind === "device-error") {
+    // Board từ chối lệnh, ví dụ tắt quạt hút khi đang có gas: báo lý do và thôi chờ.
+    if (event.deviceId) settlePending(event.deviceId);
+    notify(event.message, "warning");
+  }
 }
 
 export function useHouse(): { view: HouseView; connection: Connection } {
@@ -42,9 +56,7 @@ export function useHouse(): { view: HouseView; connection: Connection } {
       socket.onmessage = (e) => {
         const message = JSON.parse(String(e.data)) as ServerMessage;
         dispatch({ kind: "message", message });
-        if (message.type === "event" && message.event.kind === "rule-notify") {
-          notify(message.event.message, message.event.severity);
-        }
+        reactTo(message);
       };
       socket.onclose = () => {
         if (stopped) return;

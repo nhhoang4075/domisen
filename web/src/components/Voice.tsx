@@ -2,8 +2,8 @@
 // Trình duyệt không hỗ trợ thì ẩn nút. Câu nghe được được hiểu bằng parseVoice (src/voice.ts).
 
 import { useRef, useState } from "react";
-import { post } from "../api.ts";
-import { notify, reportError } from "../notify.ts";
+import { setMode } from "../mode.ts";
+import { notify } from "../notify.ts";
 import { parseVoice } from "../voice.ts";
 import { send } from "./DeviceCard.tsx";
 
@@ -27,7 +27,7 @@ const Ctor: RecognitionCtor | undefined =
     : ((window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor }).SpeechRecognition ??
       (window as unknown as { webkitSpeechRecognition?: RecognitionCtor }).webkitSpeechRecognition);
 
-export function VoiceButton() {
+export function VoiceButton({ mode }: { mode?: string }) {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const rec = useRef<Recognition | null>(null);
@@ -44,7 +44,7 @@ export function VoiceButton() {
       for (const text of alternatives) {
         const intent = parseVoice(text);
         if (!intent) continue;
-        if (intent.kind === "mode") post("/api/mode", { mode: intent.mode }).catch(reportError);
+        if (intent.kind === "mode") setMode(intent.mode, mode);
         else send(intent.deviceId, intent.command);
         notify(`Nghe: "${text}"`);
         return;
