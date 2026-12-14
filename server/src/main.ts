@@ -11,6 +11,9 @@ import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
 import { UserRules } from "./services/userRules.ts";
 
+/** Tắt server lâu hơn bấy nhiêu thì thoát luôn. */
+const SHUTDOWN_TIMEOUT_MS = 5000;
+
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
 
@@ -59,10 +62,20 @@ async function main(): Promise<void> {
   });
   log.info(`Server chạy ở ${server.url}`);
 
+  let stopping = false;
   const stop = async () => {
+    // Bấm Ctrl+C lần hai thì thoát ngay.
+    if (stopping) process.exit(1);
+    stopping = true;
     log.info("Đang tắt server...");
+    // Phòng khi một bước tắt bị treo: server treo mà vẫn nối broker sẽ gửi lệnh trùng với server mới chạy.
+    setTimeout(() => {
+      log.error("Tắt server quá 5 giây, thoát luôn");
+      process.exit(1);
+    }, SHUTDOWN_TIMEOUT_MS).unref();
+    // true: đóng luôn các WebSocket đang mở (tab dashboard), nếu không stop() chờ mãi.
     userRules.stop();
-    await server.stop();
+    await server.stop(true);
     await broker.close();
     await store.close();
     process.exit(0);
