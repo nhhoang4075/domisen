@@ -2,12 +2,14 @@
 // Tài liệu: https://bun.com/docs/runtime/http/server và https://bun.com/docs/runtime/http/websockets
 // Danh sách đường dẫn và nội dung: docs/server.md.
 
-import type { Server } from "bun";
+import type { BunRequest, Server } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
 import type { Broker, Store } from "./core/ports.ts";
 import type { ServerMessage } from "./core/types.ts";
 import type { Domisen } from "./services/domisen.ts";
 import type { FixedRules } from "./services/fixedRules.ts";
+import type { HomeModes } from "./services/modes.ts";
+import { isMode, MODES } from "./core/modes.ts";
 
 const WS_TOPIC = "house";
 
@@ -78,6 +80,53 @@ export function fixedRuleRoutes(rules: FixedRules) {
       PUT: handle(async (req) => {
         const result = await rules.updateSettings(await readJson(req));
         return result.ok ? json(result.settings) : errorResponse(400, result.error);
+      }),
+    },
+  };
+}
+
+const CARD_UID = /^[0-9A-F]{4,20}$/;
+
+/** Chế độ, thẻ từ và nút giả lập gas. */
+export function modeRoutes(modes: HomeModes, store: Store) {
+  return {
+    "/api/mode": {
+      GET: () => json({ mode: modes.current(), modes: MODES }),
+      POST: handle(async (req) => {
+        const body = (await readJson(req)) as { mode?: unknown };
+        if (!isMode(body?.mode)) {
+          return errorResponse(400, `mode phải là một trong: ${MODES.map((m) => m.id).join(", ")}`);
+        }
+        await modes.setMode(body.mode, "web");
+        return json({ ok: true, mode: body.mode }, 202);
+      }),
+    },
+
+    "/api/cards": {
+      GET: handle(async () => json({ cards: await store.listCards(), lastUnknown: modes.unknownCard() ?? null })),
+      POST: handle(async (req) => {
+        const body = (await readJson(req)) as { uid?: unknown; name?: unknown };
+        const uid = typeof body?.uid === "string" ? body.uid.trim().toUpperCase() : "";
+        const name = typeof body?.name === "string" ? body.name.trim() : "";
+        if (!CARD_UID.test(uid)) return errorResponse(400, "uid phải là chuỗi hex 4 đến 20 ký tự, ví dụ A3F2197C");
+        if (name.length < 1 || name.length > 40) return errorResponse(400, "name phải từ 1 đến 40 ký tự");
+        return json(await store.saveCard(uid, name), 201);
+      }),
+    },
+
+    "/api/cards/:uid": {
+      DELETE: handle(async (req: BunRequest<"/api/cards/:uid">) => {
+        const removed = await store.removeCard(req.params.uid.toUpperCase());
+        return removed ? json({ ok: true }) : errorResponse(404, "không có thẻ này");
+      }),
+    },
+
+    "/api/demo/gas": {
+      POST: handle(async (req) => {
+        const body = (await readJson(req)) as { on?: unknown };
+        if (typeof body?.on !== "boolean") return errorResponse(400, "on phải là true hoặc false");
+        await modes.simulateGas(body.on);
+        return json({ ok: true, on: body.on }, 202);
       }),
     },
   };

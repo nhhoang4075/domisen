@@ -77,4 +77,18 @@ describe.each(factories)("Store: %s", (_name, make) => {
     await store.setSetting("mode", "sleep");
     expect(await store.getSetting<string>("mode")).toBe("sleep");
   });
+
+  test("thẻ: thêm, tìm, đổi tên, liệt kê cũ trước, xóa", async () => {
+    expect(await store.findCard("A3F2197C")).toBeUndefined();
+    const a = await store.saveCard("A3F2197C", "Thẻ của Hoàng");
+    await Bun.sleep(5);
+    await store.saveCard("04B2C3D4", "Thẻ của Biên");
+    expect(a).toMatchObject({ uid: "A3F2197C", name: "Thẻ của Hoàng" });
+    const renamed = await store.saveCard("A3F2197C", "Hoàng");
+    expect(renamed.createdAt).toBe(a.createdAt);
+    expect((await store.listCards()).map((c) => [c.uid, c.name])).toEqual([["A3F2197C", "Hoàng"], ["04B2C3D4", "Thẻ của Biên"]]);
+    expect(await store.removeCard("A3F2197C")).toBe(true);
+    expect(await store.removeCard("A3F2197C")).toBe(false);
+    expect((await store.listCards()).map((c) => c.uid)).toEqual(["04B2C3D4"]);
+  });
 });

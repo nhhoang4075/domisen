@@ -51,6 +51,15 @@ export interface Snapshot {
   devices: Record<string, DeviceSnapshot>;
   nodes: Record<string, NodeSnapshot>;
   alerts: Alert[];
+  /** Chế độ hiện tại: home, sleep, guest, away. */
+  mode: string;
+}
+
+/** Thẻ từ được phép mở cửa. */
+export interface Card {
+  uid: string;
+  name: string;
+  createdAt: string;
 }
 
 /** Tin server đẩy xuống web qua WebSocket. */
@@ -59,4 +68,6 @@ export type ServerMessage =
   | { type: "device"; deviceId: string; state: Record<string, unknown>; at: string }
   | { type: "node"; board: string; node: NodeSnapshot }
   | { type: "event"; event: HouseEvent }
-  | { type: "alerts"; alerts: Alert[] };
+  | { type: "alerts"; alerts: Alert[] }
+  | { type: "mode"; mode: string }
+  | { type: "card"; uid: string; known: boolean; name: string | null; at: string };
