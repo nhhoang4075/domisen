@@ -1,7 +1,8 @@
 // Dải cảnh báo ở đầu trang (gas, mất kết nối board, đột nhập) và thông báo ngắn ở góc.
 
 import { useEffect, useState } from "react";
-import { dismiss, onToasts, type Toast } from "../notify.ts";
+import { post } from "../api.ts";
+import { dismiss, onToasts, reportError, type Toast } from "../notify.ts";
 import type { Alert } from "../shared.ts";
 
 export function AlertBanner({ alerts }: { alerts: Alert[] }) {
@@ -14,6 +15,8 @@ export function AlertBanner({ alerts }: { alerts: Alert[] }) {
             {a.severity === "alarm" ? "⚠" : "!"}
           </span>
           <strong>{a.severity === "alarm" ? "Nguy hiểm" : "Chú ý"}:</strong> {a.message}
+          {a.id === "intrusion" && <button onClick={() => post("/api/mode", { mode: "home" }).catch(reportError)}>Tôi đã về, tắt báo động</button>}
+          {a.id === "gas-demo" && <button onClick={() => post("/api/demo/gas", { on: false }).catch(reportError)}>Dừng giả lập</button>}
           <span className="since">từ {new Date(a.since).toLocaleTimeString("vi-VN")}</span>
         </div>
       ))}
