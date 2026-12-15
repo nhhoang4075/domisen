@@ -26,8 +26,9 @@
   background: var(--bg);
   color: var(--text);
 }
+/* Màu tối ở hai nơi phải giống nhau (có test): theo máy khi chưa chọn, và khi chọn Tối. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     color-scheme: dark;
     --bg: #101210;
     --surface: #191c19;
@@ -49,6 +50,28 @@
     --lit: #3a3014;
     --shadow: none;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #101210;
+  --surface: #191c19;
+  --border: #2b302b;
+  --text: #efefef;
+  --muted: #9c9c9c;
+  --accent: #4cc38a;
+  --accent-soft: #1e3a2b;
+  --on-accent: #0b1f14;
+  --on-alarm: #2a0909;
+  --good: #4cc38a;
+  --warning: #f0a830;
+  --warning-soft: #3a2c10;
+  --alarm: #ff6b6b;
+  --alarm-soft: #3d1a1a;
+  --series-1: #338ced;
+  --series-2: #00a888;
+  --grid: #2a2e2a;
+  --lit: #3a3014;
+  --shadow: none;
 }
 
 * { box-sizing: border-box; }
@@ -295,7 +318,8 @@ legend { display: flex; gap: 6px; align-items: center; font-weight: 600; padding
   }
   .tabs a { flex: 1; text-align: center; padding: 12px 2px; font-size: 0.8rem; border-radius: 8px; }
   main { padding: 12px 12px calc(96px + env(safe-area-inset-bottom)); }
-  .boards { gap: 8px; }
+  .boards { gap: 8px; order: 3; width: 100%; }
+  .theme-switch { margin-left: auto; }
   .subbar { padding: 10px 12px 0; }
   .modes button { padding: 10px; column-gap: 8px; }
   .modes .icon { grid-row: auto; }
@@ -312,3 +336,23 @@ legend { display: flex; gap: 6px; align-items: center; font-weight: 600; padding
 /* Trang Cài đặt: ô chọn cùng màu chính, các ô luật không bị kéo giãn theo ô cao nhất. */
 input[type="checkbox"] { accent-color: var(--accent); }
 .rule-settings fieldset { align-content: start; }
+
+/* Popup hỏi lại. */
+dialog.confirm {
+  width: min(400px, calc(100vw - 32px)); padding: 0; border: 1px solid var(--border); border-radius: 20px;
+  background: var(--surface); color: var(--text); box-shadow: 0 20px 60px rgb(0 0 0 / 0.3);
+}
+dialog.confirm::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(2px); }
+.confirm-body { display: grid; gap: 20px; padding: 22px; }
+.confirm-body p { font-size: 1.05rem; line-height: 1.45; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+.confirm-actions button { padding: 10px 18px; border-radius: 999px; }
+.confirm-actions .confirm-ok { background: var(--alarm); border-color: var(--alarm); color: var(--on-alarm); font-weight: 600; }
+
+.theme-switch button { display: grid; place-items: center; padding: 6px 9px; }
+.theme-switch button.active { color: var(--accent); }
+
+/* Màn vừa: trạng thái board xuống hàng riêng để nút giao diện ở cùng hàng với các thẻ. */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .boards { order: 3; width: 100%; }
+}

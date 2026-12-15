@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
+import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
 import { DeviceCard } from "./components/DeviceCard.tsx";
 import { CardsPanel, GasDemoPanel } from "./components/Cards.tsx";
 import { EventLog } from "./components/EventLog.tsx";
@@ -10,6 +11,7 @@ import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
 import { HouseMap } from "./components/HouseMap.tsx";
 import { ModeBar } from "./components/ModeBar.tsx";
 import { RulesEditor } from "./components/RulesEditor.tsx";
+import { ThemeSwitch } from "./components/ThemeSwitch.tsx";
 import { VoiceButton } from "./components/Voice.tsx";
 import { boardOnline, type HouseView } from "./houseState.ts";
 import { DEVICES, ROOMS } from "./shared.ts";
@@ -56,6 +58,7 @@ export function App() {
             </a>
           ))}
         </nav>
+        <ThemeSwitch />
       </header>
       <AlertBanner alerts={view.alerts} />
       <div className="subbar">
@@ -86,6 +89,7 @@ export function App() {
         )}
       </main>
       <Toasts />
+      <ConfirmDialog />
     </>
   );
 }
