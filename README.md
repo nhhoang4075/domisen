@@ -9,13 +9,16 @@ guard   (ESP32 A: cửa, bếp)   ─┐
 comfort (ESP32 B: khách, ngủ) ─┘
 ```
 
+Sơ đồ đầy đủ, đường đi của lệnh và cảnh báo, cách chạy cả hệ thống: [`docs/he-thong.md`](docs/he-thong.md).
+Chuẩn bị và kịch bản demo: [`docs/demo.md`](docs/demo.md).
+
 | Thư mục | Nội dung |
 |---|---|
 | `firmware/` | PlatformIO, 2 board `guard` và `comfort`. Kiến trúc lõi và adapter, xem [`docs/architecture.md`](docs/architecture.md) |
 | `broker/` | Cấu hình Mosquitto (có mật khẩu), chạy giống nhau trên Mac và Windows |
 | `server/` | Bun + PostgreSQL: nhận MQTT, lưu số đo và nhật ký, API và WebSocket cho web. Cách chạy: [`server/README.md`](server/README.md) |
 | `web/` | Dashboard React, server phục vụ ở <http://localhost:3000>. Xem [`web/README.md`](web/README.md) |
-| `docs/` | Bảng GPIO, quy ước MQTT, kiến trúc, server ([`docs/server.md`](docs/server.md)), kế hoạch. Mở `docs/giai-thich-code.html` bằng trình duyệt để xem giải thích code bằng hình |
+| `docs/` | Bảng GPIO, quy ước MQTT, kiến trúc firmware, tổng quan hệ thống ([`docs/he-thong.md`](docs/he-thong.md)), server ([`docs/server.md`](docs/server.md)), demo ([`docs/demo.md`](docs/demo.md)), kế hoạch. Mở `docs/giai-thich-code.html` bằng trình duyệt để xem giải thích code bằng hình |
 
 ## Tên board
 
