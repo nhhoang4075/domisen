@@ -45,10 +45,10 @@ export class PostgresStore implements Store {
   }
 
   async addEvent(event: NewEvent): Promise<HouseEvent> {
-    const data = event.data === undefined ? null : this.sql.json(event.data as never);
+    const data = event.data === undefined ? null : toJson(event.data);
     const [row] = await this.sql`
       INSERT INTO events (at, kind, severity, device_id, message, data)
-      VALUES (${event.at}, ${event.kind}, ${event.severity}, ${event.deviceId ?? null}, ${event.message}, ${data})
+      VALUES (${event.at}, ${event.kind}, ${event.severity}, ${event.deviceId ?? null}, ${event.message}, ${data}::text::jsonb)
       RETURNING *`;
     return toEvent(row);
   }
@@ -85,7 +85,7 @@ export class PostgresStore implements Store {
 
   async setSetting(key: string, value: unknown): Promise<void> {
     await this.sql`
-      INSERT INTO settings (key, value) VALUES (${key}, ${this.sql.json(value as never)})
+      INSERT INTO settings (key, value) VALUES (${key}, ${toJson(value)}::text::jsonb)
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
   }
 
@@ -113,7 +113,7 @@ export class PostgresStore implements Store {
   async addRule(rule: RuleInput): Promise<UserRule> {
     const [row] = await this.sql`
       INSERT INTO rules (name, enabled, conditions, actions)
-      VALUES (${rule.name}, ${rule.enabled}, ${this.sql.json(rule.conditions)}, ${this.sql.json(rule.actions)})
+      VALUES (${rule.name}, ${rule.enabled}, ${toJson(rule.conditions)}::text::jsonb, ${toJson(rule.actions)}::text::jsonb)
       RETURNING *`;
     return toRule(row);
   }
@@ -121,7 +121,7 @@ export class PostgresStore implements Store {
   async updateRule(id: number, rule: RuleInput): Promise<UserRule | undefined> {
     const [row] = await this.sql`
       UPDATE rules SET name = ${rule.name}, enabled = ${rule.enabled},
-        conditions = ${this.sql.json(rule.conditions)}, actions = ${this.sql.json(rule.actions)}, updated_at = now()
+        conditions = ${toJson(rule.conditions)}::text::jsonb, actions = ${toJson(rule.actions)}::text::jsonb, updated_at = now()
       WHERE id = ${id} RETURNING *`;
     return row ? toRule(row) : undefined;
   }
@@ -140,6 +140,10 @@ export class PostgresStore implements Store {
     await this.sql.close({ timeout: 5 });
   }
 }
+
+// Tự đổi sang chuỗi JSON rồi ép `::text::jsonb`, không dùng `sql.json`: Bun 1.4.3 chưa có hàm đó.
+// Phải qua `::text` để Bun gửi nguyên chuỗi, không mã hóa JSON thêm lần nữa.
+const toJson = (value: unknown) => JSON.stringify(value);
 
 function toCard(row: { uid: string; name: string; created_at: Date }): Card {
   return { uid: row.uid, name: row.name, createdAt: row.created_at.toISOString() };
