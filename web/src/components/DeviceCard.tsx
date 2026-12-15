@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sendCommand } from "../api.ts";
 import { ask, commandConfirm } from "../confirm.ts";
 import { notify, reportError } from "../notify.ts";
-import { pendingStatus, pendingVersion, startPending, subscribePending, type PendingStatus } from "../pending.ts";
+import { pendingStatus, pendingVersion, settlePending, startPending, subscribePending, type PendingStatus } from "../pending.ts";
 import { checkCommand, findDevice, positionLabel, type DeviceInfo, type DeviceSnapshot } from "../shared.ts";
 
 interface Props {
@@ -28,9 +28,12 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
     return;
   }
   if (!ask(commandConfirm(deviceId, command))) return;
-  sendCommand(deviceId, checked.command)
-    .then(() => startPending(deviceId, reportLate))
-    .catch(reportError);
+  // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
+  startPending(deviceId, reportLate);
+  sendCommand(deviceId, checked.command).catch((error) => {
+    settlePending(deviceId);
+    reportError(error);
+  });
 }
 
 /** Trạng thái lệnh đang chờ của một thiết bị, tự vẽ lại khi đổi. */

@@ -1,7 +1,7 @@
 // Phản hồi cho người bấm: lệnh đang chờ board, board từ chối lệnh, chế độ có giải thích ngay trên nút.
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { DeviceCard } from "../src/components/DeviceCard.tsx";
+import { DeviceCard, send } from "../src/components/DeviceCard.tsx";
 import { ModeBar, MODE_BUTTONS } from "../src/components/ModeBar.tsx";
 import { dismiss, onToasts, type Toast } from "../src/notify.ts";
 import { pendingStatus, settlePending, startPending } from "../src/pending.ts";
@@ -58,6 +58,21 @@ describe("lệnh đang chờ board", () => {
     });
     expect(pendingStatus("living/fan")).toBeUndefined();
     expect(toasts()).toMatchObject([{ message: "Quạt phòng khách báo lỗi: thiếu on", tone: "warning" }]);
+  });
+
+  test("board trả state trước khi server trả lời HTTP thì không còn chờ", async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      reactTo({ type: "device", deviceId: "living/fan", state: { on: true, level: 100 }, at: "t" });
+      return new Response("{}", { headers: { "content-type": "application/json" } });
+    }) as unknown as typeof fetch;
+    try {
+      send("living/fan", { on: true });
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(pendingStatus("living/fan")).toBeUndefined();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
   });
 
   test("luật báo tin thì hiện thông báo; sự kiện thường thì không", () => {
