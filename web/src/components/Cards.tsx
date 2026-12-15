@@ -1,6 +1,7 @@
 // Quản lý thẻ từ được mở cửa (GET/POST/DELETE /api/cards). Thẻ lạ vừa quẹt có thể thêm bằng một nút.
 
 import { useEffect, useState } from "react";
+import { ask } from "../confirm.ts";
 import { api, del, post } from "../api.ts";
 import type { LastCard } from "../houseState.ts";
 import { notify, reportError } from "../notify.ts";
@@ -30,8 +31,9 @@ export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
       .then(() => (notify(`Đã thêm thẻ ${cardName}`), setUid(""), setName(""), load()))
       .catch(reportError);
   const remove = (card: CardRow) => {
-    if (!confirm(`Xóa thẻ "${card.name}"? Thẻ này sẽ không mở cửa được nữa.`)) return;
-    del(`/api/cards/${card.uid}`).then(load).catch(reportError);
+    void ask(`Xóa thẻ "${card.name}"? Thẻ này sẽ không mở cửa được nữa.`, "Xóa thẻ").then((ok) => {
+      if (ok) del(`/api/cards/${card.uid}`).then(load).catch(reportError);
+    });
   };
   const unknown = data?.lastUnknown;
 

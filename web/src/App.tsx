@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
+import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
 import { DeviceCard } from "./components/DeviceCard.tsx";
 import { CardsPanel, GasDemoPanel } from "./components/Cards.tsx";
 import { EventLog } from "./components/EventLog.tsx";
@@ -10,6 +11,7 @@ import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
 import { HouseMap } from "./components/HouseMap.tsx";
 import { ModeBar } from "./components/ModeBar.tsx";
 import { RulesEditor } from "./components/RulesEditor.tsx";
+import { ThemeSwitch } from "./components/ThemeSwitch.tsx";
 import { VoiceButton } from "./components/Voice.tsx";
 import { boardOnline, type HouseView } from "./houseState.ts";
 import { DEVICES, ROOMS } from "./shared.ts";
@@ -56,6 +58,7 @@ export function App() {
             </a>
           ))}
         </nav>
+        <ThemeSwitch />
       </header>
       <AlertBanner alerts={view.alerts} />
       <div className="subbar">
@@ -69,10 +72,10 @@ export function App() {
           </p>
         )}
         {tab === "dieu-khien" && (
-          <>
+          <div className="control-layout">
             <HouseMap view={view} />
             <Controls view={view} />
-          </>
+          </div>
         )}
         {tab === "bieu-do" && <ClimateChart liveTemp={view.devices["living/climate"]?.state.temp} />}
         {tab === "luat" && <RulesEditor />}
@@ -86,6 +89,7 @@ export function App() {
         )}
       </main>
       <Toasts />
+      <ConfirmDialog />
     </>
   );
 }
@@ -93,22 +97,20 @@ export function App() {
 function Controls({ view }: { view: HouseView }) {
   const rooms = Object.keys(ROOMS).filter((room) => DEVICES.some((d) => d.id.startsWith(`${room}/`)));
   return (
-    <>
+    <div className="rooms">
       {rooms.map((room) => (
-        <section key={room} className="room">
+        <section key={room} className="card room">
           <h2>{ROOMS[room]}</h2>
-          <div className="grid">
-            {DEVICES.filter((d) => d.id.startsWith(`${room}/`)).map((d) => (
-              <DeviceCard key={d.id} device={d} snapshot={view.devices[d.id]} online={boardOnline(view, d.board)} />
-            ))}
-          </div>
+          {DEVICES.filter((d) => d.id.startsWith(`${room}/`)).map((d) => (
+            <DeviceCard key={d.id} device={d} snapshot={view.devices[d.id]} online={boardOnline(view, d.board)} />
+          ))}
         </section>
       ))}
-    </>
+    </div>
   );
 }
 
-const BOARD_LABELS: Record<string, string> = { guard: "Board an ninh", comfort: "Board tiện nghi" };
+const BOARD_LABELS: Record<string, string> = { guard: "An ninh", comfort: "Tiện nghi" };
 
 function ConnectionBadge({ connection, view }: { connection: Connection; view: HouseView }) {
   if (connection !== "open") {
@@ -117,8 +119,8 @@ function ConnectionBadge({ connection, view }: { connection: Connection; view: H
   return (
     <span className="boards">
       {Object.entries(BOARD_LABELS).map(([board, label]) => (
-        <span key={board} className={`badge ${boardOnline(view, board) ? "good" : "muted"}`}>
-          {label}: {boardOnline(view, board) ? "đang chạy" : "mất kết nối"}
+        <span key={board} className={`board ${boardOnline(view, board) ? "good" : ""}`}>
+          Board {label.toLowerCase()}: {boardOnline(view, board) ? "đang chạy" : "mất kết nối"}
         </span>
       ))}
     </span>
