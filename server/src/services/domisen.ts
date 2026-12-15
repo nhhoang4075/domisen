@@ -22,12 +22,13 @@ export interface DeviceChange {
 }
 
 /** Ai ra lệnh, để ghi vào nhật ký. */
-export type CommandSource = "web" | "rule" | "mode" | "system";
+export type CommandSource = "web" | "rule" | "mode" | "security" | "system";
 
 const SOURCE_LABELS: Record<CommandSource, string> = {
   web: "Web",
   rule: "Luật",
   mode: "Chế độ",
+  security: "An ninh",
   system: "Server",
 };
 
@@ -36,6 +37,8 @@ export interface Automation {
   onDeviceChange?(change: DeviceChange): void | Promise<void>;
   /** Server vừa gửi một lệnh (từ web, luật hay chế độ). Luật dùng để biết người dùng đã tự điều khiển. */
   onCommand?(deviceId: string, command: Command, source: CommandSource): void;
+  /** Có tin `domisen/mode/set` (web hoặc MQTTX đổi chế độ). */
+  onModeSet?(payload: string): void | Promise<void>;
 }
 
 export type SendResult =
@@ -159,7 +162,14 @@ export class Domisen {
       return;
     }
 
-    if (parsed.kind !== "device") return;
+    if (parsed.kind === "mode") {
+      // mode/state là tin chính server gửi (retain), không cần đọc lại.
+      if (parsed.channel === "set" && !retained) {
+        for (const automation of this.automations) await automation.onModeSet?.(payload);
+      }
+      return;
+    }
+
     const device = findDevice(parsed.deviceId);
     if (!device) return;
 

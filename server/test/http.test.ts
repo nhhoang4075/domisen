@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
-import { bucketSecondsFor, createHttpServer, fixedRuleRoutes } from "../src/http.ts";
+import { bucketSecondsFor, createHttpServer, fixedRuleRoutes, modeRoutes } from "../src/http.ts";
+import { HomeModes } from "../src/services/modes.ts";
 import { FixedRules } from "../src/services/fixedRules.ts";
 import type { ServerMessage } from "../src/core/types.ts";
 import { flush, setup } from "./helpers.ts";
@@ -14,12 +15,13 @@ afterEach(async () => {
 function start() {
   const ctx = setup();
   const rules = new FixedRules({ ...ctx, timers: ctx.clock });
+  const modes = new HomeModes({ ...ctx, timers: ctx.clock });
   server = createHttpServer({
     domisen: ctx.domisen,
     store: ctx.store,
     broker: ctx.broker,
     port: 0,
-    routes: { ...fixedRuleRoutes(rules) },
+    routes: { ...fixedRuleRoutes(rules), ...modeRoutes(modes, ctx.store) },
   });
   const url = (path: string) => new URL(path, server!.url).toString();
   return { ...ctx, url };
@@ -90,6 +92,34 @@ describe("cài đặt luật", () => {
     expect(((await put.json()) as { autoFan: { onAtOrAbove: number } }).autoFan.onAtOrAbove).toBe(31);
     const bad = await fetch(url("/api/settings/rules"), { method: "PUT", body: JSON.stringify({ autoFan: { offBelow: 40 } }) });
     expect(bad.status).toBe(400);
+  });
+});
+
+describe("chế độ, thẻ, giả lập gas", () => {
+  test("POST /api/mode đổi chế độ; chế độ lạ thì 400", async () => {
+    const { url, broker } = start();
+    expect((await post(url("/api/mode"), { mode: "sleep" })).status).toBe(202);
+    expect(broker.sentTo("domisen/mode/state")).toEqual([{ mode: "sleep" }]);
+    expect(((await (await fetch(url("/api/mode"))).json()) as { mode: string }).mode).toBe("sleep");
+    expect((await post(url("/api/mode"), { mode: "party" })).status).toBe(400);
+  });
+
+  test("thêm, liệt kê, xóa thẻ; uid sai thì 400", async () => {
+    const { url } = start();
+    expect((await post(url("/api/cards"), { uid: "a3f2197c", name: "Hoàng" })).status).toBe(201);
+    const list = (await (await fetch(url("/api/cards"))).json()) as { cards: { uid: string }[] };
+    expect(list.cards.map((c) => c.uid)).toEqual(["A3F2197C"]);
+    expect((await post(url("/api/cards"), { uid: "xyz", name: "a" })).status).toBe(400);
+    expect((await post(url("/api/cards"), { uid: "A3F2", name: "" })).status).toBe(400);
+    expect((await fetch(url("/api/cards/A3F2197C"), { method: "DELETE" })).status).toBe(200);
+    expect((await fetch(url("/api/cards/A3F2197C"), { method: "DELETE" })).status).toBe(404);
+  });
+
+  test("POST /api/demo/gas", async () => {
+    const { url, broker } = start();
+    expect((await post(url("/api/demo/gas"), { on: true })).status).toBe(202);
+    expect(broker.sentTo("domisen/house/alarm/cmd")).toEqual([{ on: true }]);
+    expect((await post(url("/api/demo/gas"), { on: "yes" })).status).toBe(400);
   });
 });
 
