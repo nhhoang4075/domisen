@@ -60,6 +60,8 @@ Server đăng ký `domisen/#` mỗi lần nối broker.
 | `mode` | Đổi chế độ | `info` |
 | `card` | Quẹt thẻ | `info` thẻ đúng, `warning` thẻ lạ |
 | `intrusion` | Đột nhập khi vắng nhà; bật `away` lúc cửa sổ mở | `alarm`; `warning` |
+| `rule` | Luật người dùng chạy; luật không gửi được lệnh | `info`; `warning` |
+| `rule-notify` | Việc "báo tin" của luật người dùng | Mức người dùng chọn |
 
 ## Cảnh báo
 
@@ -134,6 +136,34 @@ Trong lúc canh, `bedroom/window` đổi sang `open: true` hoặc `living/motion
 Bật `away` khi cửa sổ đang mở thì ghi nhật ký nhắc. Rời `away` (chọn chế độ khác hoặc quẹt thẻ đúng) thì thôi canh, xóa cảnh báo và tắt còi,
 **trừ khi đang có gas** (còi lúc đó là của quy tắc an toàn trên board).
 
+## Luật người dùng tạo
+
+Người dùng tạo luật trên web dạng "Nếu <mọi điều kiện đúng> thì <làm các việc>". Lưu ở bảng `rules`.
+Code: `server/src/core/userRules.ts` (kiểm tra, đánh giá) và `server/src/services/userRules.ts` (chạy).
+
+Một luật có 1 đến 5 điều kiện (nối bằng VÀ) và 1 đến 5 việc. Cần ít nhất một điều kiện thiết bị hoặc giờ.
+
+| Điều kiện | Ví dụ | Ghi chú |
+|---|---|---|
+| Thiết bị | `{"type":"device","deviceId":"living/climate","field":"temp","op":">","value":30}` | `op`: `>` `>=` `<` `<=` `==` `!=`. Trường đúng/sai và chữ chỉ dùng `==`, `!=`. Danh sách trường: `GET /api/rules/fields`. Chưa có số đo hoặc cảm biến lỗi (`null`) thì coi là sai |
+| Khung giờ | `{"type":"time","from":"22:00","to":"06:00"}` | Đúng từ `from` đến trước `to`, theo giờ máy chạy server. `to` nhỏ hơn `from` là qua nửa đêm |
+| Chế độ | `{"type":"mode","mode":"away"}` | Dùng để lọc thêm, ví dụ "chỉ khi vắng nhà" |
+
+| Việc | Ví dụ | Ghi chú |
+|---|---|---|
+| Gửi lệnh | `{"type":"command","deviceId":"living/fan","command":{"on":true,"level":80},"delaySeconds":0}` | Lệnh kiểm tra như lệnh từ web. `delaySeconds` 0 đến 86400: gửi sau bấy nhiêu giây |
+| Đổi chế độ | `{"type":"mode","mode":"sleep"}` | Như bấm nút chế độ |
+| Báo tin | `{"type":"notify","message":"Nhà đang rất nóng","severity":"warning"}` | Ghi một dòng nhật ký `rule-notify`, web hiện thông báo |
+
+Cách chạy:
+
+- Luật chạy khi điều kiện **chuyển từ sai sang đúng**, không chạy lại khi điều kiện vẫn đúng. Ví dụ "nóng hơn 30°C thì bật quạt" chạy một lần lúc vượt 30°C, xuống dưới rồi vượt lại mới chạy lần nữa.
+- Luật mới tạo, sửa, hoặc server mới khởi động: ghi nhận điều kiện hiện tại mà không chạy. Tin retain lúc mới nối broker cũng không làm luật chạy.
+- Xét lại khi thiết bị báo state mới, khi đổi chế độ, và mỗi 30 giây (cho điều kiện giờ).
+- Một luật chạy tối đa một lần mỗi 2 giây, để hai luật không bật tắt qua lại mãi.
+- Lệnh hẹn giờ vẫn gửi dù điều kiện đã hết đúng (ví dụ "cửa mở thì bật đèn, 60 giây sau tắt"). Sửa, tắt hoặc xóa luật thì hủy lệnh đang chờ. Server khởi động lại thì lệnh đang chờ mất.
+- Luật người dùng chạy cùng luật cố định. Hai luật đụng cùng thiết bị thì lệnh gửi sau thắng; người dùng nên tắt luật cố định tương ứng trong cài đặt.
+
 ## Giả lập rò gas (demo)
 
 Kế hoạch cho phép dùng nút "giả lập rò gas" nếu không được dùng bật lửa gas khi demo. `POST /api/demo/gas` `{"on":true}`: bật cảnh báo `gas-demo`
@@ -164,6 +194,11 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt.
 | `GET /api/cards` | `{"cards":[{"uid","name","createdAt"}],"lastUnknown":{"uid","at"} hoặc null}` |
 | `POST /api/cards` | `{"uid":"A3F2197C","name":"Thẻ của Hoàng"}`: thêm hoặc đổi tên. `uid` hex 4 đến 20 ký tự (đổi sang chữ hoa), `name` 1 đến 40 ký tự. `201` |
 | `DELETE /api/cards/<uid>` | `200`; `404` nếu không có |
+| `GET /api/rules` | `{"rules":[{"id","name","enabled","conditions","actions","createdAt"}]}` |
+| `POST /api/rules` | Thân `{"name","enabled","conditions","actions"}` (xem mục "Luật người dùng tạo"). `201` trả luật đã lưu; `400` kèm lý do |
+| `PUT /api/rules/<id>` | Thay cả luật. `200`; `400`; `404` |
+| `DELETE /api/rules/<id>` | `200`; `404` |
+| `GET /api/rules/fields` | `{"devices":[{"deviceId","label","fields":{"temp":"number"}}]}`: trường dùng làm điều kiện được |
 | `POST /api/demo/gas` | `{"on":true}` hoặc `{"on":false}`. `202` |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
 
@@ -194,3 +229,4 @@ Bảng tạo bằng các file `server/migrations/*.sql`, server tự chạy file
 | `events` | `at`, `kind`, `severity`, `device_id`, `message`, `data` (jsonb) |
 | `settings` | `key`, `value` (jsonb) |
 | `cards` | `uid` (hex chữ hoa), `name`, `created_at` |
+| `rules` | `id`, `name`, `enabled`, `conditions` (jsonb), `actions` (jsonb), `created_at`, `updated_at` |

@@ -91,4 +91,27 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(await store.removeCard("A3F2197C")).toBe(false);
     expect((await store.listCards()).map((c) => c.uid)).toEqual(["04B2C3D4"]);
   });
+
+  test("luật: thêm, liệt kê, sửa, xóa; điều kiện và việc giữ nguyên dạng JSON", async () => {
+    const input = {
+      name: "Nóng bật quạt",
+      enabled: true,
+      conditions: [{ type: "device" as const, deviceId: "living/climate", field: "temp", op: ">" as const, value: 30 }],
+      actions: [{ type: "command" as const, deviceId: "living/fan", command: { on: true, level: 80 } }],
+    };
+    const a = await store.addRule(input);
+    // Không dùng expect.any trong toMatchObject: Bun gán matcher vào chính đối tượng được so.
+    expect(typeof a.id).toBe("number");
+    expect(a).toMatchObject(input);
+    const b = await store.addRule({ ...input, name: "Thứ hai", enabled: false });
+    expect((await store.listRules()).map((r) => r.name)).toEqual(["Nóng bật quạt", "Thứ hai"]);
+    const changed = await store.updateRule(a.id, { ...input, name: "Đổi tên" });
+    expect(changed).toMatchObject({ id: a.id, name: "Đổi tên", createdAt: a.createdAt });
+    expect(await store.updateRule(9999, input)).toBeUndefined();
+    expect(await store.removeRule(b.id)).toBe(true);
+    expect(await store.removeRule(b.id)).toBe(false);
+    const [left, ...rest] = await store.listRules();
+    expect(rest).toEqual([]);
+    expect(left).toMatchObject({ id: a.id, conditions: input.conditions, actions: input.actions });
+  });
 });

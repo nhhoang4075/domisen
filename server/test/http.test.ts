@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
-import { bucketSecondsFor, createHttpServer, fixedRuleRoutes, modeRoutes } from "../src/http.ts";
+import { bucketSecondsFor, createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes } from "../src/http.ts";
+import { UserRules } from "../src/services/userRules.ts";
 import { HomeModes } from "../src/services/modes.ts";
 import { FixedRules } from "../src/services/fixedRules.ts";
 import type { ServerMessage } from "../src/core/types.ts";
@@ -16,12 +17,13 @@ function start() {
   const ctx = setup();
   const rules = new FixedRules({ ...ctx, timers: ctx.clock });
   const modes = new HomeModes({ ...ctx, timers: ctx.clock });
+  const userRules = new UserRules({ ...ctx, timers: ctx.clock, setMode: (m) => modes.setMode(m, "rule") });
   server = createHttpServer({
     domisen: ctx.domisen,
     store: ctx.store,
     broker: ctx.broker,
     port: 0,
-    routes: { ...fixedRuleRoutes(rules), ...modeRoutes(modes, ctx.store) },
+    routes: { ...fixedRuleRoutes(rules), ...modeRoutes(modes, ctx.store), ...userRuleRoutes(userRules) },
   });
   const url = (path: string) => new URL(path, server!.url).toString();
   return { ...ctx, url };
@@ -120,6 +122,46 @@ describe("chế độ, thẻ, giả lập gas", () => {
     expect((await post(url("/api/demo/gas"), { on: true })).status).toBe(202);
     expect(broker.sentTo("domisen/house/alarm/cmd")).toEqual([{ on: true }]);
     expect((await post(url("/api/demo/gas"), { on: "yes" })).status).toBe(400);
+  });
+});
+
+describe("luật người dùng", () => {
+  const rule = {
+    name: "Nóng bật quạt",
+    conditions: [{ type: "device", deviceId: "living/climate", field: "temp", op: ">", value: 30 }],
+    actions: [{ type: "command", deviceId: "living/fan", command: { on: true } }],
+  };
+  const put = (url: string, body: unknown) =>
+    fetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  test("tạo, liệt kê, sửa, xóa", async () => {
+    const { url } = start();
+    const created = await post(url("/api/rules"), rule);
+    expect(created.status).toBe(201);
+    const { id } = (await created.json()) as { id: number };
+    const list = (await (await fetch(url("/api/rules"))).json()) as { rules: { id: number; enabled: boolean }[] };
+    expect(list.rules).toEqual([expect.objectContaining({ id, enabled: true })]);
+    const changed = await put(url(`/api/rules/${id}`), { ...rule, enabled: false });
+    expect(((await changed.json()) as { enabled: boolean }).enabled).toBe(false);
+    expect((await put(url("/api/rules/999"), rule)).status).toBe(404);
+    expect((await put(url("/api/rules/abc"), rule)).status).toBe(404);
+    expect((await fetch(url(`/api/rules/${id}`), { method: "DELETE" })).status).toBe(200);
+    expect((await fetch(url(`/api/rules/${id}`), { method: "DELETE" })).status).toBe(404);
+  });
+
+  test("luật sai: 400 kèm lý do", async () => {
+    const { url } = start();
+    const res = await post(url("/api/rules"), { ...rule, actions: [] });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "cần từ 1 đến 5 việc" });
+  });
+
+  test("GET /api/rules/fields: thiết bị và trường dùng làm điều kiện được", async () => {
+    const { url } = start();
+    const body = (await (await fetch(url("/api/rules/fields"))).json()) as { devices: { deviceId: string; fields: object }[] };
+    expect(body.devices.find((d) => d.deviceId === "living/climate")?.fields).toEqual({ temp: "number", humidity: "number" });
+    expect(body.devices.find((d) => d.deviceId === "living/motion")?.fields).toEqual({ motion: "boolean" });
+    expect(body.devices.some((d) => d.deviceId === "entrance/card-reader")).toBe(false);
   });
 });
 

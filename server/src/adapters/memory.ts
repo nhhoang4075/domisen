@@ -3,6 +3,7 @@
 
 import type { Broker, Clock, Logger, Store, Timers } from "../core/ports.ts";
 import type { Card, ClimatePoint, HouseEvent, NewEvent } from "../core/types.ts";
+import type { RuleInput, UserRule } from "../core/userRules.ts";
 
 export interface Published {
   topic: string;
@@ -106,6 +107,8 @@ export class MemoryStore implements Store {
   readonly events: HouseEvent[] = [];
   readonly settings = new Map<string, unknown>();
   readonly cards = new Map<string, Card>();
+  readonly rules = new Map<number, UserRule>();
+  private nextRuleId = 1;
 
   async saveReading(deviceId: string, state: unknown, at: Date): Promise<void> {
     this.readings.push({ deviceId, state, at });
@@ -174,6 +177,28 @@ export class MemoryStore implements Store {
 
   async removeCard(uid: string): Promise<boolean> {
     return this.cards.delete(uid);
+  }
+
+  async listRules(): Promise<UserRule[]> {
+    return [...this.rules.values()].map((r) => structuredClone(r));
+  }
+
+  async addRule(rule: RuleInput): Promise<UserRule> {
+    const saved = { ...structuredClone(rule), id: this.nextRuleId++, createdAt: new Date().toISOString() };
+    this.rules.set(saved.id, saved);
+    return structuredClone(saved);
+  }
+
+  async updateRule(id: number, rule: RuleInput): Promise<UserRule | undefined> {
+    const old = this.rules.get(id);
+    if (!old) return undefined;
+    const saved = { ...structuredClone(rule), id, createdAt: old.createdAt };
+    this.rules.set(id, saved);
+    return structuredClone(saved);
+  }
+
+  async removeRule(id: number): Promise<boolean> {
+    return this.rules.delete(id);
   }
 }
 
