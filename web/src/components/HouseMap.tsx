@@ -4,9 +4,13 @@
 import { useState } from "react";
 import { boardOnline, type HouseView } from "../houseState.ts";
 import { DEVICES, isReadOnly, positionLabel, type DeviceInfo } from "../shared.ts";
+import { Icon } from "../icons.tsx";
+import { lookOf } from "../look.ts";
 import { send } from "./DeviceCard.tsx";
 
-/** Tâm vòng tròn số thiết bị trên bản vẽ. */
+export { lookOf };
+
+/** Tâm biểu tượng thiết bị trên bản vẽ. */
 export const MARKERS: Record<string, [number, number]> = {
   "living/ceiling-light": [160, 140],
   "bedroom/night-light": [340, 130],
@@ -27,31 +31,6 @@ export const MARKERS: Record<string, [number, number]> = {
   "balcony/clothesline": [400, 160],
   "living/wall-button": [185, 305],
 };
-
-type Look = "idle" | "active" | "alarm" | "unknown";
-
-/** Thiết bị đang "chạy" (sáng màu) hay báo nguy hiểm (đỏ). */
-export function lookOf(device: DeviceInfo, state: Record<string, unknown> | undefined): Look {
-  if (!state) return "unknown";
-  switch (device.kind) {
-    case "gas":
-      return state.alarm === true ? "alarm" : "idle";
-    case "switch":
-      if (device.id === "house/alarm") return state.on === true ? "alarm" : "idle";
-      return state.on === true ? "active" : "idle";
-    case "dimmer":
-    case "color-light":
-      return state.on === true ? "active" : "idle";
-    case "position":
-      return state.position === "open" || state.position === "out" ? "active" : "idle";
-    case "binary":
-      return state[device.field ?? ""] === true ? "active" : "idle";
-    case "light-sensor":
-      return state.dark === true ? "active" : "idle";
-    default:
-      return "idle";
-  }
-}
 
 /** Lệnh khi bấm vào thiết bị trên mặt bằng; cảm biến thì không có. */
 export function tapCommand(device: DeviceInfo, state: Record<string, unknown> | undefined): Record<string, unknown> | null {
@@ -99,11 +78,15 @@ export function HouseMap({ view }: { view: HouseView }) {
     if (command && boardOnline(view, device.board)) send(device.id, command);
   };
 
+  const lit = (...ids: string[]) => ids.some((id) => view.devices[id]?.state.on === true);
   return (
     <section className="card map-card">
       <h2>Mặt bằng nhà</h2>
-      <svg className="house-map" viewBox="55 55 410 310" role="group" aria-label="Mặt bằng nhà, bấm vào thiết bị để điều khiển">
+      <svg className="house-map" viewBox="48 55 417 310" role="group" aria-label="Mặt bằng nhà, bấm vào thiết bị để điều khiển">
         <rect x="70" y="70" width="320" height="240" className="floor" />
+        {/* Phòng có đèn đang bật thì nền ấm lên. */}
+        {lit("living/ceiling-light", "living/mood-light") && <rect x="75" y="75" width="172" height="230" className="lit" />}
+        {lit("bedroom/night-light") && <rect x="250" y="75" width="135" height="105" className="lit" />}
         <rect x="390" y="70" width="60" height="110" className="balcony" />
         <g className="walls">
           <rect x="70" y="70" width="320" height="5" />
@@ -147,11 +130,9 @@ export function HouseMap({ view }: { view: HouseView }) {
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap(d))}
             >
               <title>{`${d.label}: ${summary(d, state)}`}</title>
-              <circle r={12} className="hit" />
-              <circle r={8} style={fill ? { fill } : undefined} />
-              <text y={3.5} textAnchor="middle">
-                {d.number}
-              </text>
+              <circle r={16} className="hit" />
+              <circle r={12} className="dot" style={fill ? { fill } : undefined} />
+              <Icon name={d.id} x={-8} y={-8} size={16} />
             </g>
           );
         })}
@@ -166,7 +147,7 @@ export function HouseMap({ view }: { view: HouseView }) {
             {!boardOnline(view, focused.board) && " (board mất kết nối)"}
           </>
         ) : (
-          <span className="muted">Bấm vào số trên mặt bằng: đèn, quạt, còi bật tắt; cửa, rèm, giàn phơi đổi vị trí.</span>
+          <span className="muted">Bấm vào biểu tượng: đèn, quạt, còi bật tắt; cửa, rèm, giàn phơi đổi vị trí.</span>
         )}
       </p>
       <div className="legend">

@@ -1,6 +1,7 @@
 // Tạo, sửa, bật tắt, xóa luật "Nếu ... thì ..." (GET/POST/PUT/DELETE /api/rules). Mô tả: docs/server.md, "Luật người dùng tạo".
 
 import { useEffect, useState } from "react";
+import { ask } from "../confirm.ts";
 import { api, del, post, put } from "../api.ts";
 import { notify, reportError } from "../notify.ts";
 import { describeRule, fieldLabel, RULE_TEMPLATES, type Action, type Condition, type RuleInput, type UserRule } from "../rulesText.ts";
@@ -49,7 +50,10 @@ export function RulesEditor() {
     }
   };
   const toggle = (r: UserRule) => put(`/api/rules/${r.id}`, { ...strip(r), enabled: !r.enabled }).then(load).catch(reportError);
-  const remove = (r: UserRule) => confirm(`Xóa luật "${r.name}"?`) && del(`/api/rules/${r.id}`).then(load).catch(reportError);
+  const remove = (r: UserRule) =>
+    ask(`Xóa luật "${r.name}"?`, "Xóa luật").then((ok) => {
+      if (ok) del(`/api/rules/${r.id}`).then(load).catch(reportError);
+    });
 
   return (
     <section className="card">

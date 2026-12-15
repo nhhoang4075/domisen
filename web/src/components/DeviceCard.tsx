@@ -1,11 +1,13 @@
 // Ô điều khiển một thiết bị. Mỗi loại thiết bị (DeviceKind) có điều khiển riêng, lệnh giống docs/mqtt-topics.md.
 // Lệnh được kiểm tra bằng đúng hàm của server trước khi gửi, sai thì báo ngay không cần gọi server.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { sendCommand } from "../api.ts";
 import { ask, commandConfirm } from "../confirm.ts";
+import { Icon } from "../icons.tsx";
 import { notify, reportError } from "../notify.ts";
-import { pendingStatus, pendingVersion, startPending, subscribePending, type PendingStatus } from "../pending.ts";
+import { lookOf } from "../look.ts";
+import { pendingStatus, pendingVersion, settlePending, startPending, subscribePending, type PendingStatus } from "../pending.ts";
 import { checkCommand, findDevice, positionLabel, type DeviceInfo, type DeviceSnapshot } from "../shared.ts";
 
 interface Props {
@@ -27,10 +29,16 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
     reportError(new Error(checked.error));
     return;
   }
-  if (!ask(commandConfirm(deviceId, command))) return;
-  sendCommand(deviceId, checked.command)
-    .then(() => startPending(deviceId, reportLate))
-    .catch(reportError);
+  // Hai câu hỏi hiện có đều là mở cửa chính.
+  void ask(commandConfirm(deviceId, command), "Mở cửa").then((ok) => {
+    if (!ok) return;
+      // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
+      startPending(deviceId, reportLate);
+      sendCommand(deviceId, checked.command).catch((error) => {
+        settlePending(deviceId);
+        reportError(error);
+      });
+  });
 }
 
 /** Trạng thái lệnh đang chờ của một thiết bị, tự vẽ lại khi đổi. */
@@ -41,89 +49,96 @@ export function usePending(deviceId: string): PendingStatus | undefined {
 
 export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "board chưa trả lời" };
 
+/** Một dòng thiết bị: biểu tượng, tên, điều khiển bên phải; thanh trượt, màu, chữ nằm ở dòng dưới. */
 export function DeviceCard({ device, snapshot, online }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
+  const look = lookOf(device, state);
+  const { control, extra } = state ? parts(device, state, !online) : { control: <span className="muted">Chưa có dữ liệu</span>, extra: null };
+  const tint = device.kind === "color-light" && look === "active" && typeof state?.color === "string" ? state.color : undefined;
   return (
-    <article className={`card device ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
-      <header>
-        <span className="num">{device.number}</span>
+    <article className={`device ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
+      <span className="device-icon" style={tint ? { background: tint } : undefined}>
+        <Icon name={device.id} />
+      </span>
+      <div className="device-name">
         <h3>{device.label}</h3>
         {!online && <span className="badge muted">board mất kết nối</span>}
         {online && pending && <span className={`badge ${pending === "late" ? "warning" : "pending"}`}>{PENDING_LABEL[pending]}</span>}
-      </header>
-      {state ? <Body device={device} state={state} disabled={!online} /> : <p className="muted">Chưa có dữ liệu</p>}
+      </div>
+      <div className="device-control">{control}</div>
+      {extra && <div className="device-extra">{extra}</div>}
     </article>
   );
 }
 
-function Body({ device, state, disabled }: { device: DeviceInfo; state: Record<string, unknown>; disabled: boolean }) {
+function parts(device: DeviceInfo, state: Record<string, unknown>, disabled: boolean): { control: ReactNode; extra: ReactNode } {
   const id = device.id;
+  const toggle = <Toggle label={device.label} on={state.on === true} disabled={disabled} onChange={(on) => send(id, { on })} />;
+  const level = <LevelSlider value={num(state.level)} disabled={disabled} onCommit={(level) => send(id, { on: level > 0, level })} />;
+  const only = (control: ReactNode) => ({ control, extra: null });
   switch (device.kind) {
     case "dimmer":
-      return (
-        <>
-          <Toggle on={state.on === true} disabled={disabled} onChange={(on) => send(id, { on })} />
-          <LevelSlider value={num(state.level)} disabled={disabled} onCommit={(level) => send(id, { on: level > 0, level })} />
-        </>
-      );
+      return { control: toggle, extra: level };
     case "switch":
-      return <Toggle on={state.on === true} disabled={disabled} onChange={(on) => send(id, { on })} />;
+      return only(toggle);
     case "position":
-      return (
-        <div className="segmented" role="group">
+      return only(
+        <div className="segmented" role="group" aria-label={device.label}>
           {(device.positions ?? []).map((p) => (
-            <button key={p} className={state.position === p ? "active" : ""} disabled={disabled} onClick={() => send(id, { position: p })}>
+            <button key={p} className={state.position === p ? "active" : ""} aria-pressed={state.position === p} disabled={disabled} onClick={() => send(id, { position: p })}>
               {capitalize(positionLabel(p))}
             </button>
           ))}
-        </div>
+        </div>,
       );
     case "color-light":
-      return (
-        <>
-          <Toggle on={state.on === true} disabled={disabled} onChange={(on) => send(id, { on })} />
-          <ColorPicker value={typeof state.color === "string" ? state.color : "#FFFFFF"} disabled={disabled} onCommit={(color) => send(id, { on: true, color })} />
-          <LevelSlider value={num(state.level)} disabled={disabled} onCommit={(level) => send(id, { on: level > 0, level })} />
-        </>
-      );
+      return {
+        control: toggle,
+        extra: (
+          <>
+            <ColorPicker value={typeof state.color === "string" ? state.color : "#FFFFFF"} disabled={disabled} onCommit={(color) => send(id, { on: true, color })} />
+            {level}
+          </>
+        ),
+      };
     case "display":
-      return <DisplayEditor text={typeof state.text === "string" ? state.text : ""} disabled={disabled} onSend={(text) => send(id, { text })} />;
+      return { control: null, extra: <DisplayEditor text={typeof state.text === "string" ? state.text : ""} disabled={disabled} onSend={(text) => send(id, { text })} /> };
     case "climate":
-      return (
+      return only(
         <div className="readings">
           <Reading value={state.temp} unit="°C" label="Nhiệt độ" />
           <Reading value={state.humidity} unit="%" label="Độ ẩm" />
-        </div>
+        </div>,
       );
     case "gas":
-      return (
+      return only(
         <div className="readings">
-          <span className={`badge ${state.alarm === true ? "alarm" : "good"}`}>{state.alarm === true ? "Có gas" : "Bình thường"}</span>
           <Reading value={state.ppm_raw} unit="" label="Số đo thô" />
-        </div>
+          <span className={`badge ${state.alarm === true ? "alarm" : "good"}`}>{state.alarm === true ? "Có gas" : "Bình thường"}</span>
+        </div>,
       );
     case "light-sensor":
-      return (
+      return only(
         <div className="readings">
-          <span className="badge">{state.dark === true ? "Trời tối" : state.dark === false ? "Trời sáng" : "Không rõ"}</span>
           <Reading value={state.light_raw} unit="" label="Số đo thô" />
-        </div>
+          <span className="badge">{state.dark === true ? "Trời tối" : state.dark === false ? "Trời sáng" : "Không rõ"}</span>
+        </div>,
       );
     case "binary": {
       const value = state[device.field ?? ""];
-      return <span className={`badge ${value === true ? "on" : ""}`}>{binaryLabel(device.field, value)}</span>;
+      return only(<span className={`badge ${value === true ? "on" : ""}`}>{binaryLabel(device.field, value)}</span>);
     }
     case "card-reader":
-      return <p className="muted">Thẻ quẹt gần nhất: {typeof state.uid === "string" ? <code>{state.uid}</code> : "chưa có"}</p>;
+      return only(<span className="muted">Thẻ gần nhất: {typeof state.uid === "string" ? <code>{state.uid}</code> : "chưa có"}</span>);
   }
 }
 
-function Toggle({ on, disabled, onChange }: { on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
+function Toggle({ label, on, disabled, onChange }: { label: string; on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
   return (
-    <button className={`toggle ${on ? "on" : ""}`} role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}>
+    <button className={`toggle ${on ? "on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
+      <span className="toggle-text">{on ? "Bật" : "Tắt"}</span>
       <span className="knob" />
-      {on ? "Đang bật" : "Đang tắt"}
     </button>
   );
 }
@@ -141,7 +156,6 @@ function LevelSlider({ value, disabled, onCommit }: { value: number; disabled: b
   };
   return (
     <label className="slider">
-      <span>Mức {local}%</span>
       <input
         type="range"
         min={0}
@@ -153,7 +167,9 @@ function LevelSlider({ value, disabled, onCommit }: { value: number; disabled: b
         onChange={(e) => setLocal(Number(e.target.value))}
         onPointerUp={commit}
         onKeyUp={commit}
+        aria-label="Mức"
       />
+      <span>{local}%</span>
     </label>
   );
 }
@@ -186,15 +202,18 @@ function DisplayEditor({ text, disabled, onSend }: { text: string; disabled: boo
   return (
     <div className="display-editor">
       <pre className="oled" aria-label="Màn hình đang hiện">{text || " "}</pre>
-      <textarea rows={DISPLAY_LINES} value={draft} disabled={disabled} onChange={(e) => setDraft(e.target.value)} />
-      <div className="row">
+      <details>
+        <summary>Đổi chữ</summary>
+        <textarea rows={DISPLAY_LINES} value={draft} disabled={disabled} aria-label="Chữ mới" onChange={(e) => setDraft(e.target.value)} />
+        <div className="row">
         <span className={tooLong ? "danger" : "muted"}>
           Tối đa {DISPLAY_LINES} dòng, mỗi dòng {DISPLAY_CHARS} ký tự
         </span>
         <button disabled={disabled || tooLong} onClick={() => onSend(draft)}>
           Gửi
         </button>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }
