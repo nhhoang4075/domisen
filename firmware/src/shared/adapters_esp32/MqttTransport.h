@@ -38,6 +38,7 @@ class MqttTransport : public core::Transport {
 
  private:
   bool connectBroker();
+  void recoverLink(unsigned long nowMs);
 
   MqttConfig config_;
   WiFiClient net_;
@@ -47,6 +48,8 @@ class MqttTransport : public core::Transport {
   std::vector<std::string> subscriptions_;
   unsigned long lastTry_ = 0;
   unsigned long backoffMs_ = 1000;  // tăng dần tới 15 giây
+  unsigned long lastOkMs_ = 0;       // lần cuối WiFi và broker cùng nối được
+  unsigned long lastRecoverMs_ = 0;  // lần cuối đã thử nối lại WiFi
 };
 
 }  // namespace domisen::adapters::esp32
