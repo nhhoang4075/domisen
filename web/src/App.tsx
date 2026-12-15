@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
 import { DeviceCard } from "./components/DeviceCard.tsx";
+import { CardsPanel, GasDemoPanel } from "./components/Cards.tsx";
+import { EventLog } from "./components/EventLog.tsx";
 import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
+import { HouseMap } from "./components/HouseMap.tsx";
+import { ModeBar } from "./components/ModeBar.tsx";
+import { RulesEditor } from "./components/RulesEditor.tsx";
+import { VoiceButton } from "./components/Voice.tsx";
 import { boardOnline, type HouseView } from "./houseState.ts";
 import { DEVICES, ROOMS } from "./shared.ts";
 import { useHouse, type Connection } from "./useHouse.ts";
@@ -12,6 +18,8 @@ import { useHouse, type Connection } from "./useHouse.ts";
 const TABS = [
   { id: "dieu-khien", label: "Điều khiển" },
   { id: "bieu-do", label: "Biểu đồ" },
+  { id: "luat", label: "Luật" },
+  { id: "nhat-ky", label: "Nhật ký" },
   { id: "cai-dat", label: "Cài đặt" },
 ] as const;
 
@@ -48,10 +56,27 @@ export function App() {
         </nav>
       </header>
       <AlertBanner alerts={view.alerts} />
+      <div className="subbar">
+        <ModeBar mode={view.mode} />
+        <VoiceButton />
+      </div>
       <main>
-        {tab === "dieu-khien" && <Controls view={view} />}
+        {tab === "dieu-khien" && (
+          <>
+            <HouseMap view={view} />
+            <Controls view={view} />
+          </>
+        )}
         {tab === "bieu-do" && <ClimateChart liveTemp={view.devices["living/climate"]?.state.temp} />}
-        {tab === "cai-dat" && <FixedRuleSettingsPanel />}
+        {tab === "luat" && <RulesEditor />}
+        {tab === "nhat-ky" && <EventLog live={view.events} />}
+        {tab === "cai-dat" && (
+          <>
+            <FixedRuleSettingsPanel />
+            <CardsPanel lastCard={view.lastCard} />
+            <GasDemoPanel active={view.alerts.some((a) => a.id === "gas-demo")} />
+          </>
+        )}
       </main>
       <Toasts />
     </>
