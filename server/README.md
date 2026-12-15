@@ -43,6 +43,7 @@ bun run start      # hoặc bun run dev: tự chạy lại khi sửa code
 ```
 
 Lần đầu server tự tạo bảng. Thấy `Server chạy ở http://localhost:3000/` và `Đã nối broker ...` là xong.
+Mở <http://localhost:3000> để dùng dashboard (thư mục `web/`).
 Thử nhanh: `curl http://localhost:3000/api/state`, hoặc gửi lệnh:
 
 ```bash

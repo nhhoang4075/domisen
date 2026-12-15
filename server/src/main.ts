@@ -10,6 +10,8 @@ import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
 import { UserRules } from "./services/userRules.ts";
+// Trang web (thư mục web/): Bun tự gói React, TypeScript và CSS khi phục vụ trang này.
+import dashboard from "../../web/index.html";
 
 /** Tắt server lâu hơn bấy nhiêu thì thoát luôn. */
 const SHUTDOWN_TIMEOUT_MS = 5000;
@@ -58,7 +60,13 @@ async function main(): Promise<void> {
     store,
     broker,
     port: config.port,
-    routes: { ...fixedRuleRoutes(fixedRules), ...modeRoutes(modes, store), ...userRuleRoutes(userRules) },
+    development: process.env.NODE_ENV !== "production",
+    routes: {
+      "/": dashboard,
+      ...fixedRuleRoutes(fixedRules),
+      ...modeRoutes(modes, store),
+      ...userRuleRoutes(userRules),
+    },
   });
   log.info(`Server chạy ở ${server.url}`);
 

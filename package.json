@@ -1,5 +1,5 @@
 {
   "name": "domisen",
   "private": true,
-  "workspaces": ["server"]
+  "workspaces": ["server", "web"]
 }
