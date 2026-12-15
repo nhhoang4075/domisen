@@ -2,6 +2,7 @@
 // Trình duyệt không hỗ trợ thì ẩn nút. Câu nghe được được hiểu bằng parseVoice (src/voice.ts).
 
 import { useRef, useState } from "react";
+import { Icon } from "../icons.tsx";
 import { setMode } from "../mode.ts";
 import { notify } from "../notify.ts";
 import { parseVoice } from "../voice.ts";
@@ -63,8 +64,9 @@ export function VoiceButton({ mode }: { mode?: string }) {
 
   return (
     <span className="voice">
-      <button className={listening ? "primary" : ""} onClick={() => (listening ? rec.current?.stop() : start())} aria-pressed={listening}>
-        {listening ? "Đang nghe..." : "🎤 Ra lệnh bằng giọng nói"}
+      <button className={listening ? "primary" : ""} title="Ra lệnh bằng giọng nói" onClick={() => (listening ? rec.current?.stop() : start())} aria-pressed={listening}>
+        <Icon name="mic" />
+        {listening ? "Đang nghe..." : "Giọng nói"}
       </button>
       {heard && <span className="muted">"{heard}"</span>}
     </span>

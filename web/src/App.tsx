@@ -69,10 +69,10 @@ export function App() {
           </p>
         )}
         {tab === "dieu-khien" && (
-          <>
+          <div className="control-layout">
             <HouseMap view={view} />
             <Controls view={view} />
-          </>
+          </div>
         )}
         {tab === "bieu-do" && <ClimateChart liveTemp={view.devices["living/climate"]?.state.temp} />}
         {tab === "luat" && <RulesEditor />}
@@ -93,22 +93,20 @@ export function App() {
 function Controls({ view }: { view: HouseView }) {
   const rooms = Object.keys(ROOMS).filter((room) => DEVICES.some((d) => d.id.startsWith(`${room}/`)));
   return (
-    <>
+    <div className="rooms">
       {rooms.map((room) => (
-        <section key={room} className="room">
+        <section key={room} className="card room">
           <h2>{ROOMS[room]}</h2>
-          <div className="grid">
-            {DEVICES.filter((d) => d.id.startsWith(`${room}/`)).map((d) => (
-              <DeviceCard key={d.id} device={d} snapshot={view.devices[d.id]} online={boardOnline(view, d.board)} />
-            ))}
-          </div>
+          {DEVICES.filter((d) => d.id.startsWith(`${room}/`)).map((d) => (
+            <DeviceCard key={d.id} device={d} snapshot={view.devices[d.id]} online={boardOnline(view, d.board)} />
+          ))}
         </section>
       ))}
-    </>
+    </div>
   );
 }
 
-const BOARD_LABELS: Record<string, string> = { guard: "Board an ninh", comfort: "Board tiện nghi" };
+const BOARD_LABELS: Record<string, string> = { guard: "An ninh", comfort: "Tiện nghi" };
 
 function ConnectionBadge({ connection, view }: { connection: Connection; view: HouseView }) {
   if (connection !== "open") {
@@ -117,8 +115,8 @@ function ConnectionBadge({ connection, view }: { connection: Connection; view: H
   return (
     <span className="boards">
       {Object.entries(BOARD_LABELS).map(([board, label]) => (
-        <span key={board} className={`badge ${boardOnline(view, board) ? "good" : "muted"}`}>
-          {label}: {boardOnline(view, board) ? "đang chạy" : "mất kết nối"}
+        <span key={board} className={`board ${boardOnline(view, board) ? "good" : ""}`}>
+          Board {label.toLowerCase()}: {boardOnline(view, board) ? "đang chạy" : "mất kết nối"}
         </span>
       ))}
     </span>
