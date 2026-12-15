@@ -4,9 +4,10 @@
 import { MqttBroker } from "./adapters/mqtt.ts";
 import { PostgresStore } from "./adapters/postgres.ts";
 import { ConfigError, loadConfig } from "./config.ts";
-import { consoleLogger as log, systemClock } from "./core/ports.ts";
-import { createHttpServer } from "./http.ts";
+import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
+import { createHttpServer, fixedRuleRoutes } from "./http.ts";
 import { Domisen } from "./services/domisen.ts";
+import { FixedRules } from "./services/fixedRules.ts";
 
 /** Tắt server lâu hơn bấy nhiêu thì thoát luôn. */
 const SHUTDOWN_TIMEOUT_MS = 5000;
@@ -25,9 +26,18 @@ async function main(): Promise<void> {
     log,
   );
   const domisen = new Domisen({ broker, store, clock: systemClock, log });
+  const fixedRules = new FixedRules({ domisen, store, clock: systemClock, timers: systemTimers, log });
+  await fixedRules.load();
+  domisen.use(fixedRules);
   domisen.start();
 
-  const server = createHttpServer({ domisen, store, broker, port: config.port });
+  const server = createHttpServer({
+    domisen,
+    store,
+    broker,
+    port: config.port,
+    routes: { ...fixedRuleRoutes(fixedRules) },
+  });
   log.info(`Server chạy ở ${server.url}`);
 
   let stopping = false;

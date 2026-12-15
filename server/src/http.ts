@@ -7,6 +7,7 @@ import { DEVICES, ROOMS } from "./core/devices.ts";
 import type { Broker, Store } from "./core/ports.ts";
 import type { ServerMessage } from "./core/types.ts";
 import type { Domisen } from "./services/domisen.ts";
+import type { FixedRules } from "./services/fixedRules.ts";
 
 const WS_TOPIC = "house";
 
@@ -67,6 +68,19 @@ export function intParam(url: URL, name: string, fallback: number, min: number, 
 /** Chọn độ rộng mỗi điểm sao cho biểu đồ có khoảng 360 điểm, tối thiểu 10 giây (board gửi mỗi 10 giây). */
 export function bucketSecondsFor(minutes: number): number {
   return Math.max(10, Math.ceil((minutes * 60) / 360));
+}
+
+/** Cài đặt luật tự động cố định: GET xem, PUT đổi một phần. */
+export function fixedRuleRoutes(rules: FixedRules) {
+  return {
+    "/api/settings/rules": {
+      GET: () => json(rules.getSettings()),
+      PUT: handle(async (req) => {
+        const result = await rules.updateSettings(await readJson(req));
+        return result.ok ? json(result.settings) : errorResponse(400, result.error);
+      }),
+    },
+  };
 }
 
 export function createHttpServer(deps: HttpDeps): Server<undefined> {
