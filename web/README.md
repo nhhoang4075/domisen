@@ -30,7 +30,7 @@ server mất broker), nút ra lệnh bằng giọng nói.
 - Board từ chối lệnh (ví dụ tắt quạt hút khi đang có gas) thì hiện lý do board gửi.
 - Hỏi lại trước khi mở cửa chính, chọn "Về nhà" (mở cửa) và rời "Vắng nhà" (tắt chống trộm).
 - Mất WebSocket thì phần dưới mờ đi, kèm dòng "số liệu có thể đã cũ", tới khi nối lại.
-- Chữ trên nền màu đủ tương phản 4,5:1 ở cả chế độ sáng và tối (chế độ tối theo cài đặt máy).
+- Chữ trên nền màu đủ tương phản 4,5:1 ở cả chế độ sáng và tối (mặc định theo cài đặt máy, hoặc chọn Sáng, Tối ở góc trên; trình duyệt nhớ lựa chọn).
 
 **Giọng nói** dùng Web Speech API của trình duyệt, tiếng Việt (`vi-VN`). Chạy trên Chrome và Edge; Firefox chưa hỗ trợ
 nên nút bị ẩn. Trình duyệt chỉ cho dùng micro khi trang mở bằng `localhost` hoặc `https`, nên trên điện thoại
@@ -115,7 +115,7 @@ lưu đệm API hay WebSocket, nên trạng thái thiết bị trên app luôn l
 | `src/api.ts` | Gọi API REST (`docs/server.md`, mục "API REST") |
 | `src/shared.ts` | Dùng lại danh sách thiết bị, kiểm tra lệnh và kiểu dữ liệu của server, không chép lại |
 | `src/pending.ts` | Lệnh đang chờ board trả lời, báo khi quá 5 giây (sổ thuần, có test) |
-| `src/confirm.ts`, `src/mode.ts` | Câu hỏi lại trước khi mở cửa, tắt chống trộm; đổi chế độ (thuần, có test) |
+| `src/confirm.ts`, `src/mode.ts` | Câu hỏi lại (popup `components/ConfirmDialog.tsx`) trước khi mở cửa, tắt chống trộm, xóa thẻ hay luật; đổi chế độ (thuần, có test) |
 | `src/voice.ts` | Hiểu câu lệnh nói thành lệnh thiết bị hoặc chế độ (thuần, có test) |
 | `src/rulesText.ts` | Câu mô tả luật và luật mẫu (thuần, có test) |
 | `src/components/` | Mặt bằng, ô thiết bị, biểu đồ, cảnh báo, chế độ, luật, nhật ký, thẻ từ, giọng nói |

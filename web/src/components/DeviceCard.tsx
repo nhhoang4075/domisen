@@ -29,12 +29,15 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
     reportError(new Error(checked.error));
     return;
   }
-  if (!ask(commandConfirm(deviceId, command))) return;
-  // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
-  startPending(deviceId, reportLate);
-  sendCommand(deviceId, checked.command).catch((error) => {
-    settlePending(deviceId);
-    reportError(error);
+  // Hai câu hỏi hiện có đều là mở cửa chính.
+  void ask(commandConfirm(deviceId, command), "Mở cửa").then((ok) => {
+    if (!ok) return;
+      // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
+      startPending(deviceId, reportLate);
+      sendCommand(deviceId, checked.command).catch((error) => {
+        settlePending(deviceId);
+        reportError(error);
+      });
   });
 }
 

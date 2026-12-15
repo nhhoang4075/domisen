@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ask, commandConfirm, modeConfirm } from "../src/confirm.ts";
+import { ask, commandConfirm, modeConfirm, modeConfirmLabel, onQuestion, type Question } from "../src/confirm.ts";
 
 describe("hỏi lại trước việc khó rút lại", () => {
   test("mở cửa chính thì hỏi, đóng cửa và thiết bị khác thì không", () => {
@@ -26,22 +26,42 @@ describe("hỏi lại trước việc khó rút lại", () => {
     expect(modeConfirm("away", "away")).toBeNull();
   });
 
-  test("không có câu hỏi thì coi như đồng ý; ngoài trình duyệt cũng vậy", () => {
-    expect(ask(null)).toBe(true);
-    expect(ask("Mở cửa chính?")).toBe(true);
+  test("không có câu hỏi thì coi như đồng ý; ngoài trình duyệt cũng vậy", async () => {
+    expect(await ask(null)).toBe(true);
+    expect(await ask("Mở cửa chính?")).toBe(true);
   });
 
-  test("trong trình duyệt thì theo câu trả lời của hộp thoại", () => {
-    const g = globalThis as { window?: unknown };
-    const saved = g.window;
-    const asked: string[] = [];
-    g.window = { confirm: (q: string) => (asked.push(q), false) };
+  test("có popup thì chờ người bấm, và trả đúng câu trả lời", async () => {
+    let shown: Question | null = null;
+    const stop = onQuestion((q) => (shown = q));
     try {
-      expect(ask("Mở cửa chính?")).toBe(false);
-      expect(ask(null)).toBe(true);
-      expect(asked).toEqual(["Mở cửa chính?"]);
+      const answer = ask("Mở cửa chính?", "Mở cửa");
+      expect(shown!).toMatchObject({ message: "Mở cửa chính?", confirmLabel: "Mở cửa" });
+      shown!.answer(false);
+      expect(await answer).toBe(false);
+      expect(shown).toBeNull();
     } finally {
-      g.window = saved;
+      stop();
     }
+  });
+
+  test("hỏi câu mới khi câu cũ chưa trả lời thì câu cũ coi như Hủy", async () => {
+    let shown: Question | null = null;
+    const stop = onQuestion((q) => (shown = q));
+    try {
+      const first = ask("Câu một?", "Một");
+      const second = ask("Câu hai?", "Hai");
+      expect(await first).toBe(false);
+      shown!.answer(true);
+      expect(await second).toBe(true);
+    } finally {
+      stop();
+    }
+  });
+
+  test("nút đồng ý ghi rõ việc sẽ làm", () => {
+    expect(modeConfirmLabel("sleep", "home")).toBe("Mở cửa");
+    expect(modeConfirmLabel("away", "home")).toBe("Tắt báo động, mở cửa");
+    expect(modeConfirmLabel("away", "sleep")).toBe("Tắt chống trộm");
   });
 });
