@@ -6,6 +6,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Store } from "../core/ports.ts";
 import type { Card, ClimatePoint, HouseEvent, NewEvent, Severity } from "../core/types.ts";
+import type { Action, Condition, RuleInput, UserRule } from "../core/userRules.ts";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
 
@@ -105,6 +106,31 @@ export class PostgresStore implements Store {
     return toCard(row);
   }
 
+  async listRules(): Promise<UserRule[]> {
+    return (await this.sql`SELECT * FROM rules ORDER BY id`).map(toRule);
+  }
+
+  async addRule(rule: RuleInput): Promise<UserRule> {
+    const [row] = await this.sql`
+      INSERT INTO rules (name, enabled, conditions, actions)
+      VALUES (${rule.name}, ${rule.enabled}, ${this.sql.json(rule.conditions)}, ${this.sql.json(rule.actions)})
+      RETURNING *`;
+    return toRule(row);
+  }
+
+  async updateRule(id: number, rule: RuleInput): Promise<UserRule | undefined> {
+    const [row] = await this.sql`
+      UPDATE rules SET name = ${rule.name}, enabled = ${rule.enabled},
+        conditions = ${this.sql.json(rule.conditions)}, actions = ${this.sql.json(rule.actions)}, updated_at = now()
+      WHERE id = ${id} RETURNING *`;
+    return row ? toRule(row) : undefined;
+  }
+
+  async removeRule(id: number): Promise<boolean> {
+    const rows = await this.sql`DELETE FROM rules WHERE id = ${id} RETURNING id`;
+    return rows.length > 0;
+  }
+
   async removeCard(uid: string): Promise<boolean> {
     const rows = await this.sql`DELETE FROM cards WHERE uid = ${uid} RETURNING uid`;
     return rows.length > 0;
@@ -138,5 +164,23 @@ function toEvent(row: EventRow): HouseEvent {
     deviceId: row.device_id,
     message: row.message,
     data: row.data ?? null,
+  };
+}
+
+function toRule(row: {
+  id: number;
+  name: string;
+  enabled: boolean;
+  conditions: Condition[];
+  actions: Action[];
+  created_at: Date;
+}): UserRule {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    enabled: row.enabled,
+    conditions: row.conditions,
+    actions: row.actions,
+    createdAt: row.created_at.toISOString(),
   };
 }
