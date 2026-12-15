@@ -1,0 +1,43 @@
+// Port: những gì lõi server cần từ thế giới bên ngoài. Lõi (core, services) chỉ biết các interface này,
+// không biết MQTT.js, Bun.SQL hay Bun.serve. Bản thật nằm ở src/adapters, bản giả cho test ở src/adapters/memory.ts.
+
+import type { HouseEvent, NewEvent, ClimatePoint } from "./types.ts";
+
+/** Gửi và nhận tin MQTT. */
+export interface Broker {
+  /** Đang nối broker hay không. Mất kết nối thì server từ chối lệnh thay vì để lệnh xếp hàng. */
+  connected(): boolean;
+  publish(topic: string, payload: string, options: { retain: boolean }): void;
+  /** `retained`: tin cũ broker giữ lại, nhận được ngay lúc đăng ký. */
+  onMessage(handler: (topic: string, payload: string, retained: boolean) => void): void;
+}
+
+/** Nơi lưu số đo, nhật ký và cài đặt (PostgreSQL). */
+export interface Store {
+  saveReading(deviceId: string, state: unknown, at: Date): Promise<void>;
+  addEvent(event: NewEvent): Promise<HouseEvent>;
+  /** Sự kiện mới nhất trước, tối đa `limit` dòng, chỉ lấy dòng có id nhỏ hơn `beforeId` nếu có. */
+  listEvents(options: { limit: number; beforeId?: number }): Promise<HouseEvent[]>;
+  /** Nhiệt độ, độ ẩm trung bình theo từng khoảng `bucketSeconds`, cũ trước. */
+  climateHistory(options: { from: Date; to: Date; bucketSeconds: number }): Promise<ClimatePoint[]>;
+  getSetting<T>(key: string): Promise<T | undefined>;
+  setSetting(key: string, value: unknown): Promise<void>;
+}
+
+export interface Clock {
+  now(): Date;
+}
+
+export const systemClock: Clock = { now: () => new Date() };
+
+export interface Logger {
+  info(message: string): void;
+  warn(message: string): void;
+  error(message: string, error?: unknown): void;
+}
+
+export const consoleLogger: Logger = {
+  info: (m) => console.log(m),
+  warn: (m) => console.warn(m),
+  error: (m, e) => console.error(m, e ?? ""),
+};

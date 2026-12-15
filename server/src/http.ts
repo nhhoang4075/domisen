@@ -1,0 +1,138 @@
+// API REST và WebSocket cho web, bằng Bun.serve (có sẵn trong Bun, không thêm thư viện).
+// Tài liệu: https://bun.com/docs/runtime/http/server và https://bun.com/docs/runtime/http/websockets
+// Danh sách đường dẫn và nội dung: docs/server.md.
+
+import type { Server } from "bun";
+import { DEVICES, ROOMS } from "./core/devices.ts";
+import type { Broker, Store } from "./core/ports.ts";
+import type { ServerMessage } from "./core/types.ts";
+import type { Domisen } from "./services/domisen.ts";
+
+const WS_TOPIC = "house";
+
+export interface HttpDeps {
+  domisen: Domisen;
+  store: Store;
+  broker: Broker;
+  port: number;
+  /** Đường dẫn thêm (các phần sau gắn vào: chế độ, luật, trang web...). */
+  routes?: Record<string, unknown>;
+}
+
+export class HttpError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export const json = (data: unknown, status = 200) => Response.json(data, { status });
+export const errorResponse = (status: number, error: string) => Response.json({ error }, { status });
+
+/** Đọc thân yêu cầu JSON, sai thì ném HttpError 400. */
+export async function readJson(req: Request): Promise<unknown> {
+  try {
+    return await req.json();
+  } catch {
+    throw new HttpError(400, "thân yêu cầu phải là JSON");
+  }
+}
+
+/** Bọc handler: HttpError thành mã lỗi tương ứng, lỗi khác thành 500. */
+export function handle<R extends Request>(fn: (req: R) => Promise<Response> | Response) {
+  return async (req: R): Promise<Response> => {
+    try {
+      return await fn(req);
+    } catch (e) {
+      if (e instanceof HttpError) return errorResponse(e.status, e.message);
+      console.error(`Lỗi ở ${req.method} ${new URL(req.url).pathname}`, e);
+      return errorResponse(500, "lỗi server");
+    }
+  };
+}
+
+/** Số nguyên trong query, ngoài khoảng thì ném 400. */
+export function intParam(url: URL, name: string, fallback: number, min: number, max: number): number {
+  const raw = url.searchParams.get(name);
+  if (raw === null) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new HttpError(400, `${name} phải là số nguyên từ ${min} đến ${max}`);
+  }
+  return value;
+}
+
+/** Chọn độ rộng mỗi điểm sao cho biểu đồ có khoảng 360 điểm, tối thiểu 10 giây (board gửi mỗi 10 giây). */
+export function bucketSecondsFor(minutes: number): number {
+  return Math.max(10, Math.ceil((minutes * 60) / 360));
+}
+
+export function createHttpServer(deps: HttpDeps): Server<undefined> {
+  const { domisen, store, broker } = deps;
+
+  const server = Bun.serve({
+    port: deps.port,
+    routes: {
+      "/api/health": () => json({ ok: true, broker: broker.connected() }),
+
+      "/api/devices": () => json({ rooms: ROOMS, devices: DEVICES }),
+
+      "/api/state": () => json(domisen.snapshot()),
+
+      "/api/devices/:room/:device/cmd": {
+        POST: handle(async (req) => {
+          const deviceId = `${req.params.room}/${req.params.device}`;
+          const result = await domisen.sendCommand(deviceId, await readJson(req), "web");
+          if (!result.ok) return errorResponse(result.reason === "offline" ? 503 : 400, result.error);
+          return json({ ok: true, command: result.command }, 202);
+        }),
+      },
+
+      "/api/events": handle(async (req) => {
+        const url = new URL(req.url);
+        const limit = intParam(url, "limit", 50, 1, 500);
+        const before = url.searchParams.has("before") ? intParam(url, "before", 0, 1, Number.MAX_SAFE_INTEGER) : undefined;
+        return json(await store.listEvents({ limit, beforeId: before }));
+      }),
+
+      "/api/climate/history": handle(async (req) => {
+        const url = new URL(req.url);
+        const minutes = intParam(url, "minutes", 60, 5, 7 * 24 * 60);
+        const to = new Date();
+        const from = new Date(to.getTime() - minutes * 60_000);
+        return json(await store.climateHistory({ from, to, bucketSeconds: bucketSecondsFor(minutes) }));
+      }),
+
+      "/api/*": () => errorResponse(404, "không có đường dẫn này"),
+
+      ...(deps.routes as object),
+    },
+
+    fetch(req, server) {
+      if (new URL(req.url).pathname === "/ws") {
+        if (server.upgrade(req)) return undefined;
+        return errorResponse(400, "cần kết nối WebSocket");
+      }
+      return errorResponse(404, "không tìm thấy");
+    },
+
+    websocket: {
+      open(ws) {
+        ws.subscribe(WS_TOPIC);
+        const hello: ServerMessage = { type: "snapshot", ...domisen.snapshot() };
+        ws.send(JSON.stringify(hello));
+      },
+      message() {
+        // Web gửi lệnh qua REST, WebSocket chỉ để server đẩy xuống.
+      },
+    },
+  });
+
+  domisen.subscribe((message) => {
+    server.publish(WS_TOPIC, JSON.stringify(message));
+  });
+
+  return server;
+}
