@@ -52,6 +52,9 @@ export interface DomisenDeps {
   log: Logger;
 }
 
+/** Id cảnh báo khi server mất kết nối broker. */
+export const BROKER_ALERT = "broker";
+
 export class Domisen {
   readonly house = new House();
   readonly alerts = new AlertBook();
@@ -65,6 +68,12 @@ export class Domisen {
     this.deps.broker.onMessage((topic, payload, retained) => {
       this.handleMessage(topic, payload, retained).catch((e) =>
         this.deps.log.error(`Lỗi khi xử lý tin ${topic}`, e),
+      );
+    });
+    this.deps.broker.onConnectionChange((connected) => {
+      this.setAlert(
+        BROKER_ALERT,
+        connected ? null : { severity: "warning", message: "Server mất kết nối broker MQTT, chưa điều khiển được thiết bị. Đang thử nối lại..." },
       );
     });
   }

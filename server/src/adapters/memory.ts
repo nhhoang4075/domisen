@@ -14,6 +14,7 @@ export interface Published {
 export class FakeBroker implements Broker {
   readonly published: Published[] = [];
   private handler: ((topic: string, payload: string, retained: boolean) => void) | undefined;
+  private connectionHandler: ((connected: boolean) => void) | undefined;
   isConnected = true;
 
   connected(): boolean {
@@ -26,6 +27,16 @@ export class FakeBroker implements Broker {
 
   onMessage(handler: (topic: string, payload: string, retained: boolean) => void): void {
     this.handler = handler;
+  }
+
+  onConnectionChange(handler: (connected: boolean) => void): void {
+    this.connectionHandler = handler;
+  }
+
+  /** Giả lập mất kết nối hoặc nối lại broker. */
+  setConnected(connected: boolean): void {
+    this.isConnected = connected;
+    this.connectionHandler?.(connected);
   }
 
   /** Giả lập một tin đến từ broker. */
