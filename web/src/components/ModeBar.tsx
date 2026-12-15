@@ -1,5 +1,6 @@
 // Bốn nút chế độ một chạm (docs/server.md, mục "Chế độ").
 
+import { Icon } from "../icons.tsx";
 import { setMode } from "../mode.ts";
 
 export const MODE_BUTTONS = [
@@ -14,6 +15,7 @@ export function ModeBar({ mode }: { mode: string }) {
     <div className="modes" role="group" aria-label="Chế độ">
       {MODE_BUTTONS.map((m) => (
         <button key={m.id} className={m.id === mode ? "active" : ""} aria-pressed={m.id === mode} onClick={() => setMode(m.id, mode)}>
+          <Icon name={m.id} />
           <span className="mode-label">{m.label}</span>
           <small className="mode-hint">{m.hint}</small>
         </button>
