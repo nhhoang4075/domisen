@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include <SPI.h>
 #include <shared/adapters_esp32/Rc522Reader.h>
 
@@ -9,6 +10,16 @@ Rc522Reader::Rc522Reader(int ssPin, int rstPin, int sckPin, int misoPin, int mos
 void Rc522Reader::begin() {
   SPI.begin(sckPin_, misoPin_, mosiPin_, ssPin_);
   mfrc_.PCD_Init();
+  // Đọc thanh ghi phiên bản để biết dây SPI và nguồn có đúng không. Chip thật trả 0x91 hoặc 0x92.
+  const byte version = mfrc_.PCD_ReadRegister(MFRC522::VersionReg);
+  if (version == 0x91 || version == 0x92) {
+    Serial.printf("RC522 phản hồi, phiên bản chip 0x%02X\n", version);
+  } else {
+    Serial.printf(
+        "RC522 không phản hồi (đọc được 0x%02X, chip thật trả 0x91 hoặc 0x92). Kiểm tra nguồn 3,3V và dây SPI: "
+        "SS GPIO%d, SCK GPIO%d, MOSI GPIO%d, MISO GPIO%d\n",
+        version, ssPin_, sckPin_, mosiPin_, misoPin_);
+  }
 }
 
 std::optional<std::string> Rc522Reader::poll() {

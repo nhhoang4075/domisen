@@ -233,6 +233,7 @@ Khi quẹt thẻ: gửi `domisen/entrance/card-reader/state` là `{"uid":"A3F219
 - Đây là **sự kiện**, không phải trạng thái: không gửi lại khi nối lại broker (nếu không cửa sẽ tự mở lại khi mất rồi có mạng).
 - Cùng một thẻ giữ trên đầu đọc không gửi lặp: chỉ gửi lại sau khi thẻ rời đi, hoặc sau 2 giây.
 - Không có lệnh: gửi vào `.../cmd` nhận lỗi "chỉ đọc".
+- Lúc khởi động, board đọc thanh ghi phiên bản của RC522 và in ra Serial: `0x91` hoặc `0x92` là chip phản hồi (dây SPI và nguồn đúng), giá trị khác (thường `0x00` hoặc `0xFF`) là sai dây hoặc mất nguồn 3,3V, kèm chân đang dùng. Chỉ in, không đổi hành vi, các thiết bị khác vẫn chạy.
 - `Device` cần thêm hai hàm có mặc định cũ, để cảm biến sự kiện báo cho Hub biết: `retainState()` (mặc định `true`) và `publishOnConnect()` (mặc định `true`). Thiết bị này trả `false` cho cả hai.
 
 ## Danh sách thiết bị (đề xuất, sửa nếu sai tên phòng)
