@@ -1,7 +1,7 @@
 // Bản giả của các port để test chạy không cần broker hay PostgreSQL.
 // Giống adapters_fake của firmware: ghi lại những gì đã gửi, cho test giả lập tin đến và tua đồng hồ.
 
-import type { Broker, Clock, Logger, Store } from "../core/ports.ts";
+import type { Broker, Clock, Logger, Store, Timers } from "../core/ports.ts";
 import type { ClimatePoint, HouseEvent, NewEvent } from "../core/types.ts";
 
 export interface Published {
@@ -42,16 +42,43 @@ export class FakeBroker implements Broker {
   }
 }
 
-export class FakeClock implements Clock {
+/** Đồng hồ và hẹn giờ giả: `advance` tua đồng hồ và chạy các việc đã đến giờ, theo đúng thứ tự. */
+export class FakeClock implements Clock, Timers {
+  private timers: { at: number; seq: number; fn: () => void }[] = [];
+  private seq = 0;
+
   constructor(private ms = Date.parse("2026-12-14T10:00:00Z")) {}
+
   now(): Date {
     return new Date(this.ms);
   }
-  advance(ms: number): void {
-    this.ms += ms;
+
+  after(ms: number, fn: () => void): () => void {
+    const timer = { at: this.ms + ms, seq: this.seq++, fn };
+    this.timers.push(timer);
+    return () => {
+      this.timers = this.timers.filter((t) => t !== timer);
+    };
   }
+
+  advance(ms: number): void {
+    const end = this.ms + ms;
+    for (;;) {
+      const due = this.timers.filter((t) => t.at <= end).sort((a, b) => a.at - b.at || a.seq - b.seq)[0];
+      if (!due) break;
+      this.timers = this.timers.filter((t) => t !== due);
+      this.ms = Math.max(this.ms, due.at);
+      due.fn();
+    }
+    this.ms = end;
+  }
+
   set(iso: string): void {
     this.ms = Date.parse(iso);
+  }
+
+  pending(): number {
+    return this.timers.length;
   }
 }
 
