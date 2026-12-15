@@ -7,6 +7,8 @@ export interface Config {
   mqttPassword: string;
   databaseUrl: string;
   port: number;
+  /** Có thì server chạy HTTPS (cần để cài app trên điện thoại và dùng micro qua IP). */
+  tls?: { certFile: string; keyFile: string };
 }
 
 export class ConfigError extends Error {}
@@ -24,11 +26,17 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (!Number.isInteger(port) || port <= 0 || port > 65535) {
     throw new ConfigError(`PORT phải là số cổng từ 1 đến 65535, đang là "${env.PORT}"`);
   }
+  const certFile = env.TLS_CERT_FILE || undefined;
+  const keyFile = env.TLS_KEY_FILE || undefined;
+  if (Boolean(certFile) !== Boolean(keyFile)) {
+    throw new ConfigError("Muốn chạy HTTPS thì điền cả TLS_CERT_FILE và TLS_KEY_FILE, không thì bỏ trống cả hai.");
+  }
   return {
     mqttUrl: env.MQTT_URL!,
     mqttUsername: env.MQTT_USERNAME!,
     mqttPassword: env.MQTT_PASSWORD!,
     databaseUrl: env.DATABASE_URL!,
     port,
+    ...(certFile && keyFile ? { tls: { certFile, keyFile } } : {}),
   };
 }
