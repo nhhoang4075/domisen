@@ -9,8 +9,12 @@ Mọi topic bắt đầu bằng `domisen/`. Chỉ dùng chữ thường không d
 | `domisen/<phòng>/<thiết-bị>/state` | board → server | có | Trạng thái hiện tại |
 | `domisen/<phòng>/<thiết-bị>/cmd` | server → board | không | Lệnh điều khiển |
 | `domisen/node/<board>/status` | board → server | có | `online` / `offline` (last will) |
-| `domisen/mode/set` | web → server | không | Đổi chế độ: `home`, `away`, `sleep` |
+| `domisen/mode/set` | web → server | không | Đổi chế độ: `home`, `sleep`, `guest`, `away` |
 | `domisen/mode/state` | server → mọi nơi | có | Chế độ hiện tại |
+
+Chế độ (đề xuất trong PR server, chờ chủ dự án duyệt): bốn chế độ của kế hoạch là `home` (Về nhà), `sleep` (Đi ngủ), `guest` (Tiếp khách, kế hoạch có nhưng bảng cũ thiếu), `away` (Vắng nhà).
+Nội dung `mode/set` là `{"mode":"away"}`; server cũng nhận chữ trần `away` cho tiện gõ trong MQTTX. `mode/state` luôn là `{"mode":"away"}` (retain).
+Server lưu chế độ trong PostgreSQL và gửi lại `mode/state` mỗi lần khởi động. Mỗi chế độ làm gì: `docs/server.md`, mục "Chế độ".
 
 Topic thiết bị theo **phòng và thiết bị**, không theo board. Riêng board ("node") có nhóm `domisen/node/<tên>/...`, server đăng ký `domisen/node/+/status` là thấy cả hai. Dời thiết bị sang board khác thì topic không đổi.
 

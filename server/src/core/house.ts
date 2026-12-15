@@ -7,6 +7,8 @@ import { BOARDS } from "./devices.ts";
 export class House {
   private readonly devices = new Map<string, DeviceSnapshot>();
   private readonly nodes = new Map<string, NodeSnapshot>();
+  /** Chế độ hiện tại (do server quyết định, xem services/modes.ts). */
+  mode = "home";
 
   device(id: string): Record<string, unknown> | undefined {
     return this.devices.get(id)?.state;
@@ -40,6 +42,6 @@ export class House {
   snapshot(alerts: Alert[]): Snapshot {
     const nodes: Record<string, NodeSnapshot> = {};
     for (const board of BOARDS) nodes[board] = this.node(board);
-    return { devices: Object.fromEntries(this.devices), nodes, alerts };
+    return { devices: Object.fromEntries(this.devices), nodes, alerts, mode: this.mode };
   }
 }

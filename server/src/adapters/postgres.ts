@@ -5,7 +5,7 @@ import { SQL } from "bun";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Store } from "../core/ports.ts";
-import type { ClimatePoint, HouseEvent, NewEvent, Severity } from "../core/types.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, Severity } from "../core/types.ts";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
 
@@ -88,9 +88,35 @@ export class PostgresStore implements Store {
       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
   }
 
+  async listCards(): Promise<Card[]> {
+    return (await this.sql`SELECT * FROM cards ORDER BY created_at, uid`).map(toCard);
+  }
+
+  async findCard(uid: string): Promise<Card | undefined> {
+    const [row] = await this.sql`SELECT * FROM cards WHERE uid = ${uid}`;
+    return row ? toCard(row) : undefined;
+  }
+
+  async saveCard(uid: string, name: string): Promise<Card> {
+    const [row] = await this.sql`
+      INSERT INTO cards (uid, name) VALUES (${uid}, ${name})
+      ON CONFLICT (uid) DO UPDATE SET name = EXCLUDED.name
+      RETURNING *`;
+    return toCard(row);
+  }
+
+  async removeCard(uid: string): Promise<boolean> {
+    const rows = await this.sql`DELETE FROM cards WHERE uid = ${uid} RETURNING uid`;
+    return rows.length > 0;
+  }
+
   async close(): Promise<void> {
     await this.sql.close({ timeout: 5 });
   }
+}
+
+function toCard(row: { uid: string; name: string; created_at: Date }): Card {
+  return { uid: row.uid, name: row.name, createdAt: row.created_at.toISOString() };
 }
 
 interface EventRow {
