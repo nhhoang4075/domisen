@@ -41,6 +41,8 @@ function useTab(): TabId {
 
 export function App() {
   const { view, connection } = useHouse();
+  // Đã từng có dữ liệu mà mất WebSocket thì làm mờ phần dưới, để không ai tin nhầm số liệu cũ.
+  const stale = connection !== "open" && Object.keys(view.devices).length > 0;
   const tab = useTab();
   return (
     <>
@@ -58,9 +60,14 @@ export function App() {
       <AlertBanner alerts={view.alerts} />
       <div className="subbar">
         <ModeBar mode={view.mode} />
-        <VoiceButton />
+        <VoiceButton mode={view.mode} />
       </div>
-      <main>
+      <main className={stale ? "stale" : ""}>
+        {stale && (
+          <p className="stale-note" role="status">
+            Đang nối lại server, số liệu dưới đây có thể đã cũ.
+          </p>
+        )}
         {tab === "dieu-khien" && (
           <>
             <HouseMap view={view} />
