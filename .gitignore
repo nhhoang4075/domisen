@@ -24,6 +24,10 @@ firmware/compile_commands.json
 # Tài khoản broker, mỗi máy tự tạo
 broker/passwd
 
+# Chứng chỉ HTTPS của server (mkcert), mỗi máy tự tạo
+server/certs/
+*.pem
+
 # Cache của clangd (Zed)
 firmware/.cache/
 
