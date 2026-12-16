@@ -35,10 +35,9 @@ export function FixedRuleSettingsPanel() {
         <fieldset>
           <legend>
             <Check value={draft.autoLight.enabled} onChange={(enabled) => set("autoLight", { enabled })} />
-            Trời tối và có người thì bật đèn trần
+            Trời tối thì bật đèn trần, sáng lại thì tắt
           </legend>
           <NumberField label="Độ sáng (%)" value={draft.autoLight.level} min={1} max={100} onChange={(level) => set("autoLight", { level })} />
-          <NumberField label="Tắt sau khi hết người (phút)" value={draft.autoLight.offAfterMinutes} min={1} max={120} onChange={(offAfterMinutes) => set("autoLight", { offAfterMinutes })} />
         </fieldset>
         <fieldset>
           <legend>

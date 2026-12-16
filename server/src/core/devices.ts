@@ -43,7 +43,6 @@ export const DEVICES: readonly DeviceInfo[] = [
   { id: "living/fan", number: 3, label: "Quạt phòng khách", board: "comfort", kind: "dimmer" },
   { id: "living/climate", number: 4, label: "Nhiệt độ, độ ẩm", board: "comfort", kind: "climate" },
   { id: "living/light-sensor", number: 5, label: "Cảm biến ánh sáng", board: "comfort", kind: "light-sensor" },
-  { id: "living/motion", number: 6, label: "Cảm biến chuyển động", board: "comfort", kind: "binary", field: "motion" },
   { id: "entrance/door", number: 7, label: "Cửa chính", board: "guard", kind: "position", positions: ["closed", "open"] },
   { id: "entrance/display", number: 8, label: "Màn hình ở cửa", board: "guard", kind: "display" },
   { id: "kitchen/exhaust-fan", number: 9, label: "Quạt hút bếp", board: "guard", kind: "switch" },

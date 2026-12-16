@@ -2,14 +2,14 @@
 // Giá trị mặc định ghi ở docs/server.md (mục "Luật tự động cố định"), chủ dự án đổi được trên web.
 
 export interface FixedRuleSettings {
-  /** Trời tối và có người thì bật đèn trần. */
-  autoLight: { enabled: boolean; level: number; offAfterMinutes: number };
+  /** Trời tối thì bật đèn trần, sáng lại thì tắt. */
+  autoLight: { enabled: boolean; level: number };
   /** Nóng thì bật quạt phòng khách, mát lại thì tắt (có trễ). */
   autoFan: { enabled: boolean; onAtOrAbove: number; offBelow: number; level: number };
 }
 
 export const DEFAULT_RULE_SETTINGS: FixedRuleSettings = {
-  autoLight: { enabled: true, level: 80, offAfterMinutes: 3 },
+  autoLight: { enabled: true, level: 80 },
   autoFan: { enabled: true, onAtOrAbove: 30, offBelow: 29, level: 100 },
 };
 
@@ -57,9 +57,6 @@ export function loadRuleSettings(saved: unknown): FixedRuleSettings {
 function validate(s: FixedRuleSettings): string | null {
   const level = (v: number) => Number.isInteger(v) && v >= 1 && v <= 100;
   if (!level(s.autoLight.level)) return "autoLight.level phải là số nguyên từ 1 đến 100";
-  if (!Number.isInteger(s.autoLight.offAfterMinutes) || s.autoLight.offAfterMinutes < 1 || s.autoLight.offAfterMinutes > 120) {
-    return "autoLight.offAfterMinutes phải là số nguyên từ 1 đến 120";
-  }
   if (!level(s.autoFan.level)) return "autoFan.level phải là số nguyên từ 1 đến 100";
   const { onAtOrAbove, offBelow } = s.autoFan;
   if (![onAtOrAbove, offBelow].every((t) => Number.isFinite(t) && t >= 0 && t <= 60)) {

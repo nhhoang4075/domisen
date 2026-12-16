@@ -24,7 +24,6 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 | 3 | Quạt phòng khách (MOSFET, PWM) | GPIO16 | Module MOSFET LR7843 cách ly opto EL817. Chân PWM của module vào GPIO16, quạt lấy điện 5V từ adapter qua module. Tần số và duty tối thiểu: `kFanPwmHz`, `kFanMinDuty` trong `comfort/main.cpp` (xem `docs/mqtt-topics.md`) |
 | 4 | DHT22 (module 3 chân) | GPIO14 | Nguồn 3,3V. Đọc chậm nhất 2 giây một lần, firmware đọc 10 giây một lần |
 | 5 | Quang trở (module LM393, chân AO) | GPIO34 | Cấp **3,3V**, AO nối thẳng GPIO34, chân DO không dùng. ADC1, đọc được khi WiFi bật (xem `docs/mqtt-topics.md`) |
-| 6 | PIR HC-SR501 | GPIO39 | Chân chỉ đọc |
 | 16 | Cảm biến mưa (DO) | GPIO35 | Chỉnh độ nhạy bằng núm trên module |
 | 19 | Nút cảm ứng TTP223 | GPIO27 | Nguồn 3,3V. Chạm thì board tự bật tắt đèn trần, mất mạng vẫn dùng được (xem `docs/mqtt-topics.md`) |
 
@@ -40,6 +39,8 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 
 ## Lịch sử đổi chân
 
+**16/12/2026, chủ dự án quyết định:** bỏ cảm biến chuyển động PIR HC-SR501 (#6, GPIO39) khỏi comfort vì không dùng. GPIO39 để trống. Số thiết bị 6 để trống, không đánh số lại.
+
 **16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. Ba chân này không còn dùng; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
 
 **07/11/2026, chủ dự án duyệt** (đề xuất trong `docs/so-do-noi-chan.html`). Mục tiêu: dây của cùng một thiết bị nằm sát nhau, đúng thứ tự chân trên module, ít bắt chéo, thiết bị cùng phòng nằm gần nhau. Với bảng cũ, guard có 11 chỗ dây bắt chéo, bảng mới còn 1 (SDA/SCL của OLED, do thứ tự chân module khác cổng I2C); comfort cả hai bảng đều 0.
@@ -54,4 +55,4 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 | Vòng LED WS2812 | comfort | GPIO32 | GPIO33 | Cạnh đèn trần, nhường GPIO32 cho servo giàn phơi |
 | Servo giàn phơi | comfort | GPIO33 | GPIO32 | Cạnh cảm biến mưa (cụm ban công) |
 | Cảm biến mưa | comfort | GPIO34 | GPIO35 | Cạnh servo giàn phơi |
-| Quang trở | comfort | GPIO35 | GPIO34 | Cạnh PIR (hai cảm biến phòng khách) |
+| Quang trở | comfort | GPIO35 | GPIO34 | Cảm biến phòng khách |
