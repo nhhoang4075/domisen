@@ -1,8 +1,8 @@
 // Bản giả của các port để test chạy không cần broker hay PostgreSQL.
 // Giống adapters_fake của firmware: ghi lại những gì đã gửi, cho test giả lập tin đến và tua đồng hồ.
 
-import type { Broker, Clock, Logger, Store, Timers } from "../core/ports.ts";
-import type { Card, ClimatePoint, HouseEvent, NewEvent } from "../core/types.ts";
+import type { Broker, Clock, Logger, PushSender, Store, Timers } from "../core/ports.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription } from "../core/types.ts";
 import type { RuleInput, UserRule } from "../core/userRules.ts";
 
 export interface Published {
@@ -118,6 +118,7 @@ export class MemoryStore implements Store {
   readonly events: HouseEvent[] = [];
   readonly settings = new Map<string, unknown>();
   readonly cards = new Map<string, Card>();
+  readonly pushSubscriptions = new Map<string, PushSubscription>();
   readonly rules = new Map<number, UserRule>();
   private nextRuleId = 1;
 
@@ -190,6 +191,18 @@ export class MemoryStore implements Store {
     return this.cards.delete(uid);
   }
 
+  async listPushSubscriptions(): Promise<PushSubscription[]> {
+    return [...this.pushSubscriptions.values()].map((s) => structuredClone(s));
+  }
+
+  async savePushSubscription(subscription: PushSubscription): Promise<void> {
+    this.pushSubscriptions.set(subscription.endpoint, structuredClone(subscription));
+  }
+
+  async removePushSubscription(endpoint: string): Promise<boolean> {
+    return this.pushSubscriptions.delete(endpoint);
+  }
+
   async listRules(): Promise<UserRule[]> {
     return [...this.rules.values()].map((r) => structuredClone(r));
   }
@@ -216,4 +229,18 @@ export class MemoryStore implements Store {
 function avg(values: number[]): number | null {
   if (values.length === 0) return null;
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
+}
+
+/** Bản giả của PushSender: ghi lại các lần gửi. Đặt `gone` hoặc `fail` để giả lỗi cho một `endpoint`. */
+export class FakePushSender implements PushSender {
+  readonly sent: { endpoint: string; payload: string }[] = [];
+  readonly gone = new Set<string>();
+  readonly fail = new Set<string>();
+
+  async send(subscription: PushSubscription, payload: string) {
+    if (this.gone.has(subscription.endpoint)) return { ok: false as const, gone: true, error: "410" };
+    if (this.fail.has(subscription.endpoint)) return { ok: false as const, gone: false, error: "lỗi mạng" };
+    this.sent.push({ endpoint: subscription.endpoint, payload });
+    return { ok: true as const };
+  }
 }

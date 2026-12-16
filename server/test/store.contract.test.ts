@@ -78,6 +78,21 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(await store.getSetting<string>("mode")).toBe("sleep");
   });
 
+  test("đăng ký thông báo đẩy: thêm, đổi khóa khi trùng endpoint, liệt kê, xóa", async () => {
+    const a = { endpoint: "https://fcm.googleapis.com/fcm/send/a", keys: { p256dh: "P-a", auth: "A-a" } };
+    const b = { endpoint: "https://fcm.googleapis.com/fcm/send/b", keys: { p256dh: "P-b", auth: "A-b" } };
+    expect(await store.listPushSubscriptions()).toEqual([]);
+    await store.savePushSubscription(a);
+    await store.savePushSubscription(b);
+    expect(await store.listPushSubscriptions()).toEqual([a, b]);
+    const a2 = { ...a, keys: { p256dh: "P-a2", auth: "A-a2" } };
+    await store.savePushSubscription(a2);
+    expect(await store.listPushSubscriptions()).toEqual([a2, b]);
+    expect(await store.removePushSubscription(a.endpoint)).toBe(true);
+    expect(await store.removePushSubscription(a.endpoint)).toBe(false);
+    expect(await store.listPushSubscriptions()).toEqual([b]);
+  });
+
   test("thẻ: thêm, tìm, đổi tên, liệt kê cũ trước, xóa", async () => {
     expect(await store.findCard("A3F2197C")).toBeUndefined();
     const a = await store.saveCard("A3F2197C", "Thẻ của Hoàng");

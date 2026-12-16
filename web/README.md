@@ -53,6 +53,7 @@ Trên điện thoại trang mở bằng IP của laptop, nên có hai cách:
 | Điều khiển, trạng thái, biểu đồ, luật, nhật ký | Có | Có |
 | Biểu tượng trên màn hình chính | Chỉ là lối tắt tới trang | App cài đặt đầy đủ |
 | Service worker (mở nhanh, còn khung trang khi mất mạng) | Không | Có |
+| Thông báo đẩy về điện thoại | Không | Có (cần cấu hình `VAPID_*`, xem bên dưới) |
 | Giọng nói | Không (trình duyệt chặn micro) | Được phép dùng micro; chưa thử trên Android và iPhone thật |
 
 ### Cách 1: lối tắt qua `http`
@@ -95,6 +96,18 @@ Dùng [mkcert](https://github.com/FiloSottile/mkcert) để tạo chứng chỉ 
    - iPhone: nút Chia sẻ > **Thêm vào MH chính**. iOS 16.4 trở lên làm được từ Safari, Chrome, Edge hoặc Firefox; bản cũ hơn chỉ từ Safari.
 
 Board ESP32 và broker không đổi gì: HTTPS chỉ là đường giữa trình duyệt và server.
+
+### Thông báo về điện thoại
+
+Báo động (gas, đột nhập, board mất kết nối lâu) có thể hiện về điện thoại kể cả khi không mở trang. Cần `https` (Cách 2),
+và trên iPhone phải mở app từ biểu tượng ở Màn hình chính (iOS 16.4 trở lên). Làm một lần:
+
+1. Tạo cặp khóa: `bunx web-push generate-vapid-keys`.
+2. Điền vào `server/.env` cả ba biến `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:<email liên hệ>`), rồi chạy lại server.
+   Khóa riêng không đưa lên git; `server/.env` đã được bỏ qua.
+3. Trên điện thoại mở tab **Cài đặt**, bấm **Bật thông báo trên thiết bị này**, cho phép thông báo, rồi bấm **Gửi thử**.
+
+Chi tiết và giới hạn: `docs/server.md`, mục "Thông báo đẩy".
 
 ### Mất kết nối
 

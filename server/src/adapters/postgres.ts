@@ -5,7 +5,7 @@ import { SQL } from "bun";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Store } from "../core/ports.ts";
-import type { Card, ClimatePoint, HouseEvent, NewEvent, Severity } from "../core/types.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, Severity } from "../core/types.ts";
 import type { Action, Condition, RuleInput, UserRule } from "../core/userRules.ts";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
@@ -104,6 +104,24 @@ export class PostgresStore implements Store {
       ON CONFLICT (uid) DO UPDATE SET name = EXCLUDED.name
       RETURNING *`;
     return toCard(row);
+  }
+
+  async listPushSubscriptions(): Promise<PushSubscription[]> {
+    return (await this.sql`SELECT * FROM push_subscriptions ORDER BY created_at, endpoint`).map(
+      (r: { endpoint: string; p256dh: string; auth: string }) => ({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }),
+    );
+  }
+
+  async savePushSubscription(subscription: PushSubscription): Promise<void> {
+    await this.sql`
+      INSERT INTO push_subscriptions (endpoint, p256dh, auth)
+      VALUES (${subscription.endpoint}, ${subscription.keys.p256dh}, ${subscription.keys.auth})
+      ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth`;
+  }
+
+  async removePushSubscription(endpoint: string): Promise<boolean> {
+    const rows = await this.sql`DELETE FROM push_subscriptions WHERE endpoint = ${endpoint} RETURNING endpoint`;
+    return rows.length > 0;
   }
 
   async listRules(): Promise<UserRule[]> {

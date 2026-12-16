@@ -36,6 +36,7 @@ Biến môi trường, Bun tự đọc file `server/.env` (sao từ `server/.env
 | `DATABASE_URL` | có | Ví dụ `postgres://postgres:postgres@localhost:5432/domisen` |
 | `PORT` | không | Cổng HTTP, mặc định `3000` |
 | `ACCESS_PIN` | không | PIN dùng chung, 4 đến 32 ký tự. Đặt thì web và API đòi nhập PIN (mục "Khóa truy cập"); để trống là không khóa và server ghi cảnh báo lúc khởi động. Đặt PIN quá ngắn thì server dừng |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | không | Điền cả ba để bật thông báo đẩy (mục "Thông báo đẩy"); điền một hoặc hai thì dừng và nói thiếu gì. Tạo cặp khóa bằng `bunx web-push generate-vapid-keys`. `VAPID_SUBJECT` là `mailto:<email liên hệ>` hoặc một địa chỉ `https:`. Khóa riêng không đưa lên git |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | không | Đường dẫn chứng chỉ và khóa (PEM). Điền cả hai thì server chạy HTTPS và WebSocket `wss` ở cùng cổng; điền một thì dừng. Cần khi cài dashboard lên điện thoại (`web/README.md`) |
 
 ## Khóa truy cập
@@ -48,6 +49,17 @@ Trang web (`/`) và file app (`/sw.js`, `/icons/*`) vẫn mở để màn nhập
 - Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
 - Token nằm trong địa chỉ WebSocket nên có thể lọt vào log của proxy. Dùng HTTPS (`TLS_*`) khi mở ra ngoài mạng nhà.
 - Không đặt PIN: không khóa, như trước.
+
+## Thông báo đẩy
+
+Báo động hiện về điện thoại (Web Push) kể cả khi không mở trang. Cần `VAPID_*` (mục "Cấu hình"), trang mở bằng HTTPS hoặc `localhost`, và trên iPhone phải thêm Domisen vào Màn hình chính (iOS 16.4 trở lên). Không đặt `VAPID_*` thì tính năng tắt và web hiện "Server chưa bật thông báo đẩy".
+
+- Thiết bị bật thông báo ở tab Cài đặt; trình duyệt đưa `endpoint` và khóa, server lưu ở bảng `push_subscriptions`.
+- Server gửi khi một cảnh báo mức `alarm` **vừa bật** (gas, đột nhập, board mất kết nối hơn 5 phút...), mỗi lần bật gửi một lần; tắt rồi bật lại thì gửi lại. Cảnh báo mức `warning` chỉ hiện trên web. Cảnh báo đã có sẵn lúc server khởi động không bị gửi lại.
+- Nội dung gửi là JSON `{"title","body","tag"}`: `tag` là `id` cảnh báo, cùng `tag` thì thông báo mới thay thông báo cũ.
+- Thiết bị đã hủy đăng ký (dịch vụ push trả `404` hoặc `410`) bị xóa khỏi bảng. Lỗi khác (mạng, `429`, `5xx`) chỉ ghi log, giữ lại.
+- Chỉ nhận `endpoint` `https` của dịch vụ push trình duyệt: `fcm.googleapis.com` (Chrome, Edge, Android), `*.push.services.mozilla.com` (Firefox), `*.notify.windows.com`, `*.push.apple.com` (Safari, iOS). Không nhận địa chỉ khác để server không bị dùng gọi tới địa chỉ tùy ý.
+- Thư viện: `web-push` 4.0.0 (https://github.com/web-push-libs/web-push). Code: `server/src/adapters/webpush.ts`, `server/src/services/pushNotifier.ts`, `server/src/core/push.ts`; service worker nhận tin ở `web/public/sw.js`.
 
 ## Nhận tin MQTT
 
@@ -204,6 +216,10 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 | `GET /api/devices` | `{"rooms":{...},"devices":[...]}`: danh sách thiết bị (id, số, tên, board, loại) |
 | `GET /api/state` | Ảnh chụp trạng thái: `devices` (state và lúc nhận), `nodes`, `alerts` |
 | `POST /api/devices/<phòng>/<thiết-bị>/cmd` | Thân là lệnh như trong `docs/mqtt-topics.md`. `202` `{"ok":true,"command":{...}}`; `400` lệnh sai; `503` mất broker |
+| `GET /api/push/key` | `{"publicKey":"..."}`: khóa công khai VAPID cho trình duyệt đăng ký. `404` nếu server chưa cấu hình `VAPID_*` (khi đó các đường `/api/push/*` khác không có) |
+| `POST /api/push/subscribe` | Thân là `PushSubscription.toJSON()` của trình duyệt (`endpoint`, `keys.p256dh`, `keys.auth`). `201`; `400` nếu `endpoint` không phải của dịch vụ push trình duyệt hoặc khóa sai dạng. Đăng ký lại cùng `endpoint` thì cập nhật khóa |
+| `POST /api/push/unsubscribe` | `{"endpoint":"..."}` → `{"ok":true,"removed":true}`; `removed` là `false` nếu không có |
+| `POST /api/push/test` | Gửi một thông báo thử tới mọi thiết bị đã bật → `{"ok":true,"delivered":1}` (số thiết bị nhận được) |
 | `GET /api/events?limit=50&before=<id>` | Nhật ký mới nhất trước. `limit` 1 đến 500, `before` để xem trang cũ hơn |
 | `GET /api/settings/rules` | Cài đặt luật tự động cố định |
 | `PUT /api/settings/rules` | Thân là một phần cài đặt, ví dụ `{"autoFan":{"onAtOrAbove":28,"offBelow":27}}`. Trả cài đặt mới; `400` nếu khóa lạ, sai kiểu hoặc ngoài giới hạn |
@@ -249,5 +265,6 @@ Bảng tạo bằng các file `server/migrations/*.sql`, server tự chạy file
 | `readings` | `device_id`, `state` (jsonb), `at`. Chỉ mục `(device_id, at)` |
 | `events` | `at`, `kind`, `severity`, `device_id`, `message`, `data` (jsonb) |
 | `settings` | `key`, `value` (jsonb) |
+| `push_subscriptions` | `endpoint` (khóa chính), `p256dh`, `auth`, `created_at` |
 | `cards` | `uid` (hex chữ hoa), `name`, `created_at` |
 | `rules` | `id`, `name`, `enabled`, `conditions` (jsonb), `actions` (jsonb), `created_at`, `updated_at` |

@@ -2,16 +2,18 @@
 // Chạy: cd server && bun run start (xem server/README.md).
 
 import { MqttBroker } from "./adapters/mqtt.ts";
+import { WebPushSender } from "./adapters/webpush.ts";
 import { PostgresStore } from "./adapters/postgres.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { Access } from "./core/access.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
-import { createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes } from "./http.ts";
+import { createHttpServer, fixedRuleRoutes, modeRoutes, pushRoutes, userRuleRoutes } from "./http.ts";
 import { pwaRoutes } from "./pwa.ts";
 import { BoardWatch } from "./services/boardWatch.ts";
 import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
+import { PushNotifier } from "./services/pushNotifier.ts";
 import { UserRules } from "./services/userRules.ts";
 // Trang web (thư mục web/): Bun tự gói React, TypeScript và CSS khi phục vụ trang này.
 import dashboard from "../../web/index.html";
@@ -71,6 +73,21 @@ async function main(): Promise<void> {
 
   const access = new Access(config.accessPin, systemClock);
   if (!access.required) log.warn("Chưa đặt ACCESS_PIN: ai vào được địa chỉ này cũng điều khiển được nhà (kể cả mở cửa).");
+  // Thông báo đẩy: khóa VAPID sai thì ném lỗi ngay lúc khởi động, không âm thầm bỏ qua.
+  let push: { notifier: PushNotifier; store: typeof store; publicKey: string } | undefined;
+  if (config.vapid) {
+    let sender: WebPushSender;
+    try {
+      sender = new WebPushSender(config.vapid);
+    } catch (e) {
+      throw new ConfigError(`Khóa VAPID không dùng được: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    const notifier = new PushNotifier({ domisen, store, sender, log });
+    notifier.start();
+    push = { notifier, store, publicKey: config.vapid.publicKey };
+  } else {
+    log.info("Chưa đặt VAPID_*: không gửi được thông báo đẩy về điện thoại.");
+  }
   const server = createHttpServer({
     access,
     domisen,
@@ -85,6 +102,7 @@ async function main(): Promise<void> {
       ...fixedRuleRoutes(fixedRules),
       ...modeRoutes(modes, store),
       ...userRuleRoutes(userRules),
+      ...pushRoutes(push),
     },
   });
   log.info(`Server chạy ở ${server.url}`);
@@ -102,6 +120,7 @@ async function main(): Promise<void> {
     }, SHUTDOWN_TIMEOUT_MS).unref();
     userRules.stop();
     boardWatch.stop();
+    push?.notifier.stop();
     // true: đóng luôn các WebSocket đang mở (tab dashboard), nếu không stop() chờ mãi.
     await server.stop(true);
     await broker.close();

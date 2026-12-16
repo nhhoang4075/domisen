@@ -1,7 +1,7 @@
 // Port: những gì lõi server cần từ thế giới bên ngoài. Lõi (core, services) chỉ biết các interface này,
 // không biết MQTT.js, Bun.SQL hay Bun.serve. Bản thật nằm ở src/adapters, bản giả cho test ở src/adapters/memory.ts.
 
-import type { Card, ClimatePoint, HouseEvent, NewEvent } from "./types.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription } from "./types.ts";
 import type { RuleInput, UserRule } from "./userRules.ts";
 
 /** Gửi và nhận tin MQTT. */
@@ -34,12 +34,25 @@ export interface Store {
   /** Trả true nếu có thẻ để xóa. */
   removeCard(uid: string): Promise<boolean>;
 
+  /** Thiết bị đã bật thông báo đẩy, cũ trước. */
+  listPushSubscriptions(): Promise<PushSubscription[]>;
+  /** Thêm, hoặc đổi khóa nếu `endpoint` đã có. */
+  savePushSubscription(subscription: PushSubscription): Promise<void>;
+  /** Trả true nếu có để xóa. */
+  removePushSubscription(endpoint: string): Promise<boolean>;
+
   /** Luật người dùng tạo, cũ trước. */
   listRules(): Promise<UserRule[]>;
   addRule(rule: RuleInput): Promise<UserRule>;
   /** Trả undefined nếu không có luật đó. */
   updateRule(id: number, rule: RuleInput): Promise<UserRule | undefined>;
   removeRule(id: number): Promise<boolean>;
+}
+
+/** Gửi một thông báo đẩy tới một thiết bị (Web Push). */
+export interface PushSender {
+  /** `gone: true` nghĩa là thiết bị đã hủy đăng ký (dịch vụ push trả 404 hoặc 410), nên xóa khỏi danh sách. */
+  send(subscription: PushSubscription, payload: string): Promise<{ ok: true } | { ok: false; gone: boolean; error: string }>;
 }
 
 export interface Clock {

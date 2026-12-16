@@ -13,6 +13,7 @@ import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
 import { Happening, StatusStrip } from "./components/Happening.tsx";
 import { HouseMap } from "./components/HouseMap.tsx";
 import { ModeBar } from "./components/ModeBar.tsx";
+import { PushPanel } from "./components/PushPanel.tsx";
 import { RulesEditor } from "./components/RulesEditor.tsx";
 import { Rooms } from "./components/Rooms.tsx";
 import { ThemeSwitch } from "./components/ThemeSwitch.tsx";
@@ -98,6 +99,7 @@ export function App() {
           <>
             <FixedRuleSettingsPanel />
             <BoardsPanel view={view} />
+            <PushPanel />
             <CardsPanel lastCard={view.lastCard} />
             <GasDemoPanel active={view.alerts.some((a) => a.id === "gas-demo")} />
           </>

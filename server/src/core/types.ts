@@ -74,3 +74,9 @@ export type ServerMessage =
   | { type: "alerts"; alerts: Alert[] }
   | { type: "mode"; mode: string }
   | { type: "card"; uid: string; known: boolean; name: string | null; at: string };
+
+/** Một thiết bị đã bật thông báo đẩy (dữ liệu trình duyệt đưa khi đăng ký Web Push). */
+export interface PushSubscription {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}

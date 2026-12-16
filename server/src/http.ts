@@ -5,6 +5,7 @@
 import type { BunRequest, Server } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
 import { Access } from "./core/access.ts";
+import { checkSubscription, TEST_PAYLOAD } from "./core/push.ts";
 import { systemClock, type Broker, type Store } from "./core/ports.ts";
 import type { ServerMessage } from "./core/types.ts";
 import type { Domisen } from "./services/domisen.ts";
@@ -12,6 +13,7 @@ import type { FixedRules } from "./services/fixedRules.ts";
 import type { HomeModes } from "./services/modes.ts";
 import { isMode, MODES } from "./core/modes.ts";
 import { ruleFields } from "./core/userRules.ts";
+import type { PushNotifier } from "./services/pushNotifier.ts";
 import type { UserRules } from "./services/userRules.ts";
 
 const WS_TOPIC = "house";
@@ -125,6 +127,34 @@ export function userRuleRoutes(rules: UserRules) {
         const removed = id !== undefined && (await rules.remove(id));
         return removed ? json({ ok: true }) : errorResponse(404, "không có luật này");
       }),
+    },
+  };
+}
+
+/** Thông báo đẩy về điện thoại. Chưa cấu hình VAPID thì chỉ có `/api/push/key`, trả 404 để web biết mà ẩn nút. */
+export function pushRoutes(push: { notifier: PushNotifier; store: Store; publicKey: string } | undefined) {
+  if (!push) {
+    return { "/api/push/key": { GET: () => errorResponse(404, "server chưa cấu hình thông báo đẩy (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT)") } };
+  }
+  return {
+    "/api/push/key": { GET: () => json({ publicKey: push.publicKey }) },
+    "/api/push/subscribe": {
+      POST: handle(async (req) => {
+        const checked = checkSubscription(await readJson(req));
+        if (!checked.ok) return errorResponse(400, checked.error);
+        await push.store.savePushSubscription(checked.subscription);
+        return json({ ok: true }, 201);
+      }),
+    },
+    "/api/push/unsubscribe": {
+      POST: handle(async (req) => {
+        const body = (await readJson(req)) as { endpoint?: unknown };
+        if (typeof body?.endpoint !== "string") return errorResponse(400, "endpoint phải là chuỗi");
+        return json({ ok: true, removed: await push.store.removePushSubscription(body.endpoint) });
+      }),
+    },
+    "/api/push/test": {
+      POST: handle(async () => json({ ok: true, delivered: await push.notifier.broadcast(TEST_PAYLOAD) })),
     },
   };
 }
