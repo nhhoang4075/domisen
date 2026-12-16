@@ -72,9 +72,13 @@ Cảnh báo là thứ đang còn hiệu lực, hiện ở đầu dashboard, khá
 |---|---|---|
 | `gas` (`alarm`) | State `kitchen/gas` có `alarm: true`, kể cả tin retain | `alarm: false` |
 | `node:<board>` (`warning`) | `status` là `offline` | `online` hoặc có uptime |
+| `node-silent:<board>` (`warning`) | Board đang `online` mà hơn 30 giây không gửi tin nào (board gửi uptime 5 giây một lần), có thể đã treo trong lúc broker chưa báo offline | Board gửi tin trở lại, hoặc chuyển `offline` |
+| `node:<board>` (`alarm`) | Như dòng `node:<board>` ở trên nhưng board đã `offline` hơn 5 phút: cùng `id`, nâng từ `warning` lên `alarm` và ghi một dòng nhật ký `node` | `online` hoặc có uptime |
 | `intrusion` (`alarm`) | Đột nhập khi đang canh chống trộm | Rời `away` |
 | `gas-demo` (`alarm`) | `POST /api/demo/gas` `{"on":true}` | `{"on":false}` |
 | `broker` (`warning`) | Server mất kết nối broker MQTT (kể cả lần nối đầu thất bại) | Nối lại được |
+
+Việc canh board (`server/src/services/boardWatch.ts`) xét mỗi 10 giây. Đếm 5 phút `offline` bắt đầu từ lúc server nhận tin `offline` (nếu server vừa khởi động thì từ lúc khởi động, vì tin `offline` được broker giữ lại).
 
 ## Luật tự động cố định
 
@@ -212,7 +216,7 @@ Chỉ server gửi, web ra lệnh qua REST. Mỗi tin là JSON có `type`:
 |---|---|---|
 | `snapshot` | Ngay khi mở kết nối | Như `GET /api/state` (có thêm `mode`) |
 | `device` | Có state mới (kể cả retain) | `deviceId`, `state`, `at` |
-| `node` | Board đổi status hoặc gửi uptime | `board`, `node` (`status`, `uptime`, `at`) |
+| `node` | Board đổi status hoặc gửi uptime | `board`, `node` (`status`, `uptime`, `at`: lúc status đổi, `lastSeen`: lần cuối nhận tin của chính board, `null` nếu chưa thấy; tin `offline` do broker gửi thay board nên không tính) |
 | `event` | Có dòng nhật ký mới | `event` |
 | `alerts` | Danh sách cảnh báo đổi | `alerts` (cả danh sách) |
 | `mode` | Chế độ đổi | `mode` |

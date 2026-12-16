@@ -7,6 +7,7 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
 import { createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes } from "./http.ts";
 import { pwaRoutes } from "./pwa.ts";
+import { BoardWatch } from "./services/boardWatch.ts";
 import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
@@ -64,6 +65,8 @@ async function main(): Promise<void> {
   domisen.use(fixedRules);
   domisen.use(userRules);
   domisen.start();
+  const boardWatch = new BoardWatch({ domisen, clock: systemClock, timers: systemTimers, log });
+  boardWatch.start();
 
   const server = createHttpServer({
     domisen,
@@ -94,6 +97,7 @@ async function main(): Promise<void> {
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS).unref();
     userRules.stop();
+    boardWatch.stop();
     // true: đóng luôn các WebSocket đang mở (tab dashboard), nếu không stop() chờ mãi.
     await server.stop(true);
     await broker.close();
