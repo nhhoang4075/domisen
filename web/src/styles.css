@@ -404,3 +404,8 @@ dialog.confirm::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(
 .login-card input { font-size: 1.25rem; letter-spacing: 0.15em; padding: 10px 12px; }
 .login-error { color: var(--alarm); margin: 0; }
 .lock-button { margin-left: 8px; }
+
+/* Hẹn giờ */
+.schedule-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0; }
+.schedule-level { display: inline-flex; align-items: center; gap: 4px; }
+.schedule-level input { width: 4.5em; }

@@ -177,6 +177,7 @@ Cách chạy:
 - Xét lại khi thiết bị báo state mới, khi đổi chế độ, và mỗi 30 giây (cho điều kiện giờ).
 - Một luật chạy tối đa một lần mỗi 2 giây, để hai luật không bật tắt qua lại mãi.
 - Lệnh hẹn giờ vẫn gửi dù điều kiện đã hết đúng (ví dụ "cửa mở thì bật đèn, 60 giây sau tắt"). Sửa, tắt hoặc xóa luật thì hủy lệnh đang chờ. Server khởi động lại thì lệnh đang chờ mất.
+- **Hẹn giờ** không có bảng hay API riêng: web tạo một luật có đúng một điều kiện khung giờ dài 1 phút (ví dụ `22:00` đến `22:01`) và một việc gửi lệnh, nên luật chạy một lần mỗi ngày lúc khung giờ vừa đến (xét mỗi 30 giây). Hẹn đúng phút đang chạy thì từ ngày mai mới chạy, vì luật mới tạo chỉ ghi nhận điều kiện hiện tại. Web không cho hẹn giờ còi báo động, và cửa chính chỉ cho hẹn đóng.
 - Luật người dùng chạy cùng luật cố định. Hai luật đụng cùng thiết bị thì lệnh gửi sau thắng; người dùng nên tắt luật cố định tương ứng trong cài đặt.
 
 ## Giả lập rò gas (demo)
