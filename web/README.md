@@ -35,8 +35,8 @@ server mất broker), nút ra lệnh bằng giọng nói.
 **Giọng nói** dùng Web Speech API của trình duyệt, tiếng Việt (`vi-VN`). Chạy trên Chrome và Edge; Firefox chưa hỗ trợ
 nên nút bị ẩn. Trình duyệt chỉ cho dùng micro khi trang mở bằng `localhost` hoặc `https`, nên trên điện thoại
 mở bằng `http://<IP>` nút sẽ báo lỗi micro: demo giọng nói trên chính máy chạy server, hoặc mở bằng `https` (mục "Cài lên điện thoại"). Chrome gửi tiếng nói lên máy chủ của Google
-để nhận dạng, cần Internet. Câu hiểu được: "bật đèn trần", "đèn ngủ 30 phần trăm", "mở cửa", "đóng rèm",
-"thu giàn phơi", "đèn màu đỏ", "chế độ đi ngủ"... (xem `test/voice.test.ts`).
+để nhận dạng, cần Internet. Câu hiểu được: "bật đèn trần", "đèn ngủ 30 phần trăm", "mở cửa", "đóng cửa",
+"tắt quạt hút", "chế độ đi ngủ"... (xem `test/voice.test.ts`).
 
 ## Cài lên điện thoại
 

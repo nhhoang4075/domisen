@@ -6,8 +6,7 @@ export type Board = "guard" | "comfort";
 export type DeviceKind =
   | "dimmer" // on + level 0..100: đèn trần, đèn ngủ, quạt phòng khách (cùng lệnh với đèn)
   | "switch" // chỉ on: còi, quạt hút bếp
-  | "position" // vị trí có tên: cửa, rèm, giàn phơi
-  | "color-light" // on, color #RRGGBB, level: đèn WS2812
+  | "position" // vị trí có tên: cửa
   | "display" // text: OLED
   | "climate" // temp, humidity (chỉ đọc)
   | "binary" // một trường bool (chỉ đọc): PIR, mưa, nút chạm, cửa sổ
@@ -52,10 +51,7 @@ export const DEVICES: readonly DeviceInfo[] = [
   { id: "entrance/card-reader", number: 11, label: "Đầu đọc thẻ", board: "guard", kind: "card-reader" },
   { id: "bedroom/window", number: 12, label: "Cửa sổ phòng ngủ", board: "guard", kind: "binary", field: "open" },
   { id: "kitchen/gas", number: 13, label: "Cảm biến gas", board: "guard", kind: "gas" },
-  { id: "living/curtain", number: 14, label: "Rèm cửa", board: "comfort", kind: "position", positions: ["open", "closed"] },
-  { id: "living/mood-light", number: 15, label: "Đèn màu", board: "comfort", kind: "color-light" },
   { id: "balcony/rain", number: 16, label: "Cảm biến mưa", board: "comfort", kind: "binary", field: "raining" },
-  { id: "balcony/clothesline", number: 17, label: "Giàn phơi", board: "comfort", kind: "position", positions: ["in", "out"] },
   { id: "living/wall-button", number: 19, label: "Nút cảm ứng", board: "comfort", kind: "binary", field: "pressed" },
 ];
 

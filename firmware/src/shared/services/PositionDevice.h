@@ -1,4 +1,4 @@
-// Servo hai vị trí có tên (cửa, rèm, giàn phơi). Chỉ khác nhau id, PwmOutput và danh sách vị trí.
+// Servo hai vị trí có tên (cửa). Chỉ khác nhau id, PwmOutput và danh sách vị trí.
 #pragma once
 #include <shared/core/Ports.h>
 #include <shared/services/Device.h>

@@ -77,7 +77,7 @@ Khác đèn ở cách đổi `level` ra duty PWM (luật nằm ở `core/Fan.h`)
 - `kFanMinDuty` (`comfort/main.cpp`) mặc định 0,3, chỉnh khi thử trên quạt thật (QGDC4010HSL). Đã đo: không có kick-start thì từ đứng yên phải duty 0,314 trở lên quạt mới quay (0,307 thì không). Có kick-start 300 ms thì phải từ level 8 (duty 0,31 khi min 0,25) quạt mới chạy tốt. Tăng kick-start lên 500 ms thì hạ được min xuống 0,3, level 1 (duty 0,307) khởi động từ đứng yên và chạy tốt: quạt cần thời gian đạt vòng quay trước khi hạ ga. Thay quạt khác thì đo lại.
 - **Kick-start (chạy hết ga lúc khởi động):** quạt đứng yên cần duty cao hơn lúc đã quay (đã thấy khi thử: đang quay thì level 1 vẫn quay, đứng yên rồi đặt level 1 thì không tự quay). Nên khi quạt đi từ đứng yên (duty đang ra là 0) lên một duty thấp hơn 1,0, board cho chạy **hết ga** `kFanKickMs` (mặc định 500 ms, `comfort/main.cpp`) rồi mới hạ về duty đã đặt. Đang quay mà đổi mức thì không kick. Đổi mức trong lúc đang kick chỉ đổi mức đích, không kéo dài thời gian kick. Tắt trong lúc kick thì dừng ngay. Luật `fanNeedsKick` nằm ở `core/Fan.h`; thời gian do dịch vụ `SpeedFan` quản lý (qua `tick` của Hub, nên chỉ chạy khi board đang nối broker).
 
-Phần cứng: module MOSFET **LR7843** (IRLR7843, logic-level nên 3,3 V mở đủ) có opto **EL817** cách ly giữa phía tín hiệu và phía tải. PWM do LEDC kênh 4 (cặp 4 và 5, tách khỏi đèn kênh 0, 1 và servo kênh 2, 3), 10 bit, tần số là hằng số `kFanPwmHz` (mặc định 5000 Hz). EL817 chậm (mỗi cạnh vài micro giây đến hơn chục micro giây) nên **không dùng tần số 25 kHz** thường gặp ở quạt máy tính; nếu quạt rít thì thử các tần số khác trên module thật rồi chốt.
+Phần cứng: module MOSFET **LR7843** (IRLR7843, logic-level nên 3,3 V mở đủ) có opto **EL817** cách ly giữa phía tín hiệu và phía tải. PWM do LEDC kênh 4 (cặp 4 và 5, tách khỏi đèn kênh 0, 1), 10 bit, tần số là hằng số `kFanPwmHz` (mặc định 5000 Hz). EL817 chậm (mỗi cạnh vài micro giây đến hơn chục micro giây) nên **không dùng tần số 25 kHz** thường gặp ở quạt máy tính; nếu quạt rít thì thử các tần số khác trên module thật rồi chốt.
 
 Đấu dây (nhãn đọc ở mặt dưới module; đặt module mặt có chip hướng lên, phía tín hiệu bên trái, chữ `GND` ở trên chữ `PWM`):
 
@@ -185,34 +185,19 @@ Còi là module **thụ động**: cấp mức cao hoặc thấp liên tục ch�
 - **Chạy được khi mất kết nối broker:** cảm biến gas vẫn lấy mẫu, còi và quạt hút vẫn tự bật. State chưa gửi được lúc mất mạng sẽ gửi khi nối lại. Thiết bị khác vẫn chỉ chạy khi có kết nối (chỉ thiết bị khai báo `runsOffline()` mới được tick lúc mất kết nối).
 - Hệ quả của thời gian làm nóng: sau khi khởi động lại board, `alarm` bị giữ `false` trong `kGasWarmupMs` (60 giây), nên chưa tự bật gì trong thời gian đó.
 
-## Servo: cửa, rèm, giàn phơi (đã làm)
+## Servo cửa (đã làm)
 
-Servo SG90 góc 0 đến 180 độ. Mỗi thiết bị có **hai vị trí có tên**, mỗi vị trí ứng với một góc.
+Servo SG90 góc 0 đến 180 độ. Cửa có **hai vị trí có tên**, mỗi vị trí ứng với một góc.
 
 | # | Id | Board, chân | Vị trí (tên: góc ban đầu) |
 |---|---|---|---|
 | 7 | `entrance/door` | guard, GPIO4 | `closed`: 0, `open`: 90 |
-| 14 | `living/curtain` | comfort, GPIO13 | `open`: 0, `closed`: 90 |
-| 17 | `balcony/clothesline` | comfort, GPIO32 | `in`: 0, `out`: 90 |
 
-Lệnh `{"position":"open"}`, state `{"position":"open"}` (retain). Tên vị trí không có trong bảng thì báo lỗi và giữ nguyên. Khởi động ở vị trí **đầu tiên** của hàng (`closed`, `open`, `in`).
+Lệnh `{"position":"open"}`, state `{"position":"open"}` (retain). Tên vị trí không có trong bảng thì báo lỗi và giữ nguyên. Khởi động ở vị trí **đầu tiên** của hàng (`closed`).
 Góc là hằng số trong `main.cpp`, chủ dự án chỉnh khi lắp cơ khí. Servo cần 5V từ adapter, không lấy từ ESP32 (xem `docs/gpio.md`).
-Điều khiển bằng PWM 50 Hz, xung 0,5 ms (0 độ) đến 2,4 ms (180 độ), bằng cổng `PwmOutput` và `Esp32Pwm(pin, kênh, 50, 16)` đã có, **không thêm thư viện servo**. Mỗi servo một kênh LEDC riêng (kênh 0 và 1 đã dùng cho đèn).
+Điều khiển bằng PWM 50 Hz, xung 0,5 ms (0 độ) đến 2,4 ms (180 độ), bằng cổng `PwmOutput` và `Esp32Pwm(pin, kênh, 50, 16)` đã có, **không thêm thư viện servo**. Servo cửa dùng kênh LEDC 2.
 
-## Đèn màu WS2812 (đã làm: #15 đèn tâm trạng)
-
-`living/mood-light`, comfort GPIO33, thanh 8 bóng. Cả thanh luôn cùng một màu.
-
-| Lệnh gửi | Kết quả |
-|---|---|
-| `{"on":true}` | Bật, dùng màu và mức đã nhớ (mặc định trắng ấm `#FFB46B`, mức 100) |
-| `{"on":false}` | Tắt, nhớ màu và mức cũ |
-| `{"color":"#FF0000"}` | Đổi màu và bật nếu lệnh không kèm `on` |
-| `{"level":40}` | Đổi độ sáng 0 đến 100, và bật nếu lệnh không kèm `on` (0 là tắt, giữ mức cũ) |
-
-State `{"on":true,"color":"#FF0000","level":40}` (retain). `color` là chuỗi `#RRGGBB` (chữ hoa hoặc thường, trả về chữ hoa). Sai định dạng thì báo lỗi và giữ nguyên.
-Độ sáng nhân thẳng vào từng kênh màu (không bù gamma). Lệnh gửi về qua thư viện `Adafruit NeoPixel` đặt trong `adapters_esp32`.
-Điện: 5V từ adapter. Thử trên USB thì chủ dự án giữ mức tối đa 50.
+Rèm (`living/curtain`, #14) và giàn phơi (`balcony/clothesline`, #17) từng có trong thiết kế nhưng đã **bỏ khi lắp mạch**, nên không còn topic, thiết bị hay luật tự động nào cho chúng.
 
 ## Màn hình OLED (đã làm: #8)
 
@@ -252,11 +237,10 @@ Khi quẹt thẻ: gửi `domisen/entrance/card-reader/state` là `{"uid":"A3F219
 | 11 | `entrance/card-reader` | guard |
 | 12 | `bedroom/window` | guard |
 | 13 | `kitchen/gas` | guard |
-| 14 | `living/curtain` | comfort |
-| 15 | `living/mood-light` | comfort |
 | 16 | `balcony/rain` | comfort |
-| 17 | `balcony/clothesline` | comfort |
 | 19 | `living/wall-button` | comfort |
+
+Các số 14 (rèm), 15 (vòng LED WS2812) và 17 (giàn phơi) đã bỏ khi lắp mạch; không đánh số lại để số của các thiết bị còn lại giữ nguyên trong kế hoạch và bản vẽ mặt bằng.
 
 ## Topic của board (node)
 

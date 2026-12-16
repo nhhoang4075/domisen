@@ -123,7 +123,6 @@ p { margin: 0; }
 }
 .device.active .device-icon { background: var(--accent); color: var(--on-accent); }
 .device.alarm .device-icon { background: var(--alarm); color: var(--on-alarm); }
-.device.active .device-icon[style] { color: #1a1a1a; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
 .device-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .device-name h3 { font-weight: 500; }
 .device-control { justify-self: end; text-align: right; font-size: 0.9rem; }
@@ -154,11 +153,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .segmented button { border: 0; background: none; border-radius: 9px; padding: 4px 12px; color: var(--muted); }
 .segmented button.active { background: var(--surface); color: var(--accent); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 
-.slider, .color, .field { display: grid; gap: 4px; font-size: 0.9rem; }
+.slider, .field { display: grid; gap: 4px; font-size: 0.9rem; }
 .slider { grid-template-columns: minmax(0, 1fr) 3.2em; align-items: center; gap: 10px; }
 .slider span { text-align: right; color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-.color { grid-template-columns: auto auto 1fr; align-items: center; gap: 8px; }
-.color input { width: 40px; height: 28px; padding: 0; border: none; background: none; }
 input[type="range"] { width: 100%; accent-color: var(--accent); }
 input[type="number"], input[type="text"], textarea, select {
   border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; background: var(--surface);

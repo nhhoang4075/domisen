@@ -14,9 +14,6 @@ export const MODES: readonly { id: Mode; label: string }[] = [
 
 export const DEFAULT_MODE: Mode = "home";
 
-/** Trắng ấm, giống màu mặc định của đèn màu trong firmware. */
-export const WARM_WHITE = "#FFB46B";
-
 /** Cửa mở do chế độ "Về nhà" tự đóng sau bấy nhiêu giây. */
 export const DOOR_AUTO_CLOSE_SECONDS = 10;
 
@@ -61,34 +58,26 @@ export function modeActions(mode: Mode): ModeAction[] {
         a("entrance/door", { position: "open" }),
         a("entrance/display", { text: "Chào mừng\nvề nhà" }),
         a("living/ceiling-light", { on: true, level: 80 }),
-        a("living/curtain", { position: "open" }),
-        a("living/mood-light", { on: true, color: WARM_WHITE, level: 60 }),
         a("bedroom/night-light", { on: false }),
       ];
     case "sleep":
       return [
         a("living/ceiling-light", { on: false }),
-        a("living/mood-light", { on: false }),
         a("bedroom/night-light", { on: true, level: 20 }),
-        a("living/curtain", { position: "closed" }),
         a("entrance/door", { position: "closed" }),
         a("entrance/display", { text: "Chúc ngủ ngon" }),
       ];
     case "guest":
       return [
         a("living/ceiling-light", { on: true, level: 100 }),
-        a("living/curtain", { position: "open" }),
         a("living/fan", { on: true, level: 60 }),
-        a("living/mood-light", { on: true, color: WARM_WHITE, level: 100 }),
         a("entrance/display", { text: "Xin chào\nquý khách" }),
       ];
     case "away":
       return [
         a("living/ceiling-light", { on: false }),
         a("bedroom/night-light", { on: false }),
-        a("living/mood-light", { on: false }),
         a("living/fan", { on: false }),
-        a("living/curtain", { position: "closed" }),
         a("entrance/door", { position: "closed" }),
         a("entrance/display", { text: "Vắng nhà" }),
       ];

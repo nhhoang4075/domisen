@@ -39,7 +39,6 @@ const KIND_FIELDS: Record<DeviceKind, Record<string, FieldType>> = {
   dimmer: { on: "boolean", level: "number" },
   switch: { on: "boolean" },
   position: { position: "string" },
-  "color-light": { on: "boolean", level: "number", color: "string" },
   display: {},
   climate: { temp: "number", humidity: "number" },
   binary: {},

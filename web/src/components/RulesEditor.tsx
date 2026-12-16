@@ -315,18 +315,17 @@ function ActionEditor({ value, onChange }: { value: Action; onChange: (a: Action
           </option>
         ))}
       </select>
-      {device && (device.kind === "dimmer" || device.kind === "switch" || device.kind === "color-light") && (
+      {device && (device.kind === "dimmer" || device.kind === "switch") && (
         <select value={String(cmd.on !== false)} onChange={(e) => set({ on: e.target.value === "true" })}>
           <option value="true">bật</option>
           <option value="false">tắt</option>
         </select>
       )}
-      {device && (device.kind === "dimmer" || device.kind === "color-light") && cmd.on !== false && (
+      {device && device.kind === "dimmer" && cmd.on !== false && (
         <label>
           mức <input type="number" min={0} max={100} value={typeof cmd.level === "number" ? cmd.level : ""} placeholder="giữ nguyên" onChange={(e) => set({ level: e.target.value === "" ? undefined : Number(e.target.value) })} />%
         </label>
       )}
-      {device?.kind === "color-light" && cmd.on !== false && <input type="color" value={typeof cmd.color === "string" ? cmd.color : "#FFFFFF"} onChange={(e) => set({ color: e.target.value.toUpperCase() })} />}
       {device?.kind === "position" && (
         <select value={String(cmd.position)} onChange={(e) => set({ position: e.target.value })}>
           {device.positions?.map((p) => (
