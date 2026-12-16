@@ -174,6 +174,22 @@ describe("chạy luật", () => {
     expect(cmds("entrance/door")).toHaveLength(1);
   });
 
+  test("hẹn giờ (khung giờ 1 phút) chạy một lần mỗi ngày, ngày hôm sau chạy lại", async () => {
+    const { rules, cmds, clock } = await setupRules();
+    await rules.add({
+      name: "Hẹn giờ 10:01: tắt đèn trần",
+      conditions: [{ type: "time", from: "10:01", to: "10:02" }],
+      actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: false } }],
+    });
+    // Đồng hồ giả bắt đầu 10:00; chạy hơn một ngày để tới 10:01 hôm sau.
+    const oneDay = (24 * 3600) / TIME_CHECK_SECONDS + 6;
+    for (let i = 0; i < oneDay; i++) {
+      clock.advance(TIME_CHECK_SECONDS * 1000);
+      await flush();
+    }
+    expect(cmds("living/ceiling-light")).toEqual([{ on: false }, { on: false }]);
+  });
+
   test("điều kiện chế độ: chỉ chạy khi đang Vắng nhà; việc báo tin ghi vào nhật ký", async () => {
     const { rules, send, modes, store } = await setupRules();
     await rules.add({
