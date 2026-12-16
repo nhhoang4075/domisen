@@ -103,7 +103,6 @@ export function App() {
   );
 }
 
-
 function ConnectionBadge({ connection, view }: { connection: Connection; view: HouseView }) {
   if (connection !== "open") {
     return <span className="badge warning">{connection === "connecting" ? "Đang nối server..." : "Mất kết nối server, đang nối lại"}</span>;
