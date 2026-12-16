@@ -59,7 +59,7 @@ describe("kiểm tra luật", () => {
     [{ ...hotFan, conditions: [{ type: "device", deviceId: "living/oven", field: "x", op: "==", value: 1 }] }, "điều kiện 1: không có thiết bị living/oven"],
     [{ ...hotFan, conditions: [{ type: "device", deviceId: "living/climate", field: "co2", op: ">", value: 1 }] }, "điều kiện 1: living/climate không có trường co2 (có: temp, humidity)"],
     [{ ...hotFan, conditions: [{ type: "device", deviceId: "living/climate", field: "temp", op: ">", value: "30" }] }, "điều kiện 1: value của temp phải là number"],
-    [{ ...hotFan, conditions: [{ type: "device", deviceId: "living/motion", field: "motion", op: ">", value: true }] }, "điều kiện 1: motion chỉ so sánh được bằng == hoặc !="],
+    [{ ...hotFan, conditions: [{ type: "device", deviceId: "living/wall-button", field: "pressed", op: ">", value: true }] }, "điều kiện 1: pressed chỉ so sánh được bằng == hoặc !="],
     [{ ...hotFan, conditions: [{ type: "device", deviceId: "entrance/card-reader", field: "uid", op: "==", value: "A" }] }, "điều kiện 1: entrance/card-reader không dùng làm điều kiện được"],
     [{ ...hotFan, conditions: [{ type: "time", from: "22:00", to: "25:00" }] }, "điều kiện 1: from và to phải có dạng HH:MM, ví dụ 22:00"],
     [{ ...hotFan, conditions: [{ type: "mode", mode: "away" }] }, "cần ít nhất một điều kiện thiết bị hoặc giờ (chế độ dùng để lọc thêm)"],
@@ -125,34 +125,34 @@ describe("chạy luật", () => {
     expect(cmds("living/fan")).toEqual([]);
   });
 
-  test("ví dụ trong kế hoạch: có chuyển động thì bật đèn ngủ", async () => {
+  test("ví dụ trong kế hoạch: chạm nút thì bật đèn ngủ", async () => {
     const { rules, send, cmds } = await setupRules();
     await rules.add({
-      name: "Chuyển động thì đèn ngủ",
-      conditions: [{ type: "device", deviceId: "living/motion", field: "motion", op: "==", value: true }],
+      name: "Chạm nút thì đèn ngủ",
+      conditions: [{ type: "device", deviceId: "living/wall-button", field: "pressed", op: "==", value: true }],
       actions: [{ type: "command", deviceId: "bedroom/night-light", command: { on: true, level: 100 } }],
     });
-    await send("living/motion", { motion: true });
+    await send("living/wall-button", { pressed: true });
     expect(cmds("bedroom/night-light")).toEqual([{ on: true, level: 100 }]);
   });
 
-  test("ví dụ trong kế hoạch: sau 22:00 có chuyển động thì bật đèn 20%", async () => {
+  test("ví dụ trong kế hoạch: sau 22:00 chạm nút thì bật đèn 20%", async () => {
     const { rules, send, cmds, clock } = await setupRules();
     await rules.add({
-      name: "Đêm có người",
+      name: "Đêm chạm nút",
       conditions: [
         { type: "time", from: "22:00", to: "06:00" },
-        { type: "device", deviceId: "living/motion", field: "motion", op: "==", value: true },
+        { type: "device", deviceId: "living/wall-button", field: "pressed", op: "==", value: true },
       ],
       actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 20 } }],
     });
     // 10:00 sáng: không chạy.
-    await send("living/motion", { motion: true });
-    await send("living/motion", { motion: false });
+    await send("living/wall-button", { pressed: true });
+    await send("living/wall-button", { pressed: false });
     expect(cmds("living/ceiling-light")).toEqual([]);
 
     clock.set("2026-12-14T22:15:00Z");
-    await send("living/motion", { motion: true });
+    await send("living/wall-button", { pressed: true });
     expect(cmds("living/ceiling-light")).toEqual([{ on: true, level: 20 }]);
   });
 

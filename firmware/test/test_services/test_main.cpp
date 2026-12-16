@@ -978,18 +978,18 @@ void test_anh_sang_nguong_sang_thap_hon_nguong_toi_bi_ep_bang_nguong_toi() {
 }
 
 // ---- cảm biến nhị phân ----
-static const char* MOTION_CMD = "domisen/living/motion/cmd";
-static const char* MOTION_STATE = "domisen/living/motion/state";
+static const char* SENSOR_CMD = "domisen/balcony/rain/cmd";
+static const char* SENSOR_STATE = "domisen/balcony/rain/state";
 
 struct BinarySensorRig {
   FakeTransport transport;
   FakeClock clock;
   FakeDigitalInput input;
-  BinarySensorDevice motion{"living/motion", "motion", input, false};
+  BinarySensorDevice sensor{"balcony/rain", "raining", input, false};
   Hub hub{"comfort", transport, clock, 5000};
 
   BinarySensorRig() {
-    hub.add(motion);
+    hub.add(sensor);
     hub.begin();
   }
 };
@@ -1076,37 +1076,37 @@ void test_oled_noi_lai_gui_lai_state_hien_tai() {
 void test_cam_bien_nhi_phan_chua_doc_gui_null_va_lan_dau_nhan_ngay() {
   BinarySensorRig r;
   r.transport.simulateConnect();
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":null}", r.transport.last(MOTION_STATE)->payload.c_str());
-  TEST_ASSERT_TRUE(r.transport.last(MOTION_STATE)->retain);
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":null}", r.transport.last(SENSOR_STATE)->payload.c_str());
+  TEST_ASSERT_TRUE(r.transport.last(SENSOR_STATE)->retain);
 
   r.hub.loop();  // lần đọc đầu được nhận ngay
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":false}", r.transport.last(MOTION_STATE)->payload.c_str());
-  TEST_ASSERT_EQUAL(2, r.transport.count(MOTION_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", r.transport.last(SENSOR_STATE)->payload.c_str());
+  TEST_ASSERT_EQUAL(2, r.transport.count(SENSOR_STATE));
 }
 
 void test_cam_bien_nhi_phan_chong_nhieu_va_nhan_gia_tri_on_dinh_sau_50ms() {
   BinarySensorRig r;
   r.transport.simulateConnect();
   r.hub.loop();  // baseline false
-  int before = r.transport.count(MOTION_STATE);
+  int before = r.transport.count(SENSOR_STATE);
 
   r.input.value = true;
   r.hub.loop();  // bắt đầu khoảng ổn định
   r.clock.advance(49);
   r.hub.loop();
-  TEST_ASSERT_EQUAL(before, r.transport.count(MOTION_STATE));
+  TEST_ASSERT_EQUAL(before, r.transport.count(SENSOR_STATE));
 
   r.clock.advance(1);
   r.hub.loop();
-  TEST_ASSERT_EQUAL(before + 1, r.transport.count(MOTION_STATE));
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":true}", r.transport.last(MOTION_STATE)->payload.c_str());
+  TEST_ASSERT_EQUAL(before + 1, r.transport.count(SENSOR_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":true}", r.transport.last(SENSOR_STATE)->payload.c_str());
 }
 
 void test_cam_bien_nhi_phan_bo_qua_nhieu_ngan_hon_50ms() {
   BinarySensorRig r;
   r.transport.simulateConnect();
   r.hub.loop();  // baseline false
-  int before = r.transport.count(MOTION_STATE);
+  int before = r.transport.count(SENSOR_STATE);
 
   r.input.value = true;
   r.hub.loop();
@@ -1115,8 +1115,8 @@ void test_cam_bien_nhi_phan_bo_qua_nhieu_ngan_hon_50ms() {
   r.hub.loop();
   r.clock.advance(50);
   r.hub.loop();
-  TEST_ASSERT_EQUAL(before, r.transport.count(MOTION_STATE));
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":false}", r.transport.last(MOTION_STATE)->payload.c_str());
+  TEST_ASSERT_EQUAL(before, r.transport.count(SENSOR_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", r.transport.last(SENSOR_STATE)->payload.c_str());
 }
 
 void test_cam_bien_nhi_phan_active_low_dao_muc() {
@@ -1301,15 +1301,15 @@ void test_cam_bien_nhi_phan_chi_doc_va_khong_doi_state_khi_nhan_lenh() {
   BinarySensorRig r;
   r.transport.simulateConnect();
   r.hub.loop();
-  int before = r.transport.count(MOTION_STATE);
+  int before = r.transport.count(SENSOR_STATE);
 
-  r.transport.simulateMessage(MOTION_CMD, "{\"on\":true}");
-  const auto* error = r.transport.last("domisen/living/motion/error");
+  r.transport.simulateMessage(SENSOR_CMD, "{\"on\":true}");
+  const auto* error = r.transport.last("domisen/balcony/rain/error");
   TEST_ASSERT_NOT_NULL(error);
   TEST_ASSERT_EQUAL_STRING("{\"error\":\"cảm biến chỉ đọc, không nhận lệnh\"}", error->payload.c_str());
   TEST_ASSERT_FALSE(error->retain);
-  TEST_ASSERT_EQUAL(before, r.transport.count(MOTION_STATE));
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":false}", r.motion.stateJson().c_str());
+  TEST_ASSERT_EQUAL(before, r.transport.count(SENSOR_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", r.sensor.stateJson().c_str());
 }
 
 void test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai() {
@@ -1322,8 +1322,8 @@ void test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai() {
   r.hub.loop();
   r.transport.simulateDisconnect();
   r.transport.simulateConnect();
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":true}", r.transport.last(MOTION_STATE)->payload.c_str());
-  TEST_ASSERT_TRUE(r.transport.last(MOTION_STATE)->retain);
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":true}", r.transport.last(SENSOR_STATE)->payload.c_str());
+  TEST_ASSERT_TRUE(r.transport.last(SENSOR_STATE)->retain);
 }
 
 // ---- servo hai vị trí: cửa chính (guard, GPIO4), closed 0 độ, open 90 độ ----

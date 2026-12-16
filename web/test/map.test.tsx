@@ -26,7 +26,7 @@ describe("mặt bằng nhà", () => {
     expect(lookOf(dev("living/ceiling-light"), { on: true })).toBe("active");
     expect(lookOf(dev("kitchen/gas"), { alarm: true })).toBe("alarm");
     expect(lookOf(dev("house/alarm"), { on: true })).toBe("alarm");
-    expect(lookOf(dev("living/motion"), { motion: false })).toBe("idle");
+    expect(lookOf(dev("living/wall-button"), { pressed: false })).toBe("idle");
     expect(lookOf(dev("balcony/rain"), undefined)).toBe("unknown");
   });
 
@@ -34,6 +34,21 @@ describe("mặt bằng nhà", () => {
     const html = renderToString(<HouseMap view={{ ...EMPTY_VIEW, devices: { "living/climate": { state: { temp: 29, humidity: 60 }, at: "t" } } }} />);
     expect(html).toContain("4. Nhiệt độ, độ ẩm: 29°C, 60%");
     expect(html).toContain("Phòng khách · 29°C");
+  });
+
+  test("cảm biến hai trạng thái đọc bằng chữ riêng: cửa sổ đóng/mở, nút chạm, mưa", () => {
+    const view = {
+      ...EMPTY_VIEW,
+      devices: {
+        "bedroom/window": { state: { open: false }, at: "t" },
+        "living/wall-button": { state: { pressed: true }, at: "t" },
+        "balcony/rain": { state: { raining: false }, at: "t" },
+      },
+    };
+    const html = renderToString(<HouseMap view={view} />);
+    expect(html).toContain("Cửa sổ phòng ngủ: Đang đóng");
+    expect(html).toContain("Nút cảm ứng: Đang chạm");
+    expect(html).toContain("Cảm biến mưa: Không mưa");
   });
 });
 

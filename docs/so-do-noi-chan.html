@@ -140,7 +140,7 @@ svg text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sa
     <ul>
       <li><b>Hàng S nằm phía ngoài</b> ở cả hai cụm (xa ESP32 nhất), V ở giữa, G sát ESP32. Mô tả của bạn ghi nhãn hàng ở cụm dưới hơi khác, nếu thực tế S nằm sát ESP32 thì đổi <code>CFG.bottomRows</code> ở đầu phần script, sơ đồ tự vẽ lại.</li>
       <li><b>Jumper 3.3 V / 5 V đặt ở 3,3 V</b> để hàng V là 3,3 V (đúng với ghi chú DHT22 trong <code>mqtt-topics.md</code>). Đo hàng V bằng đồng hồ vạn năng trước khi cắm RC522: 5 V làm hỏng RC522. Nếu jumper đang ở 5 V thì lấy 3,3 V của RC522 từ cụm chân <code>3.3V</code> cạnh đầu USB.</li>
-      <li>Thiết bị cần 5 V (servo, relay, còi, PIR, MQ-2) lấy <b>5 V từ adapter</b> theo <code>gpio.md</code>, chung GND với board. Với đầu cắm 3 chân của servo và relay, rút dây V ra khỏi đầu cắm rồi nối riêng, nếu không V nhận 3,3 V từ hàng V.</li>
+      <li>Thiết bị cần 5 V (servo, relay, còi, MQ-2) lấy <b>5 V từ adapter</b> theo <code>gpio.md</code>, chung GND với board. Với đầu cắm 3 chân của servo và relay, rút dây V ra khỏi đầu cắm rồi nối riêng, nếu không V nhận 3,3 V từ hàng V.</li>
       <li>Thứ tự chân module là loại <b>thường gặp</b>. Nhìn chữ in trên module thật, nếu khác thì sửa mảng <code>pins</code> của thiết bị đó trong file này, sơ đồ tự chọn chiều cắm tốt nhất.</li>
       <li>Số "dây bắt chéo" tính từ hình vẽ: hai dây cắt nhau khi thứ tự chân trên module ngược thứ tự cột trên board. Dây nguồn 5 V adapter và cầu phân áp không tính.</li>
     </ul>
@@ -219,7 +219,6 @@ const touch   = (side,c)=>[P('I/O',C(side,c,'S')),P('3V3',C(side,c,'V')),P('GND'
 const sens4   = (side,c,o)=>[
   P('VCC',o.adapter?ADP:C(side,c,'V')),P('GND',C(side,c,'G')),
   P('DO',o.doS?C(side,c,'S'):NC),P('AO',o.aoS?C(side,c,'S'):NC)];
-const pir     = (side,c)=>[P('VCC',ADP),P('OUT',C(side,c,'S')),P('GND',C(side,c,'G'))];
 const reed    = (side,c)=>[P('A',C(side,c,'S')),P('B',C(side,c,'G'))];
 const oled    = ()=>[P('GND',I(0,'GND')),P('VCC',I(0,'VCC')),P('SCL',I(0,'SCL')),P('SDA',I(0,'SDA'))];
 const rc522   = o=>[
@@ -285,11 +284,8 @@ const BOARDS = {
         note:'3,3 V. DO xuống mức thấp khi ướt, chỉnh độ nhạy bằng núm trên module. AO không dùng.'},
       {id:'light',name:'Quang trở (AO)',short:'Quang trở',room:'Phòng khách',color:'#a61e4d',
         old:{gpio:'D35',pins:sens4('top',8,{aoS:true})}, new:{gpio:'D34',pins:sens4('top',9,{aoS:true})},
-        why:'Nằm cạnh PIR (hai cảm biến phòng khách). D34 và D35 đều là ADC1.',
+        why:'D34 và D35 đều là ADC1.',
         note:'Module LM393 4 chân, cấp 3,3 V. AO nối thẳng D34 (không cần phân áp vì AO không vượt điện áp cấp), đo AO bằng đồng hồ trước khi cắm. Chân DO không dùng. AO cần chân ADC1 để đọc được khi bật WiFi.'},
-      {id:'motion',name:'PIR HC-SR501',short:'PIR',room:'Phòng khách',color:'#5f3dc4',
-        old:{gpio:'VN',pins:pir('top',10)}, new:{gpio:'VN',pins:pir('top',10)},
-        note:'HC-SR501 cần từ 4,5 V trở lên: VCC lấy 5 V adapter. Chân giữa là OUT nên không cắm thẳng 3 chân được. OUT ra 3,3 V, an toàn cho ESP32.'},
       {id:'fan',name:'Quạt phòng khách (module MOSFET LR7843, PWM)',short:'MOSFET quạt',room:'Phòng khách',color:'#e8590c',
         old:{gpio:'D16',pins:relay('bottom',3)}, new:{gpio:'D16',pins:relay('bottom',3)},
         note:'Quạt chỉnh tốc độ bằng PWM qua module MOSFET LR7843 cách ly opto EL817 (không còn là relay). Chân PWM của module vào D16, quạt lấy 5 V adapter qua module. Tên chân vẽ ở đây theo module relay cũ, đối chiếu nhãn in trên module MOSFET khi đấu.'},

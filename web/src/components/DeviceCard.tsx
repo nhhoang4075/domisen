@@ -205,7 +205,6 @@ function Reading({ value, unit, label }: { value: unknown; unit: string; label: 
 }
 
 export const BINARY_LABELS: Record<string, [string, string]> = {
-  motion: ["Có chuyển động", "Không có ai"],
   open: ["Đang mở", "Đang đóng"],
   raining: ["Đang mưa", "Không mưa"],
   pressed: ["Đang chạm", "Không chạm"],

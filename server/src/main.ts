@@ -47,8 +47,6 @@ async function main(): Promise<void> {
   const fixedRules = new FixedRules({
     domisen,
     store,
-    clock: systemClock,
-    timers: systemTimers,
     log,
     allowed: (rule) => modes.allows(rule),
   });

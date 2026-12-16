@@ -15,7 +15,7 @@ afterEach(async () => {
 
 function start() {
   const ctx = setup();
-  const rules = new FixedRules({ ...ctx, timers: ctx.clock });
+  const rules = new FixedRules({ ...ctx });
   const modes = new HomeModes({ ...ctx, timers: ctx.clock });
   const userRules = new UserRules({ ...ctx, timers: ctx.clock, setMode: (m) => modes.setMode(m, "rule") });
   server = createHttpServer({
@@ -160,7 +160,7 @@ describe("luật người dùng", () => {
     const { url } = start();
     const body = (await (await fetch(url("/api/rules/fields"))).json()) as { devices: { deviceId: string; fields: object }[] };
     expect(body.devices.find((d) => d.deviceId === "living/climate")?.fields).toEqual({ temp: "number", humidity: "number" });
-    expect(body.devices.find((d) => d.deviceId === "living/motion")?.fields).toEqual({ motion: "boolean" });
+    expect(body.devices.find((d) => d.deviceId === "living/wall-button")?.fields).toEqual({ pressed: "boolean" });
     expect(body.devices.some((d) => d.deviceId === "entrance/card-reader")).toBe(false);
   });
 });

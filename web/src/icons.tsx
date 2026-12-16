@@ -11,7 +11,6 @@ const PATHS: Record<string, ReactNode> = {
   "living/fan": <path d="M12 12c0-6 1-9 3.5-9S18 8 12 12Zm0 0c5.2 3 7.3 5.4 6 7.5S13 19 12 12Zm0 0c-5.2 3-8.3 3.6-9.5 1.5S6 9 12 12Z" />,
   "living/climate": <path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0ZM12 10v7" />,
   "living/light-sensor": <path d="M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19" />,
-  "living/motion": <path d="M14 3.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM7 12l3-3h3l2 4h3M12 10l-2 5 4 2v4M10 15l-3 6" />,
   "entrance/door": <path d="M5 21V3h14v18M3 21h18M15 12h.01" />,
   "entrance/display": <path d="M3 5h18v12H3V5ZM8 21h8M12 17v4M7 9h10M7 13h6" />,
   "kitchen/exhaust-fan": <path d="M3 3h18v18H3V3ZM12 12c0-4 4-5 4-2s-4 2-4 2Zm0 0c3 2 2 6-.5 4.5S12 12 12 12Zm0 0c-3 2-6-1-3.5-2.5S12 12 12 12Z" />,

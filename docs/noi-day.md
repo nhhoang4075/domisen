@@ -16,9 +16,8 @@ Quy ước màu theo kế hoạch: đỏ là 5V, cam là 3,3V, đen là GND, xan
 
 ## Điều cần kiểm tra trên board thật
 
-`gpio.md` chưa ghi nguồn của hai module này. Hình vẽ theo cách an toàn cho chân ESP32:
+`gpio.md` chưa ghi nguồn của module này. Hình vẽ theo cách an toàn cho chân ESP32:
 
-- **PIR HC-SR501 (#6):** cấp 5V. Module có ổn áp riêng nên chân OUT ra 3,3V. Đo OUT bằng đồng hồ trước khi nối vào GPIO39.
 - **Cảm biến mưa (#16):** cấp 3,3V. Cấp 5V thì chân DO ra 5V, quá mức chịu của GPIO35.
 
 Nếu nhóm đang cấp khác, sửa `gpio.md` trước (chủ dự án duyệt), rồi sửa bảng trong script và vẽ lại.
