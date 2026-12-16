@@ -36,7 +36,10 @@ export interface DeviceSnapshot {
 export interface NodeSnapshot {
   status: "online" | "offline" | "unknown";
   uptime: number | null;
+  /** Lúc status đổi gần nhất. */
   at: string;
+  /** Lần cuối nhận tin của chính board này (status online hoặc uptime). Chưa thấy lần nào thì null. */
+  lastSeen: string | null;
 }
 
 /** Cảnh báo đang còn hiệu lực, hiện ở đầu dashboard. */

@@ -1,7 +1,9 @@
 // Khung trang: thanh trên cùng, cảnh báo, các thẻ (tab) chuyển bằng địa chỉ #...
 
 import { useEffect, useState } from "react";
+import { BOARD_LABELS } from "./boards.ts";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
+import { BoardsPanel } from "./components/BoardsPanel.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
 import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
 import { CardsPanel, GasDemoPanel } from "./components/Cards.tsx";
@@ -89,6 +91,7 @@ export function App() {
         {tab === "cai-dat" && (
           <>
             <FixedRuleSettingsPanel />
+            <BoardsPanel view={view} />
             <CardsPanel lastCard={view.lastCard} />
             <GasDemoPanel active={view.alerts.some((a) => a.id === "gas-demo")} />
           </>
@@ -99,8 +102,6 @@ export function App() {
     </>
   );
 }
-
-const BOARD_LABELS: Record<string, string> = { guard: "An ninh", comfort: "Tiện nghi" };
 
 function ConnectionBadge({ connection, view }: { connection: Connection; view: HouseView }) {
   if (connection !== "open") {
