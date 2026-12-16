@@ -72,9 +72,9 @@ void test_ma_hoa_khi_hau() {
 }
 
 void test_ma_hoa_cam_bien_hai_trang_thai() {
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":true}", encodeBinarySensorState("motion", true).c_str());
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":false}", encodeBinarySensorState("motion", false).c_str());
-  TEST_ASSERT_EQUAL_STRING("{\"motion\":null}", encodeBinarySensorUnknown("motion").c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":true}", encodeBinarySensorState("raining", true).c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", encodeBinarySensorState("raining", false).c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"raining\":null}", encodeBinarySensorUnknown("raining").c_str());
 }
 
 void test_ma_hoa_dau_doc_the() {

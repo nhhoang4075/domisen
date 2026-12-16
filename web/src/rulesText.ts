@@ -11,7 +11,6 @@ export type { Action, Condition, RuleInput, UserRule } from "../../server/src/co
 const FIELD_LABELS: Record<string, string> = {
   temp: "nhiệt độ",
   humidity: "độ ẩm",
-  motion: "chuyển động",
   open: "cửa sổ mở",
   raining: "trời mưa",
   pressed: "nút được chạm",
@@ -29,7 +28,6 @@ export const modeLabel = (mode: string) => MODE_BUTTONS.find((m) => m.id === mod
 
 /** Câu cho điều kiện đúng/sai: [khi đúng, khi sai]. */
 const BOOLEAN_PHRASES: Record<string, [string, string]> = {
-  motion: ["có chuyển động", "không có chuyển động"],
   raining: ["trời mưa", "trời không mưa"],
   open: ["cửa sổ mở", "cửa sổ đóng"],
   pressed: ["nút được chạm", "nút không được chạm"],
@@ -87,18 +85,18 @@ export const RULE_TEMPLATES: RuleInput[] = [
     actions: [{ type: "command", deviceId: "living/fan", command: { on: true, level: 100 } }],
   },
   {
-    name: "Đêm có người thì bật đèn nhẹ",
+    name: "Đêm chạm nút thì bật đèn nhẹ",
     enabled: true,
     conditions: [
       { type: "time", from: "22:00", to: "06:00" },
-      { type: "device", deviceId: "living/motion", field: "motion", op: "==", value: true },
+      { type: "device", deviceId: "living/wall-button", field: "pressed", op: "==", value: true },
     ],
     actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 20 } }],
   },
   {
-    name: "Chuyển động thì bật đèn ngủ",
+    name: "Trời tối thì bật đèn ngủ",
     enabled: true,
-    conditions: [{ type: "device", deviceId: "living/motion", field: "motion", op: "==", value: true }],
+    conditions: [{ type: "device", deviceId: "living/light-sensor", field: "dark", op: "==", value: true }],
     actions: [{ type: "command", deviceId: "bedroom/night-light", command: { on: true, level: 100 } }],
   },
   {

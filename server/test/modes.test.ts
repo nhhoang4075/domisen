@@ -10,7 +10,7 @@ async function setupModes(savedMode?: string) {
   if (savedMode) await ctx.store.setSetting(MODE_KEY, savedMode);
   const modes = new HomeModes({ ...ctx, timers: ctx.clock });
   await modes.load();
-  const rules = new FixedRules({ ...ctx, timers: ctx.clock, allowed: (r) => modes.allows(r) });
+  const rules = new FixedRules({ ...ctx, allowed: (r) => modes.allows(r) });
   await rules.load();
   ctx.domisen.use(modes);
   ctx.domisen.use(rules);
@@ -106,12 +106,11 @@ describe("chế độ", () => {
     expect(cmds("entrance/door")).toEqual([{ position: "open" }, { position: "closed" }, { position: "open" }, { position: "open" }]);
   });
 
-  test("Đi ngủ thì chuyển động không bật đèn trần; Vắng nhà thì nóng không bật quạt", async () => {
+  test("Đi ngủ thì trời tối không bật đèn trần; Vắng nhà thì nóng không bật quạt", async () => {
     const { modes, send, cmds, broker } = await setupModes();
     await modes.setMode("sleep", "web");
     broker.clear();
     await send("living/light-sensor", { light_raw: 500, dark: true });
-    await send("living/motion", { motion: true });
     expect(cmds("living/ceiling-light")).toEqual([]);
     await modes.setMode("away", "web");
     broker.clear();
@@ -156,22 +155,6 @@ describe("chống trộm khi vắng nhà", () => {
     expect(cmds("house/alarm")).toEqual([{ on: true }]);
     expect(domisen.snapshot().alerts).toMatchObject([{ id: "intrusion", severity: "alarm", message: "Đột nhập khi vắng nhà: cửa sổ phòng ngủ mở" }]);
     expect(store.events.some((e) => e.kind === "intrusion" && e.severity === "alarm")).toBe(true);
-  });
-
-  test("chuyển động khi vắng nhà cũng báo động", async () => {
-    const { modes, send, cmds, clock } = await setupModes();
-    await modes.setMode("away", "web");
-    clock.advance(10_000);
-    await send("living/motion", { motion: true });
-    expect(cmds("house/alarm")).toEqual([{ on: true }]);
-  });
-
-  test("trong 10 giây đầu (người trong nhà đang ra) thì chưa báo động", async () => {
-    const { modes, send, cmds, clock } = await setupModes();
-    await modes.setMode("away", "web");
-    clock.advance(9_000);
-    await send("living/motion", { motion: true });
-    expect(cmds("house/alarm")).toEqual([]);
   });
 
   test("không vắng nhà thì mở cửa sổ không báo động", async () => {

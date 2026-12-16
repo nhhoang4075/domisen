@@ -24,7 +24,6 @@ const DISPLAY = "entrance/display";
 const ALARM = "house/alarm";
 const CARD_READER = "entrance/card-reader";
 const WINDOW = "bedroom/window";
-const MOTION = "living/motion";
 const GAS = "kitchen/gas";
 
 /** Chữ "Thẻ không hợp lệ" trên màn hình cửa hiện bấy nhiêu giây rồi trả lại chữ cũ. */
@@ -137,9 +136,6 @@ export class HomeModes implements Automation {
     }
     if (deviceId === WINDOW && next.open === true && prev?.open !== true) {
       await this.intrusion("cửa sổ phòng ngủ mở");
-    }
-    if (deviceId === MOTION && next.motion === true && prev?.motion !== true) {
-      await this.intrusion("có chuyển động trong phòng khách");
     }
   }
 

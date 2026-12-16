@@ -67,7 +67,7 @@ describe("màn hình OLED", () => {
 
 describe("cảm biến và thiết bị lạ", () => {
   test("cảm biến chỉ đọc", () => {
-    for (const id of ["living/climate", "living/motion", "kitchen/gas", "living/light-sensor", "entrance/card-reader", "bedroom/window"]) {
+    for (const id of ["living/climate", "kitchen/gas", "living/light-sensor", "entrance/card-reader", "bedroom/window"]) {
       expect(err(id, { on: true })).toBe("cảm biến chỉ đọc, không nhận lệnh");
     }
   });

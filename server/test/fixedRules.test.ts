@@ -4,11 +4,9 @@ import { DEFAULT_RULE_SETTINGS, loadRuleSettings, mergeRuleSettings } from "../s
 import { FixedRules, RULE_SETTINGS_KEY } from "../src/services/fixedRules.ts";
 import { flush, setup } from "./helpers.ts";
 
-const MIN = 60_000;
-
 async function setupRules(allowed?: (rule: string) => boolean) {
   const ctx = setup();
-  const rules = new FixedRules({ ...ctx, timers: ctx.clock, allowed });
+  const rules = new FixedRules({ ...ctx, allowed });
   await rules.load();
   ctx.domisen.use(rules);
   const send = async (topic: string, state: object, retained = false) => {
@@ -23,112 +21,61 @@ async function setupRules(allowed?: (rule: string) => boolean) {
 describe("mặc định", () => {
   test("đúng như tài liệu", () => {
     expect(DEFAULT_RULE_SETTINGS).toEqual({
-      autoLight: { enabled: true, level: 80, offAfterMinutes: 3 },
+      autoLight: { enabled: true, level: 80 },
       autoFan: { enabled: true, onAtOrAbove: 30, offBelow: 29, level: 100 },
     });
   });
 });
 
-describe("trời tối và có người thì bật đèn trần", () => {
-  test("tối rồi có chuyển động: bật đèn mức 80", async () => {
+describe("trời tối thì bật đèn trần, sáng lại thì tắt", () => {
+  test("trời tối: bật đèn mức 80", async () => {
     const { send, light, store } = await setupRules();
     await send("living/ceiling-light", { on: false, level: 100 });
-    await send("living/light-sensor", { light_raw: 500, dark: true });
-    expect(light()).toEqual([]);
-    await send("living/motion", { motion: true });
-    expect(light()).toEqual([{ on: true, level: 80 }]);
-    expect(store.events.at(-1)?.message).toBe("Luật (trời tối và có người): Đèn trần: bật, mức 80%");
-  });
-
-  test("có người rồi mới tối (che quang trở): bật đèn", async () => {
-    const { send, light } = await setupRules();
     await send("living/light-sensor", { light_raw: 1900, dark: false });
-    await send("living/motion", { motion: true });
-    await send("living/light-sensor", { light_raw: 500, dark: true });
-    expect(light()).toEqual([{ on: true, level: 80 }]);
-  });
-
-  test("mới hết chuyển động chưa quá 3 phút vẫn tính là có người", async () => {
-    const { send, light, clock } = await setupRules();
-    await send("living/motion", { motion: true });
-    await send("living/motion", { motion: false });
-    clock.advance(2 * MIN);
-    await send("living/light-sensor", { light_raw: 500, dark: true });
-    expect(light()).toEqual([{ on: true, level: 80 }]);
-  });
-
-  test("hết người quá 3 phút thì không bật", async () => {
-    const { send, light, clock } = await setupRules();
-    await send("living/motion", { motion: true });
-    await send("living/motion", { motion: false });
-    clock.advance(3 * MIN);
-    await send("living/light-sensor", { light_raw: 500, dark: true });
     expect(light()).toEqual([]);
+    await send("living/light-sensor", { light_raw: 500, dark: true });
+    expect(light()).toEqual([{ on: true, level: 80 }]);
+    expect(store.events.at(-1)?.message).toBe("Luật (trời tối): Đèn trần: bật, mức 80%");
   });
 
-  test("trời sáng thì không bật; đèn đang bật thì không gửi lại", async () => {
+  test("đèn đang bật thì không gửi lại", async () => {
     const { send, light } = await setupRules();
-    await send("living/light-sensor", { light_raw: 1900, dark: false });
-    await send("living/motion", { motion: true });
-    expect(light()).toEqual([]);
     await send("living/ceiling-light", { on: true, level: 50 });
     await send("living/light-sensor", { light_raw: 500, dark: true });
     expect(light()).toEqual([]);
   });
 
-  test("hết chuyển động 3 phút thì tự tắt đèn luật đã bật", async () => {
-    const { send, light, clock } = await setupRules();
+  test("sáng lại thì tắt đèn luật đã bật", async () => {
+    const { send, light } = await setupRules();
+    await send("living/light-sensor", { light_raw: 1900, dark: false });
     await send("living/light-sensor", { light_raw: 500, dark: true });
-    await send("living/motion", { motion: true });
     await send("living/ceiling-light", { on: true, level: 80 });
-    await send("living/motion", { motion: false });
-    clock.advance(3 * MIN - 1);
-    expect(light()).toEqual([{ on: true, level: 80 }]);
-    clock.advance(1);
-    await flush();
+    await send("living/light-sensor", { light_raw: 1900, dark: false });
     expect(light()).toEqual([{ on: true, level: 80 }, { on: false }]);
   });
 
-  test("có chuyển động lại trước 3 phút thì không tắt", async () => {
-    const { send, light, clock } = await setupRules();
+  test("người dùng tự điều khiển đèn thì sáng lại luật không tắt", async () => {
+    const { send, light, domisen } = await setupRules();
+    await send("living/light-sensor", { light_raw: 1900, dark: false });
     await send("living/light-sensor", { light_raw: 500, dark: true });
-    await send("living/motion", { motion: true });
-    await send("living/ceiling-light", { on: true, level: 80 });
-    await send("living/motion", { motion: false });
-    clock.advance(2 * MIN);
-    await send("living/motion", { motion: true });
-    clock.advance(10 * MIN);
-    await flush();
-    expect(light()).toEqual([{ on: true, level: 80 }]);
-  });
-
-  test("người dùng tự điều khiển đèn thì luật không tự tắt nữa", async () => {
-    const { send, light, clock, domisen } = await setupRules();
-    await send("living/light-sensor", { light_raw: 500, dark: true });
-    await send("living/motion", { motion: true });
     await send("living/ceiling-light", { on: true, level: 80 });
     await domisen.sendCommand("living/ceiling-light", { level: 30 }, "web");
-    await send("living/motion", { motion: false });
-    clock.advance(30 * MIN);
-    await flush();
+    await send("living/light-sensor", { light_raw: 1900, dark: false });
     expect(light()).toEqual([{ on: true, level: 80 }, { level: 30 }]);
   });
 
-  test("đèn người dùng tự bật thì luật không tắt", async () => {
-    const { send, light, clock } = await setupRules();
+  test("đèn người dùng tự bật thì sáng lại luật không tắt", async () => {
+    const { send, light } = await setupRules();
+    await send("living/light-sensor", { light_raw: 1900, dark: false });
     await send("living/ceiling-light", { on: true, level: 100 });
     await send("living/light-sensor", { light_raw: 500, dark: true });
-    await send("living/motion", { motion: true });
-    await send("living/motion", { motion: false });
-    clock.advance(30 * MIN);
-    await flush();
+    await send("living/light-sensor", { light_raw: 1900, dark: false });
     expect(light()).toEqual([]);
   });
 
   test("tin retain lúc server mới nối không làm bật đèn", async () => {
     const { send, light } = await setupRules();
     await send("living/light-sensor", { light_raw: 500, dark: true }, true);
-    await send("living/motion", { motion: true }, true);
     expect(light()).toEqual([]);
   });
 });
@@ -193,7 +140,6 @@ describe("bật tắt luật", () => {
   test("chế độ tạm dừng được từng luật", async () => {
     const { send, light } = await setupRules((rule) => rule !== "autoLight");
     await send("living/light-sensor", { light_raw: 500, dark: true });
-    await send("living/motion", { motion: true });
     expect(light()).toEqual([]);
   });
 });
@@ -202,7 +148,7 @@ describe("kiểm tra cài đặt", () => {
   const base = DEFAULT_RULE_SETTINGS;
   test("nhận một phần cài đặt", () => {
     const r = mergeRuleSettings(base, { autoLight: { level: 50 } });
-    expect(r.ok && r.settings.autoLight).toEqual({ enabled: true, level: 50, offAfterMinutes: 3 });
+    expect(r.ok && r.settings.autoLight).toEqual({ enabled: true, level: 50 });
   });
   test("từ chối khóa lạ, sai kiểu, ngưỡng tắt không nhỏ hơn ngưỡng bật", () => {
     expect(mergeRuleSettings(base, { autoDoor: {} })).toEqual({ ok: false, error: "không có luật autoDoor" });

@@ -17,7 +17,6 @@ export const MARKERS: Record<string, [number, number]> = {
   "living/fan": [200, 180],
   "living/climate": [75, 120],
   "living/light-sensor": [65, 220],
-  "living/motion": [245, 290],
   "entrance/door": [130, 295],
   "entrance/display": [210, 335],
   "kitchen/exhaust-fan": [360, 305],

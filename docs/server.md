@@ -80,12 +80,12 @@ Cảnh báo là thứ đang còn hiệu lực, hiện ở đầu dashboard, khá
 
 Chạy trong `services/fixedRules.ts`. Đây là luật **tiện nghi** nên nằm ở server (đổi không phải nạp lại board); luật an toàn gas vẫn ở board.
 Luật chỉ chạy theo **tin mới**: tin retain lúc server mới nối không làm luật hành động.
-Lệnh do luật gửi ghi nhật ký với nguồn `Luật` và tên luật, ví dụ "Luật (trời tối và có người): Đèn trần: bật, mức 80%".
+Lệnh do luật gửi ghi nhật ký với nguồn `Luật` và tên luật, ví dụ "Luật (trời tối): Đèn trần: bật, mức 80%".
 
 | Luật (khóa cài đặt) | Khi nào | Làm gì |
 |---|---|---|
-| Trời tối và có người (`autoLight`) | `living/light-sensor` có `dark: true` **và** có người: `living/motion` đang `motion: true`, hoặc mới hết chuyển động chưa quá `offAfterMinutes` phút. Xét lại mỗi khi `dark` đổi sang `true` hoặc có chuyển động | Đèn trần đang tắt thì bật `{"on":true,"level":<level>}` |
-| | Hết chuyển động đủ `offAfterMinutes` phút | Tắt đèn trần, **chỉ khi chính luật đã bật nó** |
+| Trời tối (`autoLight`) | `living/light-sensor` đổi sang `dark: true` | Đèn trần đang tắt thì bật `{"on":true,"level":<level>}` |
+| | `dark` đổi lại thành `false` (trời sáng) | Tắt đèn trần, **chỉ khi chính luật đã bật nó** |
 | Nóng (`autoFan`) | `living/climate` có `temp >= onAtOrAbove` | Quạt đang tắt thì bật `{"on":true,"level":<level>}` |
 | | `temp < offBelow` | Tắt quạt, **chỉ khi chính luật đã bật nó** |
 
@@ -98,7 +98,6 @@ Cài đặt mặc định (lưu ở bảng `settings`, khóa `fixed-rules`; đ�
 |---|---|---|
 | `autoLight.enabled`, `autoFan.enabled` | `true` | |
 | `autoLight.level` | `80` | 1 đến 100 |
-| `autoLight.offAfterMinutes` | `3` | 1 đến 120 |
 | `autoFan.onAtOrAbove` | `30` (°C) | 0 đến 60 |
 | `autoFan.offBelow` | `29` (°C) | 0 đến 60, phải nhỏ hơn `onAtOrAbove` để quạt không bật tắt liên tục |
 | `autoFan.level` | `100` | 1 đến 100 |
@@ -131,7 +130,7 @@ Thẻ được phép lưu ở bảng `cards` (thêm, xóa trên web hoặc `POST
 ## Chống trộm
 
 Bật khi vào `away`, bắt đầu canh sau **10 giây** (để người trong nhà kịp ra; hằng số `ARM_DELAY_SECONDS`).
-Trong lúc canh, `bedroom/window` đổi sang `open: true` hoặc `living/motion` đổi sang `motion: true` thì: bật còi `house/alarm`, bật cảnh báo `intrusion` mức `alarm`
+Trong lúc canh, `bedroom/window` đổi sang `open: true` thì: bật còi `house/alarm`, bật cảnh báo `intrusion` mức `alarm`
 (ví dụ "Đột nhập khi vắng nhà: cửa sổ phòng ngủ mở") và ghi nhật ký mức `alarm`.
 Bật `away` khi cửa sổ đang mở thì ghi nhật ký nhắc. Rời `away` (chọn chế độ khác hoặc quẹt thẻ đúng) thì thôi canh, xóa cảnh báo và tắt còi,
 **trừ khi đang có gas** (còi lúc đó là của quy tắc an toàn trên board).
