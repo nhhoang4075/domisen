@@ -14,10 +14,9 @@ export function lookOf(device: DeviceInfo, state: Record<string, unknown> | unde
       if (device.id === "house/alarm") return state.on === true ? "alarm" : "idle";
       return state.on === true ? "active" : "idle";
     case "dimmer":
-    case "color-light":
       return state.on === true ? "active" : "idle";
     case "position":
-      return state.position === "open" || state.position === "out" ? "active" : "idle";
+      return state.position === "open" ? "active" : "idle";
     case "binary":
       return state[device.field ?? ""] === true ? "active" : "idle";
     case "light-sensor":

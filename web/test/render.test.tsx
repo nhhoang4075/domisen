@@ -8,7 +8,6 @@ const SAMPLE: Record<string, Record<string, unknown>> = {
   dimmer: { on: true, level: 60 },
   switch: { on: false },
   position: { position: "open" },
-  "color-light": { on: true, color: "#FF0000", level: 50 },
   display: { text: "Xin chào\nquý khách" },
   climate: { temp: 29.5, humidity: null },
   gas: { ppm_raw: 3000, alarm: true },

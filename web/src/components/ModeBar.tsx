@@ -4,9 +4,9 @@ import { Icon } from "../icons.tsx";
 import { setMode } from "../mode.ts";
 
 export const MODE_BUTTONS = [
-  { id: "home", label: "Về nhà", hint: "Mở cửa, bật đèn, mở rèm, chào mừng" },
-  { id: "sleep", label: "Đi ngủ", hint: "Tắt đèn, đèn ngủ 20%, đóng rèm, khóa cửa" },
-  { id: "guest", label: "Tiếp khách", hint: "Đèn sáng hết, quạt, đèn màu ấm" },
+  { id: "home", label: "Về nhà", hint: "Mở cửa, bật đèn, chào mừng" },
+  { id: "sleep", label: "Đi ngủ", hint: "Tắt đèn, đèn ngủ 20%, khóa cửa" },
+  { id: "guest", label: "Tiếp khách", hint: "Đèn sáng hết, bật quạt" },
   { id: "away", label: "Vắng nhà", hint: "Tắt hết, khóa cửa, bật chống trộm sau 10 giây" },
 ] as const;
 

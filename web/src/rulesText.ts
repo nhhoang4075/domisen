@@ -22,7 +22,6 @@ const FIELD_LABELS: Record<string, string> = {
   on: "đang bật",
   level: "mức",
   position: "vị trí",
-  color: "màu",
 };
 
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
@@ -97,10 +96,10 @@ export const RULE_TEMPLATES: RuleInput[] = [
     actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 20 } }],
   },
   {
-    name: "Chuyển động thì đèn màu đỏ",
+    name: "Chuyển động thì bật đèn ngủ",
     enabled: true,
     conditions: [{ type: "device", deviceId: "living/motion", field: "motion", op: "==", value: true }],
-    actions: [{ type: "command", deviceId: "living/mood-light", command: { on: true, color: "#FF0000", level: 100 } }],
+    actions: [{ type: "command", deviceId: "bedroom/night-light", command: { on: true, level: 100 } }],
   },
   {
     name: "Mưa khi vắng nhà thì báo",
@@ -109,6 +108,6 @@ export const RULE_TEMPLATES: RuleInput[] = [
       { type: "mode", mode: "away" },
       { type: "device", deviceId: "balcony/rain", field: "raining", op: "==", value: true },
     ],
-    actions: [{ type: "notify", message: "Trời đang mưa, giàn phơi đã tự thu vào", severity: "info" }],
+    actions: [{ type: "notify", message: "Trời đang mưa", severity: "info" }],
   },
 ];

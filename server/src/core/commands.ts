@@ -9,7 +9,6 @@ export type CheckResult = { ok: true; command: Command } | { ok: false; error: s
 
 const MAX_LINES = 4;
 const MAX_LINE_CHARS = 16;
-const COLOR = /^#[0-9A-Fa-f]{6}$/;
 
 const fail = (error: string): CheckResult => ({ ok: false, error });
 
@@ -59,19 +58,6 @@ export function checkCommandFor(device: DeviceInfo, body: unknown): CheckResult 
         return fail(`position phải là một trong: ${positions.join(", ")}`);
       }
       return { ok: true, command: { position: body.position } };
-    }
-    case "color-light": {
-      const err = checkOn(body) ?? checkLevel(body);
-      if (err) return fail(err);
-      if ("color" in body && (typeof body.color !== "string" || !COLOR.test(body.color))) {
-        return fail("color phải có dạng #RRGGBB");
-      }
-      if (!("on" in body) && !("level" in body) && !("color" in body)) {
-        return fail("lệnh cần on, color hoặc level");
-      }
-      const command = pick(body, ["on", "color", "level"]);
-      if (typeof command.color === "string") command.color = command.color.toUpperCase();
-      return { ok: true, command };
     }
     case "display": {
       if (typeof body.text !== "string") return fail("text phải là chuỗi");
