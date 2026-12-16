@@ -4,7 +4,8 @@
 
 import type { BunRequest, Server } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
-import type { Broker, Store } from "./core/ports.ts";
+import { Access } from "./core/access.ts";
+import { systemClock, type Broker, type Store } from "./core/ports.ts";
 import type { ServerMessage } from "./core/types.ts";
 import type { Domisen } from "./services/domisen.ts";
 import type { FixedRules } from "./services/fixedRules.ts";
@@ -25,6 +26,8 @@ export interface HttpDeps {
   development?: boolean;
   /** Nội dung chứng chỉ và khóa (PEM), không phải đường dẫn. Có thì chạy HTTPS và WebSocket wss. */
   tls?: { cert: string; key: string };
+  /** Khóa PIN. Không đưa vào thì không khóa. */
+  access?: Access;
 }
 
 export class HttpError extends Error {
@@ -49,10 +52,10 @@ export async function readJson(req: Request): Promise<unknown> {
 }
 
 /** Bọc handler: HttpError thành mã lỗi tương ứng, lỗi khác thành 500. */
-export function handle<R extends Request>(fn: (req: R) => Promise<Response> | Response) {
-  return async (req: R): Promise<Response> => {
+export function handle<R extends Request>(fn: (req: R, server: Server<undefined>) => Promise<Response> | Response) {
+  return async (req: R, server: Server<undefined>): Promise<Response> => {
     try {
-      return await fn(req);
+      return await fn(req, server);
     } catch (e) {
       if (e instanceof HttpError) return errorResponse(e.status, e.message);
       console.error(`Lỗi ở ${req.method} ${new URL(req.url).pathname}`, e);
@@ -173,8 +176,97 @@ export function modeRoutes(modes: HomeModes, store: Store) {
   };
 }
 
+/** Các đường dẫn /api không cần token: xem có khóa không, đăng nhập, và kiểm tra server sống. */
+const PUBLIC_API = new Set(["/api/health", "/api/auth", "/api/login"]);
+
+/** Token trong tiêu đề `Authorization: Bearer ...` (WebSocket dùng `?token=` vì trình duyệt không đặt được tiêu đề). */
+export function tokenOf(req: Request): string | undefined {
+  const header = req.headers.get("authorization");
+  if (header?.startsWith("Bearer ")) return header.slice(7);
+  return new URL(req.url).searchParams.get("token") ?? undefined;
+}
+
+type RouteHandler = (req: never, server: never) => Response | Promise<Response>;
+
+/** Bọc mọi đường dẫn /api (trừ PUBLIC_API) để chỉ chạy khi có token đúng, không thì trả 401. */
+export function protectRoutes(routes: Record<string, unknown>, access: Access): Record<string, unknown> {
+  const wrap = (handler: unknown): unknown =>
+    typeof handler === "function"
+      ? (req: Request, server: never) =>
+          access.check(tokenOf(req)) ? (handler as RouteHandler)(req as never, server) : errorResponse(401, "cần nhập PIN")
+      : handler;
+  const out: Record<string, unknown> = {};
+  for (const [path, value] of Object.entries(routes)) {
+    if (!path.startsWith("/api/") || PUBLIC_API.has(path)) {
+      out[path] = value;
+    } else if (typeof value === "function") {
+      out[path] = wrap(value);
+    } else if (value && typeof value === "object") {
+      out[path] = Object.fromEntries(Object.entries(value).map(([method, fn]) => [method, wrap(fn)]));
+    } else {
+      out[path] = value;
+    }
+  }
+  return out;
+}
+
+/** Hỏi có khóa không, và đăng nhập bằng PIN để lấy token. */
+export function accessRoutes(access: Access) {
+  return {
+    "/api/auth": { GET: () => json({ required: access.required }) },
+    "/api/login": {
+      POST: handle(async (req, server) => {
+        const body = (await readJson(req)) as { pin?: unknown };
+        const who = server?.requestIP(req)?.address ?? "unknown";
+        const result = access.login(body?.pin, who);
+        if (result.ok) return json({ token: result.token });
+        const headers = result.reason === "locked" ? { "retry-after": String(result.retryAfterSeconds) } : undefined;
+        return Response.json({ error: result.error }, { status: result.reason === "locked" ? 429 : 401, headers });
+      }),
+    },
+  };
+}
+
 export function createHttpServer(deps: HttpDeps): Server<undefined> {
   const { domisen, store, broker } = deps;
+  const access = deps.access ?? new Access(undefined, systemClock);
+
+  const routes: Record<string, unknown> = {
+    "/api/health": () => json({ ok: true, broker: broker.connected() }),
+
+    "/api/devices": () => json({ rooms: ROOMS, devices: DEVICES }),
+
+    "/api/state": () => json(domisen.snapshot()),
+
+    "/api/devices/:room/:device/cmd": {
+      POST: handle(async (req: BunRequest<"/api/devices/:room/:device/cmd">) => {
+        const deviceId = `${req.params.room}/${req.params.device}`;
+        const result = await domisen.sendCommand(deviceId, await readJson(req), "web");
+        if (!result.ok) return errorResponse(result.reason === "offline" ? 503 : 400, result.error);
+        return json({ ok: true, command: result.command }, 202);
+      }),
+    },
+
+    "/api/events": handle(async (req) => {
+      const url = new URL(req.url);
+      const limit = intParam(url, "limit", 50, 1, 500);
+      const before = url.searchParams.has("before") ? intParam(url, "before", 0, 1, Number.MAX_SAFE_INTEGER) : undefined;
+      return json(await store.listEvents({ limit, beforeId: before }));
+    }),
+
+    "/api/climate/history": handle(async (req) => {
+      const url = new URL(req.url);
+      const minutes = intParam(url, "minutes", 60, 5, 7 * 24 * 60);
+      const to = new Date();
+      const from = new Date(to.getTime() - minutes * 60_000);
+      return json(await store.climateHistory({ from, to, bucketSeconds: bucketSecondsFor(minutes) }));
+    }),
+
+    "/api/*": () => errorResponse(404, "không có đường dẫn này"),
+
+    ...accessRoutes(access),
+    ...(deps.routes as object),
+  };
 
   const server = Bun.serve({
     port: deps.port,
@@ -182,44 +274,11 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
     development: deps.development ?? false,
     // Tài liệu: https://bun.com/docs/runtime/http/tls
     ...(deps.tls ? { tls: deps.tls } : {}),
-    routes: {
-      "/api/health": () => json({ ok: true, broker: broker.connected() }),
-
-      "/api/devices": () => json({ rooms: ROOMS, devices: DEVICES }),
-
-      "/api/state": () => json(domisen.snapshot()),
-
-      "/api/devices/:room/:device/cmd": {
-        POST: handle(async (req) => {
-          const deviceId = `${req.params.room}/${req.params.device}`;
-          const result = await domisen.sendCommand(deviceId, await readJson(req), "web");
-          if (!result.ok) return errorResponse(result.reason === "offline" ? 503 : 400, result.error);
-          return json({ ok: true, command: result.command }, 202);
-        }),
-      },
-
-      "/api/events": handle(async (req) => {
-        const url = new URL(req.url);
-        const limit = intParam(url, "limit", 50, 1, 500);
-        const before = url.searchParams.has("before") ? intParam(url, "before", 0, 1, Number.MAX_SAFE_INTEGER) : undefined;
-        return json(await store.listEvents({ limit, beforeId: before }));
-      }),
-
-      "/api/climate/history": handle(async (req) => {
-        const url = new URL(req.url);
-        const minutes = intParam(url, "minutes", 60, 5, 7 * 24 * 60);
-        const to = new Date();
-        const from = new Date(to.getTime() - minutes * 60_000);
-        return json(await store.climateHistory({ from, to, bucketSeconds: bucketSecondsFor(minutes) }));
-      }),
-
-      "/api/*": () => errorResponse(404, "không có đường dẫn này"),
-
-      ...(deps.routes as object),
-    },
-
+    // protectRoutes gói từng handler nên mất kiểu của Bun; các handler đã được kiểm kiểu ở nơi định nghĩa.
+    routes: protectRoutes(routes, access) as never,
     fetch(req, server) {
       if (new URL(req.url).pathname === "/ws") {
+        if (!access.check(tokenOf(req))) return errorResponse(401, "cần nhập PIN");
         if (server.upgrade(req)) return undefined;
         return errorResponse(400, "cần kết nối WebSocket");
       }
