@@ -4,17 +4,17 @@ import { useEffect, useState } from "react";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
 import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
-import { DeviceCard } from "./components/DeviceCard.tsx";
 import { CardsPanel, GasDemoPanel } from "./components/Cards.tsx";
 import { EventLog } from "./components/EventLog.tsx";
 import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
+import { Happening, StatusStrip } from "./components/Happening.tsx";
 import { HouseMap } from "./components/HouseMap.tsx";
 import { ModeBar } from "./components/ModeBar.tsx";
 import { RulesEditor } from "./components/RulesEditor.tsx";
+import { Rooms } from "./components/Rooms.tsx";
 import { ThemeSwitch } from "./components/ThemeSwitch.tsx";
 import { VoiceButton } from "./components/Voice.tsx";
 import { boardOnline, type HouseView } from "./houseState.ts";
-import { DEVICES, ROOMS } from "./shared.ts";
 import { useHouse, type Connection } from "./useHouse.ts";
 
 const TABS = [
@@ -72,10 +72,16 @@ export function App() {
           </p>
         )}
         {tab === "dieu-khien" && (
-          <div className="control-layout">
-            <HouseMap view={view} />
-            <Controls view={view} />
-          </div>
+          <>
+            <StatusStrip view={view} />
+            <div className="control-layout">
+              <Rooms view={view} />
+              <div className="side">
+                <HouseMap view={view} />
+                <Happening view={view} />
+              </div>
+            </div>
+          </>
         )}
         {tab === "bieu-do" && <ClimateChart liveTemp={view.devices["living/climate"]?.state.temp} />}
         {tab === "luat" && <RulesEditor />}
@@ -91,22 +97,6 @@ export function App() {
       <Toasts />
       <ConfirmDialog />
     </>
-  );
-}
-
-function Controls({ view }: { view: HouseView }) {
-  const rooms = Object.keys(ROOMS).filter((room) => DEVICES.some((d) => d.id.startsWith(`${room}/`)));
-  return (
-    <div className="rooms">
-      {rooms.map((room) => (
-        <section key={room} className="card room">
-          <h2>{ROOMS[room]}</h2>
-          {DEVICES.filter((d) => d.id.startsWith(`${room}/`)).map((d) => (
-            <DeviceCard key={d.id} device={d} snapshot={view.devices[d.id]} online={boardOnline(view, d.board)} />
-          ))}
-        </section>
-      ))}
-    </div>
   );
 }
 
