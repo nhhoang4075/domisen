@@ -6,7 +6,7 @@ import { boardOnline, type HouseView } from "../houseState.ts";
 import { DEVICES, isReadOnly, positionLabel, type DeviceInfo } from "../shared.ts";
 import { Icon } from "../icons.tsx";
 import { lookOf } from "../look.ts";
-import { send } from "./DeviceCard.tsx";
+import { BINARY_LABELS, send } from "./DeviceCard.tsx";
 
 export { lookOf };
 
@@ -56,7 +56,11 @@ function summary(device: DeviceInfo, state: Record<string, unknown> | undefined)
     case "light-sensor":
       return state.dark === true ? "trời tối" : "trời sáng";
     case "binary":
-      return state[device.field ?? ""] === true ? "có" : "không";
+{
+      const field = device.field ?? "";
+      const labels = BINARY_LABELS[field];
+      return labels ? labels[state[field] === true ? 0 : 1] : state[field] === true ? "có" : "không";
+    }
     case "display":
       return String(state.text ?? "").replace(/\n/g, " / ");
     case "card-reader":
@@ -66,7 +70,9 @@ function summary(device: DeviceInfo, state: Record<string, unknown> | undefined)
 
 export function HouseMap({ view }: { view: HouseView }) {
   const [focus, setFocus] = useState<string | undefined>();
-  const focused = DEVICES.find((d) => d.id === focus);
+  // Rê chuột hoặc chạm vào biểu tượng thì dòng chú thích dưới bản vẽ đọc tên và trạng thái của nó.
+  const [hover, setHover] = useState<string | undefined>();
+  const focused = DEVICES.find((d) => d.id === (hover ?? focus));
   const temp = view.devices["living/climate"]?.state.temp;
   const tap = (device: DeviceInfo) => {
     setFocus(device.id);
@@ -122,12 +128,16 @@ export function HouseMap({ view }: { view: HouseView }) {
               tabIndex={0}
               aria-label={`${d.number}. ${d.label}: ${summary(d, state)}`}
               onClick={() => tap(d)}
+              onPointerEnter={() => setHover(d.id)}
+              onPointerLeave={() => setHover(undefined)}
+              onFocus={() => setHover(d.id)}
+              onBlur={() => setHover(undefined)}
               onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap(d))}
             >
               <title>{`${d.label}: ${summary(d, state)}`}</title>
-              <circle r={16} className="hit" />
-              <circle r={12} className="dot" />
-              <Icon name={d.id} x={-8} y={-8} size={16} />
+              <circle r={22} className="hit" />
+              <circle r={15} className="dot" />
+              <Icon name={d.id} x={-10} y={-10} size={20} />
             </g>
           );
         })}
@@ -142,12 +152,13 @@ export function HouseMap({ view }: { view: HouseView }) {
             {!boardOnline(view, focused.board) && " (board mất kết nối)"}
           </>
         ) : (
-          <span className="muted">Bấm vào biểu tượng: đèn, quạt, còi bật tắt; cửa mở đóng.</span>
+          <span className="muted">Chạm biểu tượng để xem trạng thái; đèn, quạt, còi bật tắt, cửa mở đóng.</span>
         )}
       </p>
       <div className="legend">
         <span><i className="sw active" />Đang chạy</span>
         <span><i className="sw idle" />Đang tắt</span>
+        <span><i className="sw warning" />Cần chú ý</span>
         <span><i className="sw alarm" />Nguy hiểm</span>
         <span><i className="sw unknown" />Chưa có dữ liệu</span>
       </div>

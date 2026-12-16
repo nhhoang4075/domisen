@@ -2,9 +2,9 @@
 
 import type { DeviceInfo } from "./shared.ts";
 
-export type Look = "idle" | "active" | "alarm" | "unknown";
+export type Look = "idle" | "active" | "warning" | "alarm" | "unknown";
 
-/** Thiết bị đang "chạy" (sáng màu) hay báo nguy hiểm (đỏ). */
+/** Thiết bị đang "chạy" (xanh), cần chú ý (cam) hay báo nguy hiểm (đỏ). */
 export function lookOf(device: DeviceInfo, state: Record<string, unknown> | undefined): Look {
   if (!state) return "unknown";
   switch (device.kind) {
@@ -18,7 +18,9 @@ export function lookOf(device: DeviceInfo, state: Record<string, unknown> | unde
     case "position":
       return state.position === "open" ? "active" : "idle";
     case "binary":
-      return state[device.field ?? ""] === true ? "active" : "idle";
+      if (state[device.field ?? ""] !== true) return "idle";
+      // Cửa sổ đang mở là điều cần chú ý (Vắng nhà thì còn báo trộm), không phải "đang chạy".
+      return device.field === "open" ? "warning" : "active";
     case "light-sensor":
       return state.dark === true ? "active" : "idle";
     default:
