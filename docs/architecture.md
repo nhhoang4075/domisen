@@ -80,6 +80,8 @@ Nội dung chi tiết (topic, trường, chân, thư viện) nằm ở `docs/mqt
 
 `transport.loop()` và `hub.loop()` chạy nối tiếp trong cùng một vòng `loop()` của board, nên lúc `MqttTransport` chờ broker thì không thiết bị nào được tick, kể cả quy tắc an toàn gas. Vì vậy mỗi lần thử nối broker bị giới hạn thời gian chặn: `kBrokerConnectTimeoutMs` = 1000 ms cho bước nối TCP (mặc định của thư viện là 3000 ms) và `kBrokerReplyTimeoutSec` = 2 giây chờ CONNACK (mặc định `MQTT_SOCKET_TIMEOUT` là 15 giây), hai hằng số trong `MqttTransport.cpp`. Thời gian chặn tối đa mỗi lần thử: khoảng 1 giây khi không ai trả lời, khoảng 3 giây khi TCP nối được nhưng broker im lặng. Chu kỳ thử lại tăng dần 1, 2, 4, 8 rồi 15 giây. Mỗi lần thử in lên Serial thời gian đã chặn để đo trên board. Adapter thật không chạy được trên laptop, nên phần này chỉ kiểm tra được trên board (xem issue #26). Nếu số đo vẫn chưa đạt thì chạy MQTT ở task riêng, nhưng phải có khóa dữ liệu giữa hai task.
 
+Mất kết nối quá lâu thì board tự nối lại WiFi từ đầu: nếu quá `kLinkRecoverAfterMs` = 30 giây không có WiFi và broker cùng nối được, `MqttTransport` bỏ socket cũ, ngắt rồi nối lại WiFi (luật thời gian nằm ở `core/LinkRecovery.h`, có test), và lặp lại mỗi 30 giây cho tới khi nối được. Cố ý **không** khởi động lại cả board: guard chạy quy tắc an toàn gas ngoại tuyến, khởi động lại làm mất 60 giây làm nóng cảm biến (issue #59).
+
 ## Thêm một thiết bị
 
 1. Nếu là loại mới (relay, servo...): thêm luật thuần ở `core`, mã hóa ở `protocol`, lớp thiết bị ở `services`, có test với bản giả.

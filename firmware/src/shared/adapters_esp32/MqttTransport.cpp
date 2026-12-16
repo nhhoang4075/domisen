@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include <shared/core/LinkRecovery.h>
+
 namespace domisen::adapters::esp32 {
 
 // Thời gian chặn tối đa mỗi lần thử nối broker (docs/architecture.md, mục "Nối broker không chặn lâu"). Trong lúc chặn,
@@ -9,6 +11,9 @@ namespace domisen::adapters::esp32 {
 // Mặc định của thư viện là 3 giây (nối TCP) và 15 giây (chờ CONNACK). LAN chỉ cần vài mili giây nên 1 giây và 2 giây là dư.
 static const int32_t kBrokerConnectTimeoutMs = 1000;
 static const uint16_t kBrokerReplyTimeoutSec = 2;
+// Mất kết nối broker quá lâu thì nối lại WiFi từ đầu. Không khởi động lại cả board: guard giữ quy tắc an toàn gas chạy
+// ngoại tuyến, khởi động lại sẽ mất 60 giây làm nóng cảm biến.
+static const unsigned long kLinkRecoverAfterMs = 30000;
 
 MqttTransport::MqttTransport(MqttConfig config) : config_(std::move(config)), mqtt_(net_) {}
 
@@ -21,6 +26,8 @@ void MqttTransport::begin() {
   WiFi.setHostname(config_.hostname.c_str());
   WiFi.setAutoReconnect(true);
   WiFi.begin(config_.wifiSsid.c_str(), config_.wifiPass.c_str());
+  lastOkMs_ = millis();
+  lastRecoverMs_ = lastOkMs_;
 
   mqtt_.setServer(config_.host.c_str(), config_.port);
   mqtt_.setBufferSize(512);
@@ -44,13 +51,31 @@ bool MqttTransport::connectBroker() {
   return true;
 }
 
+void MqttTransport::recoverLink(unsigned long nowMs) {
+  Serial.printf("[%s] mất kết nối quá %lu giây, nối lại WiFi từ đầu\n", config_.clientId.c_str(),
+                (nowMs - lastOkMs_) / 1000);
+  mqtt_.disconnect();
+  net_.stop();
+  WiFi.disconnect();
+  WiFi.begin(config_.wifiSsid.c_str(), config_.wifiPass.c_str());
+  backoffMs_ = 1000;
+  lastRecoverMs_ = nowMs;
+}
+
 void MqttTransport::loop() {
-  if (WiFi.status() != WL_CONNECTED) return;
-  if (mqtt_.connected()) {
+  const unsigned long nowMs = millis();
+  const bool wifiUp = WiFi.status() == WL_CONNECTED;
+  if (wifiUp && mqtt_.connected()) {
+    lastOkMs_ = nowMs;
     backoffMs_ = 1000;
     mqtt_.loop();
     return;
   }
+  if (core::shouldRecoverLink(nowMs, lastOkMs_, lastRecoverMs_, kLinkRecoverAfterMs)) {
+    recoverLink(nowMs);
+    return;
+  }
+  if (!wifiUp) return;
   if (millis() - lastTry_ < backoffMs_) return;
   lastTry_ = millis();
   const bool ok = connectBroker();
