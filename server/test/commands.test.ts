@@ -44,21 +44,11 @@ describe("thiết bị bật tắt", () => {
   });
 });
 
-describe("servo hai vị trí", () => {
+describe("servo cửa", () => {
   test("chỉ nhận tên vị trí trong bảng", () => {
     expect(ok("entrance/door", { position: "open" })).toEqual({ position: "open" });
-    expect(ok("living/curtain", { position: "closed" })).toEqual({ position: "closed" });
-    expect(ok("balcony/clothesline", { position: "in" })).toEqual({ position: "in" });
-    expect(err("balcony/clothesline", { position: "open" })).toBe("position phải là một trong: in, out");
-  });
-});
-
-describe("đèn màu WS2812", () => {
-  test("màu #RRGGBB, trả về chữ hoa", () => {
-    expect(ok("living/mood-light", { color: "#ff00aa" })).toEqual({ color: "#FF00AA" });
-    expect(ok("living/mood-light", { on: true, color: "#FFB46B", level: 40 })).toEqual({ on: true, color: "#FFB46B", level: 40 });
-    expect(err("living/mood-light", { color: "red" })).toBe("color phải có dạng #RRGGBB");
-    expect(err("living/mood-light", {})).toBe("lệnh cần on, color hoặc level");
+    expect(ok("entrance/door", { position: "closed" })).toEqual({ position: "closed" });
+    expect(err("entrance/door", { position: "in" })).toBe("position phải là một trong: closed, open");
   });
 });
 

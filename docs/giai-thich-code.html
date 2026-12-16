@@ -196,7 +196,7 @@
     <div class="node"><b>Web dashboard</b><small>chưa làm</small></div>
   </div>
   <div class="chain" style="margin-top:-6px">
-    <div class="node"><b>ESP32 comfort</b>đèn, quạt, rèm, cảm biến</div>
+    <div class="node"><b>ESP32 comfort</b>đèn, quạt, cảm biến</div>
     <div class="arrow">⇄</div>
     <div class="node" style="flex:3 1 300px;text-align:left"><b>MQTT là gì ở đây?</b>Một "bảng tin". Ai muốn nghe thì <i>subscribe</i> một topic, ai muốn nói thì <i>publish</i> lên topic. Board và server không nối trực tiếp với nhau, chỉ nối với broker. Công cụ để nghe và gửi tin bằng tay là MQTTX (xem tab MQTTX).</div>
   </div>
@@ -496,8 +496,7 @@ mosquitto_pub -h localhost -u domisen -P 'MẬT_KHẨU' \
     <tr><td>Quy tắc an toàn gas</td><td>(nối các thiết bị)</td><td><code>GasSafety</code></td><td>Có gas thì còi và quạt hút bật ngay trên board, quạt hút bị khóa không tắt được bằng lệnh. Chạy cả khi mất kết nối broker</td></tr>
     <tr><td>Cảm biến ánh sáng (module quang trở LM393)</td><td><code>AnalogInput</code></td><td><code>LightSensorDevice</code></td><td><code>light_raw</code> chuẩn hóa để lớn hơn là sáng hơn, <code>dark</code> có trễ (bật dưới 800, tắt từ 1200). Hàm trễ dùng chung với gas ở <code>core/Hysteresis.h</code></td></tr>
     <tr><td>Còi (buzzer thụ động)</td><td><code>DigitalOutput</code></td><td><code>SwitchDevice</code></td><td>Adapter <code>Esp32ToneOutput</code> phát xung 3000 Hz, vì còi thụ động chỉ kêu khi nhận xung</td></tr>
-    <tr><td>Servo cửa, rèm, giàn phơi</td><td><code>PwmOutput</code></td><td><code>PositionDevice</code></td><td>Mỗi servo có hai vị trí có tên, mỗi vị trí ứng với một góc. Luật đổi góc ra duty nằm ở <code>core/Servo.h</code></td></tr>
-    <tr><td>Vòng LED WS2812</td><td><code>PixelStrip</code></td><td><code>ColorLight</code></td><td>Cả thanh cùng một màu, luật bật tắt, màu và độ sáng nằm ở <code>core/ColorLight.h</code></td></tr>
+    <tr><td>Servo cửa</td><td><code>PwmOutput</code></td><td><code>PositionDevice</code></td><td>Cửa có hai vị trí có tên, mỗi vị trí ứng với một góc. Luật đổi góc ra duty nằm ở <code>core/Servo.h</code></td></tr>
     <tr><td>Màn hình OLED</td><td><code>TextDisplay</code></td><td><code>DisplayDevice</code></td><td>Tối đa 4 dòng, mỗi dòng 16 ký tự, tiếng Việt có dấu, căn giữa. Kiểm tra ký tự nằm ở <code>core/DisplayText</code></td></tr>
     <tr><td>Đầu đọc thẻ RC522</td><td><code>CardReader</code></td><td><code>CardReaderDevice</code></td><td>UID viết hoa, chống lặp 2 giây, tin <b>không retain</b></td></tr>
   </table></div>
@@ -543,7 +542,6 @@ mosquitto_pub -h localhost -u domisen -P 'MẬT_KHẨU' \
     <tr><td><code>DigitalOutput</code>: <code>write(on)</code> bật hoặc tắt (relay, còi)</td><td><code>Esp32DigitalOut</code>, <code>Esp32ToneOutput</code> (còi)</td><td><code>FakeDigitalOutput</code></td></tr>
     <tr><td><code>DigitalInput</code>: <code>read()</code> trả <code>bool</code> (PIR, mưa, nút, MC-38)</td><td><code>Esp32DigitalIn(pin, pullup)</code></td><td><code>FakeDigitalInput</code></td></tr>
     <tr><td><code>AnalogInput</code>: <code>read()</code> trả 0 đến 4095 (MQ-2, quang trở)</td><td><code>Esp32AnalogIn</code></td><td><code>FakeAnalogInput</code></td></tr>
-    <tr><td><code>PixelStrip</code>: <code>setColor(r, g, b)</code> cho cả thanh</td><td><code>Ws2812Strip</code></td><td><code>FakePixelStrip</code></td></tr>
     <tr><td><code>TextDisplay</code>: <code>show(các dòng)</code></td><td><code>Ssd1306Display</code></td><td><code>FakeTextDisplay</code></td></tr>
     <tr><td><code>CardReader</code>: <code>poll()</code> trả UID hoặc rỗng</td><td><code>Rc522Reader</code></td><td><code>FakeCardReader</code></td></tr>
   </table></div>
@@ -747,7 +745,7 @@ tools/check-purity.sh     # lõi có dính phần cứng không</code></pre>
   <div class="tbl-wrap"><table>
     <tr><th>Chưa làm</th><th>Ghi chú</th></tr>
     <tr><td>Server (Bun + PostgreSQL) và web dashboard</td><td>Chỉ có thư mục trống kèm README. Chúng sẽ dùng đúng quy ước topic ở <code>docs/mqtt-topics.md</code></td></tr>
-    <tr><td>Luật tiện nghi trên server</td><td>Tự đóng rèm khi tối (<code>living/light-sensor</code>), cảnh báo cửa sổ mở khi mưa, quét thẻ rồi mở cửa... là việc của server, chưa làm. Board chỉ gửi số đo và nhận lệnh</td></tr>
+    <tr><td>Luật tiện nghi trên server</td><td>Tự bật đèn khi tối (<code>living/light-sensor</code>), cảnh báo cửa sổ mở khi mưa, quét thẻ rồi mở cửa... là việc của server, chưa làm. Board chỉ gửi số đo và nhận lệnh</td></tr>
     <tr><td>Tự bật quạt theo nhiệt độ</td><td>Chưa làm, và sẽ do <b>server</b> làm (đọc <code>living/climate/state</code>, gửi lệnh vào <code>living/fan/cmd</code>, có độ trễ để quạt không bật tắt liên tục). Hiện chỉnh tay bằng MQTTX</td></tr>
     <tr><td>An toàn gas</td><td>Đã thử trên board guard (08/11/2026): còi, relay quạt hút và MQ-2 phối hợp tốt. Ngưỡng 1200 và 1000 chọn theo số đo bật lửa gas chưa châm lửa. <code>ppm_raw</code> chưa quy ra ppm thật và chưa bù hệ số phân áp</td></tr>
     <tr><td>Quạt phòng khách</td><td>Đổi từ relay sang module MOSFET chỉnh tốc độ PWM ngày 07/11/2026 (lệnh <code>on</code> và <code>level</code>)</td></tr>
@@ -787,7 +785,7 @@ tools/check-purity.sh     # lõi có dính phần cứng không</code></pre>
 │       │   ├── core/            Ports.h, Light, Fan, Servo, ColorLight, Gas, LightSensor, Hysteresis, DisplayText
 │       │   ├── protocol/        Topics.h, Error, và mã hóa JSON: Light, Climate, Switch, BinarySensor, Gas, LightSensor, Position, ColorLight, Display, CardReader
 │       │   ├── services/        Device.h, Hub, DimmableLight, SpeedFan, ClimateDevice, SwitchDevice, BinarySensorDevice, GasSensorDevice, GasSafety, LightSensorDevice, PositionDevice, ColorLight, DisplayDevice, CardReaderDevice
-│       │   ├── adapters_esp32/  MqttTransport, Esp32Pwm, ArduinoClock, Dht22Sensor, Esp32DigitalOut, Esp32DigitalIn, Esp32AnalogIn, Esp32ToneOutput, Ws2812Strip, Ssd1306Display, Rc522Reader
+│       │   ├── adapters_esp32/  MqttTransport, Esp32Pwm, ArduinoClock, Dht22Sensor, Esp32DigitalOut, Esp32DigitalIn, Esp32AnalogIn, Esp32ToneOutput, Ssd1306Display, Rc522Reader
 │       │   └── adapters_fake/   FakeTransport, FakePwm, FakeClock, FakeClimateSensor, FakeDigitalOutput, FakeDigitalInput, FakeAnalogInput, FakePixelStrip, FakeTextDisplay, FakeCardReader
 │       ├── guard/main.cpp       lắp ráp board guard
 │       └── comfort/main.cpp     lắp ráp board comfort

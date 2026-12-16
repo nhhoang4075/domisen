@@ -55,10 +55,9 @@ export function DeviceCard({ device, snapshot, online }: Props) {
   const pending = usePending(device.id);
   const look = lookOf(device, state);
   const { control, extra } = state ? parts(device, state, !online) : { control: <span className="muted">Chưa có dữ liệu</span>, extra: null };
-  const tint = device.kind === "color-light" && look === "active" && typeof state?.color === "string" ? state.color : undefined;
   return (
     <article className={`device ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
-      <span className="device-icon" style={tint ? { background: tint } : undefined}>
+      <span className="device-icon">
         <Icon name={device.id} />
       </span>
       <div className="device-name">
@@ -92,16 +91,6 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, disabled: boo
           ))}
         </div>,
       );
-    case "color-light":
-      return {
-        control: toggle,
-        extra: (
-          <>
-            <ColorPicker value={typeof state.color === "string" ? state.color : "#FFFFFF"} disabled={disabled} onCommit={(color) => send(id, { on: true, color })} />
-            {level}
-          </>
-        ),
-      };
     case "display":
       return { control: null, extra: <DisplayEditor text={typeof state.text === "string" ? state.text : ""} disabled={disabled} onSend={(text) => send(id, { text })} /> };
     case "climate":
@@ -170,24 +159,6 @@ function LevelSlider({ value, disabled, onCommit }: { value: number; disabled: b
         aria-label="Mức"
       />
       <span>{local}%</span>
-    </label>
-  );
-}
-
-function ColorPicker({ value, disabled, onCommit }: { value: string; disabled: boolean; onCommit: (color: string) => void }) {
-  const [local, setLocal] = useState(value);
-  useEffect(() => setLocal(value), [value]);
-  // Ô chọn màu báo liên tục khi kéo, nên đợi người dùng dừng 400 ms mới gửi.
-  useEffect(() => {
-    if (local.toUpperCase() === value.toUpperCase()) return;
-    const t = setTimeout(() => onCommit(local.toUpperCase()), 400);
-    return () => clearTimeout(t);
-  }, [local]);
-  return (
-    <label className="color">
-      <span>Màu</span>
-      <input type="color" value={local} disabled={disabled} onChange={(e) => setLocal(e.target.value)} />
-      <code>{local.toUpperCase()}</code>
     </label>
   );
 }

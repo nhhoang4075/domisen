@@ -25,10 +25,7 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 | 4 | DHT22 (module 3 chân) | GPIO14 | Nguồn 3,3V. Đọc chậm nhất 2 giây một lần, firmware đọc 10 giây một lần |
 | 5 | Quang trở (module LM393, chân AO) | GPIO34 | Cấp **3,3V**, AO nối thẳng GPIO34, chân DO không dùng. ADC1, đọc được khi WiFi bật (xem `docs/mqtt-topics.md`) |
 | 6 | PIR HC-SR501 | GPIO39 | Chân chỉ đọc |
-| 14 | Servo rèm SG90 | GPIO13 | Dây đỏ nối 5V adapter |
-| 15 | Vòng LED WS2812 | GPIO33 | Nguồn 5V từ adapter |
 | 16 | Cảm biến mưa (DO) | GPIO35 | Chỉnh độ nhạy bằng núm trên module |
-| 17 | Servo giàn phơi SG90 | GPIO32 | Dây đỏ nối 5V adapter |
 | 19 | Nút cảm ứng TTP223 | GPIO27 | Nguồn 3,3V. Chạm thì board tự bật tắt đèn trần, mất mạng vẫn dùng được (xem `docs/mqtt-topics.md`) |
 
 ## Cần nhớ
@@ -36,12 +33,14 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 - GPIO34, 35, 36, 39 chỉ **đọc**, không có pull-up/pull-down nội. Không dùng làm đầu ra.
 - Không dùng GPIO6 đến 11 (nối flash) và hạn chế GPIO0, 2, 12, 15 (ảnh hưởng lúc khởi động).
 - GPIO2 là LED có sẵn trên board, dùng cho bản thử đầu tiên.
-- Mọi servo, relay, quạt, WS2812 lấy nguồn 5V từ adapter, chung GND với ESP32.
+- Mọi servo, relay, quạt lấy nguồn 5V từ adapter, chung GND với ESP32.
 - GPIO16 và 17 (RX2, TX2) chỉ dùng được trên ESP32-WROOM. Bản WROVER dùng hai chân này cho PSRAM.
 - Board mở rộng: jumper 3.3/5V đặt ở **3,3V** để hàng V là 3,3V. Đo hàng V bằng đồng hồ vạn năng trước khi cắm RC522.
 - Với servo và relay, rút dây V khỏi đầu cắm 3 chân rồi nối riêng vào 5V adapter. Cắm thẳng thì V chỉ có 3,3V.
 
 ## Lịch sử đổi chân
+
+**16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. Ba chân này không còn dùng; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
 
 **07/11/2026, chủ dự án duyệt** (đề xuất trong `docs/so-do-noi-chan.html`). Mục tiêu: dây của cùng một thiết bị nằm sát nhau, đúng thứ tự chân trên module, ít bắt chéo, thiết bị cùng phòng nằm gần nhau. Với bảng cũ, guard có 11 chỗ dây bắt chéo, bảng mới còn 1 (SDA/SCL của OLED, do thứ tự chân module khác cổng I2C); comfort cả hai bảng đều 0.
 

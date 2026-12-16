@@ -44,14 +44,12 @@ describe("chế độ", () => {
     expect(modes.current()).toBe("home");
   });
 
-  test("Đi ngủ: tắt đèn trần và đèn màu, đèn ngủ 20%, đóng rèm, đóng cửa, chúc ngủ ngon", async () => {
+  test("Đi ngủ: tắt đèn trần, đèn ngủ 20%, đóng cửa, chúc ngủ ngon", async () => {
     const { modes, cmds, store, broker } = await setupModes();
     broker.clear();
     await modes.setMode("sleep", "web");
     expect(cmds("living/ceiling-light")).toEqual([{ on: false }]);
-    expect(cmds("living/mood-light")).toEqual([{ on: false }]);
     expect(cmds("bedroom/night-light")).toEqual([{ on: true, level: 20 }]);
-    expect(cmds("living/curtain")).toEqual([{ position: "closed" }]);
     expect(cmds("entrance/door")).toEqual([{ position: "closed" }]);
     expect(cmds("entrance/display")).toEqual([{ text: "Chúc ngủ ngon" }]);
     expect(broker.sentTo("domisen/mode/state")).toEqual([{ mode: "sleep" }]);
@@ -65,14 +63,11 @@ describe("chế độ", () => {
       { deviceId: "entrance/door", command: { position: "open" } },
       { deviceId: "entrance/display", command: { text: "Chào mừng\nvề nhà" } },
       { deviceId: "living/ceiling-light", command: { on: true, level: 80 } },
-      { deviceId: "living/curtain", command: { position: "open" } },
-      { deviceId: "living/mood-light", command: { on: true, color: "#FFB46B", level: 60 } },
       { deviceId: "bedroom/night-light", command: { on: false } },
     ]);
     expect(modeActions("guest")).toContainEqual({ deviceId: "living/fan", command: { on: true, level: 60 } });
-    expect(modeActions("guest")).toContainEqual({ deviceId: "living/mood-light", command: { on: true, color: "#FFB46B", level: 100 } });
     const away = modeActions("away");
-    for (const id of ["living/ceiling-light", "bedroom/night-light", "living/mood-light", "living/fan"]) {
+    for (const id of ["living/ceiling-light", "bedroom/night-light", "living/fan"]) {
       expect(away).toContainEqual({ deviceId: id, command: { on: false } });
     }
   });

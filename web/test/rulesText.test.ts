@@ -7,8 +7,8 @@ describe("mô tả luật", () => {
     expect(RULE_TEMPLATES.map(describeRule)).toEqual([
       "Nếu nhiệt độ > 30°C thì Quạt phòng khách: bật, mức 100%",
       "Nếu từ 22:00 đến 06:00 và có chuyển động thì Đèn trần: bật, mức 20%",
-      "Nếu có chuyển động thì Đèn màu: bật, màu #FF0000, mức 100%",
-      'Nếu đang ở chế độ Vắng nhà và trời mưa thì báo "Trời đang mưa, giàn phơi đã tự thu vào"',
+      "Nếu có chuyển động thì Đèn ngủ: bật, mức 100%",
+      'Nếu đang ở chế độ Vắng nhà và trời mưa thì báo "Trời đang mưa"',
     ]);
   });
 

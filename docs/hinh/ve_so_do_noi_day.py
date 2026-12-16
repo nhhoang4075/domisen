@@ -56,11 +56,8 @@ BOARDS = {
             {"no": 6, "name": "PIR HC-SR501", "pins": [("OUT", "GPIO39"), ("VCC", "5V"), ("GND", "GND")],
              "check": "VCC 5V chưa ghi trong gpio.md. Đo OUT không quá 3,3V",
              "note": "Jumper ở H"},
-            {"no": 14, "name": "Servo rèm SG90", "pins": [("Cam (tín hiệu)", "GPIO13"), ("Đỏ", "5V"), ("Nâu", "GND")]},
-            {"no": 15, "name": "Đèn màu WS2812 (8 bóng)", "pins": [("DIN", "GPIO33"), ("5V", "5V"), ("GND", "GND")]},
             {"no": 16, "name": "Cảm biến mưa (module LM393)", "pins": [("DO", "GPIO35"), ("VCC", "3V3"), ("GND", "GND"), ("AO", "-")],
              "check": "VCC 3,3V chưa ghi trong gpio.md. Cấp 5V thì DO ra 5V"},
-            {"no": 17, "name": "Servo giàn phơi SG90", "pins": [("Cam (tín hiệu)", "GPIO32"), ("Đỏ", "5V"), ("Nâu", "GND")]},
             {"no": 19, "name": "Nút cảm ứng TTP223", "pins": [("I/O", "GPIO27"), ("VCC", "3V3"), ("GND", "GND")]},
         ],
     },
@@ -154,7 +151,7 @@ def draw(board: str) -> str:
         text(40, legend_y, "Đường thẳng cắt nhau mà không có chấm tròn là không nối. Chấm tròn trên thanh nguồn là chỗ nối.", 12, fill="#444"),
         text(40, legend_y + 20, "GND của adapter 5V, GND của ESP32 và GND của mọi module nối chung một chỗ. "
                                 "Gắn tụ 1000 µF ở cầu đấu 5V.", 12, fill="#444"),
-        text(40, legend_y + 40, "Board mở rộng: jumper 3.3/5V để ở 3,3V. Servo, relay, buzzer, WS2812, MQ-2: "
+        text(40, legend_y + 40, "Board mở rộng: jumper 3.3/5V để ở 3,3V. Servo, relay, buzzer, MQ-2: "
                                 "rút dây V khỏi đầu cắm 3 chân, nối riêng vào 5V adapter.", 12, fill="#444"),
         text(40, legend_y + 60, "Sinh tự động từ docs/hinh/ve_so_do_noi_day.py theo docs/gpio.md. "
                                 "Chưa đối chiếu với mạch thật: kiểm tra từng dây trước khi cấp điện.", 12, fill="#b00020"),

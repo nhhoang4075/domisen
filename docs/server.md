@@ -88,8 +88,6 @@ Lệnh do luật gửi ghi nhật ký với nguồn `Luật` và tên luật, v�
 | | Hết chuyển động đủ `offAfterMinutes` phút | Tắt đèn trần, **chỉ khi chính luật đã bật nó** |
 | Nóng (`autoFan`) | `living/climate` có `temp >= onAtOrAbove` | Quạt đang tắt thì bật `{"on":true,"level":<level>}` |
 | | `temp < offBelow` | Tắt quạt, **chỉ khi chính luật đã bật nó** |
-| Trời tối (`autoCurtain`) | `dark` đổi sang `true` | Rèm chưa đóng thì `{"position":"closed"}`. Sáng lại không tự mở |
-| Trời mưa (`autoClothesline`) | `balcony/rain` đổi `raining` sang `true` | Giàn phơi chưa ở trong thì `{"position":"in"}`. Tạnh không tự đưa ra |
 
 **Luật không giành quyền của người dùng.** Đèn trần hoặc quạt do luật bật mà người dùng ra lệnh khác (từ web, từ chế độ), hoặc thiết bị bị tắt bằng cách khác (nút chạm trên tường, MQTTX), thì luật thôi giữ thiết bị đó và không tự tắt nữa. Thiết bị người dùng tự bật thì luật không bao giờ tự tắt.
 `temp` là `null` (cảm biến lỗi) thì luật quạt không làm gì.
@@ -98,7 +96,7 @@ Cài đặt mặc định (lưu ở bảng `settings`, khóa `fixed-rules`; đ�
 
 | Khóa | Mặc định | Giới hạn |
 |---|---|---|
-| `autoLight.enabled`, `autoFan.enabled`, `autoCurtain.enabled`, `autoClothesline.enabled` | `true` | |
+| `autoLight.enabled`, `autoFan.enabled` | `true` | |
 | `autoLight.level` | `80` | 1 đến 100 |
 | `autoLight.offAfterMinutes` | `3` | 1 đến 120 |
 | `autoFan.onAtOrAbove` | `30` (°C) | 0 đến 60 |
@@ -115,10 +113,10 @@ Chọn lại chế độ đang ở thì làm lại từ đầu. Lúc khởi đ�
 
 | Chế độ | Lệnh gửi | Luật cố định tạm dừng |
 |---|---|---|
-| `home` Về nhà | Cửa `open` (tự `closed` sau **10 giây** nếu người dùng không tự điều khiển cửa), màn hình "Chào mừng\nvề nhà", đèn trần bật 80, rèm `open`, đèn màu trắng ấm `#FFB46B` mức 60, đèn ngủ tắt | |
-| `sleep` Đi ngủ | Đèn trần tắt, đèn màu tắt, đèn ngủ bật 20, rèm `closed`, cửa `closed`, màn hình "Chúc ngủ ngon" | `autoLight` (đi lại ban đêm không bật đèn trần) |
-| `guest` Tiếp khách | Đèn trần bật 100, rèm `open`, quạt bật 60, đèn màu `#FFB46B` mức 100, màn hình "Xin chào\nquý khách" | |
-| `away` Vắng nhà | Tắt đèn trần, đèn ngủ, đèn màu, quạt; rèm `closed`, cửa `closed`, màn hình "Vắng nhà"; bật chống trộm | `autoLight`, `autoFan` |
+| `home` Về nhà | Cửa `open` (tự `closed` sau **10 giây** nếu người dùng không tự điều khiển cửa), màn hình "Chào mừng\nvề nhà", đèn trần bật 80, đèn ngủ tắt | |
+| `sleep` Đi ngủ | Đèn trần tắt, đèn ngủ bật 20, cửa `closed`, màn hình "Chúc ngủ ngon" | `autoLight` (đi lại ban đêm không bật đèn trần) |
+| `guest` Tiếp khách | Đèn trần bật 100, quạt bật 60, màn hình "Xin chào\nquý khách" | |
+| `away` Vắng nhà | Tắt đèn trần, đèn ngủ, quạt; cửa `closed`, màn hình "Vắng nhà"; bật chống trộm | `autoLight`, `autoFan` |
 
 Thiết bị không có trong cột lệnh thì giữ nguyên. Thời gian và mức sáng là hằng số trong `core/modes.ts`.
 
@@ -126,7 +124,7 @@ Thiết bị không có trong cột lệnh thì giữ nguyên. Thời gian và m
 
 Thẻ được phép lưu ở bảng `cards` (thêm, xóa trên web hoặc `POST/DELETE /api/cards`). Khi board gửi `entrance/card-reader/state` `{"uid":"..."}`:
 
-- **Thẻ đã đăng ký:** ghi nhật ký `Quẹt thẻ đã đăng ký "<tên>" ở cửa` rồi vào chế độ `home` (mở cửa, bật đèn, mở rèm...). Đang `away` thì thôi canh chống trộm.
+- **Thẻ đã đăng ký:** ghi nhật ký `Quẹt thẻ đã đăng ký "<tên>" ở cửa` rồi vào chế độ `home` (mở cửa, bật đèn...). Đang `away` thì thôi canh chống trộm.
 - **Thẻ lạ:** ghi nhật ký mức `warning`, nhớ UID để web hiện nút "Dùng UID này", màn hình cửa hiện "Thẻ không\nhợp lệ" **5 giây** rồi trả lại chữ cũ. Không mở cửa.
 - Web nhận tin WebSocket `card` mỗi lần quẹt.
 

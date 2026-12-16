@@ -39,7 +39,7 @@ describe("kiểm tra luật", () => {
   test("luật hợp lệ: mặc định bật, lệnh được làm sạch như lệnh từ web", () => {
     const r = checkRule({
       ...hotFan,
-      actions: [{ type: "command", deviceId: "living/mood-light", command: { on: true, color: "#ff0000", extra: 1 } }],
+      actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 50, extra: 1 } }],
     });
     expect(r as unknown).toEqual({
       ok: true,
@@ -47,7 +47,7 @@ describe("kiểm tra luật", () => {
         name: "Nóng bật quạt",
         enabled: true,
         conditions: hotFan.conditions,
-        actions: [{ type: "command", deviceId: "living/mood-light", command: { on: true, color: "#FF0000" } }],
+        actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 50 } }],
       },
     });
   });
@@ -125,15 +125,15 @@ describe("chạy luật", () => {
     expect(cmds("living/fan")).toEqual([]);
   });
 
-  test("ví dụ trong kế hoạch: có chuyển động thì bật đèn RGB màu đỏ", async () => {
+  test("ví dụ trong kế hoạch: có chuyển động thì bật đèn ngủ", async () => {
     const { rules, send, cmds } = await setupRules();
     await rules.add({
-      name: "Chuyển động thì đèn đỏ",
+      name: "Chuyển động thì đèn ngủ",
       conditions: [{ type: "device", deviceId: "living/motion", field: "motion", op: "==", value: true }],
-      actions: [{ type: "command", deviceId: "living/mood-light", command: { on: true, color: "#FF0000", level: 100 } }],
+      actions: [{ type: "command", deviceId: "bedroom/night-light", command: { on: true, level: 100 } }],
     });
     await send("living/motion", { motion: true });
-    expect(cmds("living/mood-light")).toEqual([{ on: true, color: "#FF0000", level: 100 }]);
+    expect(cmds("bedroom/night-light")).toEqual([{ on: true, level: 100 }]);
   });
 
   test("ví dụ trong kế hoạch: sau 22:00 có chuyển động thì bật đèn 20%", async () => {
@@ -159,19 +159,19 @@ describe("chạy luật", () => {
   test("điều kiện giờ được xét lại theo đồng hồ, không cần thiết bị đổi", async () => {
     const { rules, cmds, clock } = await setupRules();
     await rules.add({
-      name: "Mở rèm lúc 10:01",
+      name: "Mở cửa lúc 10:01",
       conditions: [{ type: "time", from: "10:01", to: "10:02" }],
-      actions: [{ type: "command", deviceId: "living/curtain", command: { position: "open" } }],
+      actions: [{ type: "command", deviceId: "entrance/door", command: { position: "open" } }],
     });
     clock.advance(TIME_CHECK_SECONDS * 1000);
     await flush();
-    expect(cmds("living/curtain")).toEqual([]);
+    expect(cmds("entrance/door")).toEqual([]);
     clock.advance(TIME_CHECK_SECONDS * 1000);
     await flush();
-    expect(cmds("living/curtain")).toEqual([{ position: "open" }]);
+    expect(cmds("entrance/door")).toEqual([{ position: "open" }]);
     clock.advance(TIME_CHECK_SECONDS * 1000);
     await flush();
-    expect(cmds("living/curtain")).toHaveLength(1);
+    expect(cmds("entrance/door")).toHaveLength(1);
   });
 
   test("điều kiện chế độ: chỉ chạy khi đang Vắng nhà; việc báo tin ghi vào nhật ký", async () => {

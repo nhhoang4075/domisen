@@ -1,5 +1,5 @@
 // Mặt bằng nhà bấm được. Vị trí thiết bị lấy từ bản vẽ mặt bằng trong docs/plan/ke-hoach.html (đơn vị mm).
-// Bấm đèn, quạt, còi để bật tắt; bấm cửa, rèm, giàn phơi để đổi vị trí. Cảm biến chỉ hiện trạng thái.
+// Bấm đèn, quạt, còi để bật tắt; bấm cửa để mở đóng. Cảm biến chỉ hiện trạng thái.
 
 import { useState } from "react";
 import { boardOnline, type HouseView } from "../houseState.ts";
@@ -25,10 +25,7 @@ export const MARKERS: Record<string, [number, number]> = {
   "entrance/card-reader": [100, 305],
   "bedroom/window": [345, 75],
   "kitchen/gas": [320, 305],
-  "living/curtain": [75, 170],
-  "living/mood-light": [160, 220],
   "balcony/rain": [430, 90],
-  "balcony/clothesline": [400, 160],
   "living/wall-button": [185, 305],
 };
 
@@ -47,7 +44,6 @@ function summary(device: DeviceInfo, state: Record<string, unknown> | undefined)
   if (!state) return "chưa có dữ liệu";
   switch (device.kind) {
     case "dimmer":
-    case "color-light":
       return state.on === true ? `bật ${state.level ?? ""}%` : "tắt";
     case "switch":
       return state.on === true ? "bật" : "tắt";
@@ -85,7 +81,7 @@ export function HouseMap({ view }: { view: HouseView }) {
       <svg className="house-map" viewBox="48 55 417 310" role="group" aria-label="Mặt bằng nhà, bấm vào thiết bị để điều khiển">
         <rect x="70" y="70" width="320" height="240" className="floor" />
         {/* Phòng có đèn đang bật thì nền ấm lên. */}
-        {lit("living/ceiling-light", "living/mood-light") && <rect x="75" y="75" width="172" height="230" className="lit" />}
+        {lit("living/ceiling-light") && <rect x="75" y="75" width="172" height="230" className="lit" />}
         {lit("bedroom/night-light") && <rect x="250" y="75" width="135" height="105" className="lit" />}
         <rect x="390" y="70" width="60" height="110" className="balcony" />
         <g className="walls">
@@ -117,7 +113,6 @@ export function HouseMap({ view }: { view: HouseView }) {
           const look = lookOf(d, state);
           const clickable = tapCommand(d, state) !== null;
           const offline = !boardOnline(view, d.board);
-          const fill = d.kind === "color-light" && look === "active" && typeof state?.color === "string" ? state.color : undefined;
           return (
             <g
               key={d.id}
@@ -131,7 +126,7 @@ export function HouseMap({ view }: { view: HouseView }) {
             >
               <title>{`${d.label}: ${summary(d, state)}`}</title>
               <circle r={16} className="hit" />
-              <circle r={12} className="dot" style={fill ? { fill } : undefined} />
+              <circle r={12} className="dot" />
               <Icon name={d.id} x={-8} y={-8} size={16} />
             </g>
           );
@@ -147,7 +142,7 @@ export function HouseMap({ view }: { view: HouseView }) {
             {!boardOnline(view, focused.board) && " (board mất kết nối)"}
           </>
         ) : (
-          <span className="muted">Bấm vào biểu tượng: đèn, quạt, còi bật tắt; cửa, rèm, giàn phơi đổi vị trí.</span>
+          <span className="muted">Bấm vào biểu tượng: đèn, quạt, còi bật tắt; cửa mở đóng.</span>
         )}
       </p>
       <div className="legend">

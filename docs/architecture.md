@@ -9,11 +9,11 @@ Code dùng chung nằm trong `src/shared/`, điểm vào của từng board nằ
 
 | Thư mục | Chứa | Được include |
 |---|---|---|
-| `shared/core` | Luật thuần (độ sáng, gamma, chuyển trạng thái đèn) và **port**: `Transport`, `PwmOutput`, `Clock`, `ClimateSensor`, `DigitalOutput`, `DigitalInput`, `AnalogInput`, `PixelStrip`, `TextDisplay`, `CardReader` | Chỉ thư viện chuẩn C++ |
+| `shared/core` | Luật thuần (độ sáng, gamma, chuyển trạng thái đèn) và **port**: `Transport`, `PwmOutput`, `Clock`, `ClimateSensor`, `DigitalOutput`, `DigitalInput`, `AnalogInput`, `TextDisplay`, `CardReader` | Chỉ thư viện chuẩn C++ |
 | `shared/protocol` | Tên topic, mã hóa và giải mã JSON của lệnh, trạng thái, lỗi | ArduinoJson, thư viện chuẩn |
-| `shared/services` | `Hub` (đăng ký thiết bị, chuyển lệnh, báo trạng thái, nhịp uptime), `Device`, `DimmableLight`, `SpeedFan`, `ClimateDevice`, `SwitchDevice`, `BinarySensorDevice`, `GasSensorDevice`, `GasSafety`, `LightSensorDevice`, `PositionDevice`, `ColorLight`, `DisplayDevice`, `CardReaderDevice`, nhận port qua constructor | `shared/core`, `shared/protocol` |
-| `shared/adapters_esp32` | Cài đặt port bằng phần cứng thật: `MqttTransport` (WiFi + PubSubClient), `Esp32Pwm`, `ArduinoClock`, `Dht22Sensor` (thư viện DHT của Adafruit), `Esp32DigitalOut`, `Esp32DigitalIn`, `Esp32AnalogIn`, `Esp32ToneOutput`, `Ws2812Strip`, `Ssd1306Display`, `Rc522Reader` | `shared/core`, Arduino, PubSubClient |
-| `shared/adapters_fake` | Bản giả để test trên laptop: `FakeTransport`, `FakePwm`, `FakeClock`, `FakeClimateSensor`, `FakeDigitalOutput`, `FakeDigitalInput`, `FakeAnalogInput`, `FakePixelStrip`, `FakeTextDisplay`, `FakeCardReader` | `shared/core` |
+| `shared/services` | `Hub` (đăng ký thiết bị, chuyển lệnh, báo trạng thái, nhịp uptime), `Device`, `DimmableLight`, `SpeedFan`, `ClimateDevice`, `SwitchDevice`, `BinarySensorDevice`, `GasSensorDevice`, `GasSafety`, `LightSensorDevice`, `PositionDevice`, `DisplayDevice`, `CardReaderDevice`, nhận port qua constructor | `shared/core`, `shared/protocol` |
+| `shared/adapters_esp32` | Cài đặt port bằng phần cứng thật: `MqttTransport` (WiFi + PubSubClient), `Esp32Pwm`, `ArduinoClock`, `Dht22Sensor` (thư viện DHT của Adafruit), `Esp32DigitalOut`, `Esp32DigitalIn`, `Esp32AnalogIn`, `Esp32ToneOutput`, `Ssd1306Display`, `Rc522Reader` | `shared/core`, Arduino, PubSubClient |
+| `shared/adapters_fake` | Bản giả để test trên laptop: `FakeTransport`, `FakePwm`, `FakeClock`, `FakeClimateSensor`, `FakeDigitalOutput`, `FakeDigitalInput`, `FakeAnalogInput`, `FakeTextDisplay`, `FakeCardReader` | `shared/core` |
 | `guard/`, `comfort/` | Chỉ **lắp ráp**: tạo adapter, tạo thiết bị, đưa vào `Hub` | Tất cả |
 
 ## Luật
@@ -64,8 +64,7 @@ Nội dung chi tiết (topic, trường, chân, thư viện) nằm ở `docs/mqt
 |---|---|---|---|---|
 | PIR, cảm biến mưa, nút cảm ứng, công tắc từ MC-38 | `DigitalInput` (`read()` trả `bool`) | `BinarySensorDevice` (id, tên trường, mức tín hiệu, chống nhiễu 50 ms) | `Esp32DigitalIn(pin, pullup)` (`pullup` bật `INPUT_PULLUP`, dùng cho MC-38) | `FakeDigitalInput` |
 | Còi, quạt hút bếp | `DigitalOutput` (đã có) | `SwitchDevice` (đã có) | `Esp32ToneOutput` (còi thụ động, phát xung) và `Esp32DigitalOut` (quạt hút, đã có) | `FakeDigitalOutput` (đã có) |
-| Servo cửa, rèm, giàn phơi | `PwmOutput` (đã có) | `PositionDevice` (các vị trí có tên và góc); luật đổi góc ra duty nằm ở `core` | `Esp32Pwm(pin, kênh, 50, 16)` (đã có) | `FakePwm` (đã có) |
-| Đèn WS2812 | `PixelStrip` (`setColor(r, g, b)` cho cả thanh) | `ColorLight` (luật bật tắt, màu, độ sáng nằm ở `core`) | `Ws2812Strip` (Adafruit NeoPixel) | `FakePixelStrip` |
+| Servo cửa | `PwmOutput` (đã có) | `PositionDevice` (các vị trí có tên và góc); luật đổi góc ra duty nằm ở `core` | `Esp32Pwm(pin, kênh, 50, 16)` (đã có) | `FakePwm` (đã có) |
 | OLED | `TextDisplay` (`show(các dòng)`) | `DisplayDevice` (kiểm tra ký tự được nhận, số dòng, độ dài) | `Ssd1306Display` | `FakeTextDisplay` |
 | RC522 | `CardReader` (`poll()` trả UID hoặc rỗng) | `CardReaderDevice` (chống lặp 2 giây) | `Rc522Reader` | `FakeCardReader` |
 | Quang trở (module LM393) | `AnalogInput` (dùng lại) | `LightSensorDevice` (trung bình 8 mẫu, chuẩn hóa chiều AO, `dark` có trễ; luật ở `core/LightSensor.h`) | `Esp32AnalogIn` (dùng lại) | `FakeAnalogInput` (dùng lại) |

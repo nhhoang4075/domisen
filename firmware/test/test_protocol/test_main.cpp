@@ -6,7 +6,6 @@
 #include <shared/protocol/Gas.h>
 #include <shared/protocol/LightSensor.h>
 
-#include <shared/protocol/ColorLight.h>
 #include <shared/protocol/Error.h>
 #include <shared/protocol/Light.h>
 #include <shared/protocol/Position.h>
@@ -131,87 +130,6 @@ void test_display_ma_hoa_state() {
   TEST_ASSERT_EQUAL_STRING("{\"text\":\"Dong 1\\nDong 2\"}", encodeDisplayState("Dong 1\nDong 2").c_str());
 }
 
-// ---- đèn màu WS2812 ----
-void test_den_mau_giai_ma_mau_hoa_va_thuong() {
-  domisen::core::Rgb c;
-  TEST_ASSERT_TRUE(parseHexColor("#FFB46B", c));
-  TEST_ASSERT_EQUAL_UINT8(255, c.r);
-  TEST_ASSERT_EQUAL_UINT8(180, c.g);
-  TEST_ASSERT_EQUAL_UINT8(107, c.b);
-  domisen::core::Rgb lower;
-  TEST_ASSERT_TRUE(parseHexColor("#ffb46b", lower));
-  TEST_ASSERT_TRUE(c == lower);
-  TEST_ASSERT_TRUE(parseHexColor("#00aAfF", c));
-  TEST_ASSERT_EQUAL_UINT8(0, c.r);
-  TEST_ASSERT_EQUAL_UINT8(170, c.g);
-  TEST_ASSERT_EQUAL_UINT8(255, c.b);
-}
-
-void test_den_mau_giai_ma_mau_sai_dinh_dang() {
-  domisen::core::Rgb c;
-  TEST_ASSERT_FALSE(parseHexColor("", c));
-  TEST_ASSERT_FALSE(parseHexColor("FF0000", c));     // thiếu #
-  TEST_ASSERT_FALSE(parseHexColor("#FFF", c));       // dạng ngắn không nhận
-  TEST_ASSERT_FALSE(parseHexColor("#GGGGGG", c));    // không phải hex
-  TEST_ASSERT_FALSE(parseHexColor("#FF00000", c));   // thừa ký tự
-  TEST_ASSERT_FALSE(parseHexColor("#FF 000", c));
-  TEST_ASSERT_FALSE(parseHexColor("đỏ", c));
-}
-
-void test_den_mau_ma_hoa_mau_chu_hoa() {
-  TEST_ASSERT_EQUAL_STRING("#FF0000", formatHexColor({255, 0, 0}).c_str());
-  TEST_ASSERT_EQUAL_STRING("#FFB46B", formatHexColor({255, 180, 107}).c_str());
-  TEST_ASSERT_EQUAL_STRING("#000A0F", formatHexColor({0, 10, 15}).c_str());
-}
-
-void test_den_mau_giai_ma_lenh() {
-  ColorLightCommand c; std::string err;
-  TEST_ASSERT_TRUE(decodeColorLightCommand("{\"on\":true,\"color\":\"#ff0000\",\"level\":40}", c, err));
-  TEST_ASSERT_TRUE(*c.on);
-  TEST_ASSERT_EQUAL_UINT8(255, c.color->r);
-  TEST_ASSERT_EQUAL_UINT8(0, c.color->g);
-  TEST_ASSERT_EQUAL(40, *c.level);
-  // mỗi trường tùy chọn
-  TEST_ASSERT_TRUE(decodeColorLightCommand("{\"on\":false}", c, err));
-  TEST_ASSERT_FALSE(*c.on);
-  TEST_ASSERT_FALSE(c.color.has_value());
-  TEST_ASSERT_FALSE(c.level.has_value());
-  TEST_ASSERT_TRUE(decodeColorLightCommand("{\"color\":\"#FF0000\"}", c, err));
-  TEST_ASSERT_FALSE(c.on.has_value());
-  TEST_ASSERT_TRUE(c.color.has_value());
-  TEST_ASSERT_TRUE(decodeColorLightCommand("{\"level\":40}", c, err));
-  TEST_ASSERT_FALSE(c.color.has_value());
-  TEST_ASSERT_EQUAL(40, *c.level);
-}
-
-void test_den_mau_lenh_sai_bi_tu_choi_va_khong_doi_out() {
-  ColorLightCommand c; std::string err;
-  TEST_ASSERT_TRUE(decodeColorLightCommand("{\"level\":40}", c, err));  // đặt giá trị cũ để thử "không đổi"
-  TEST_ASSERT_FALSE(decodeColorLightCommand("khong phai json", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("[1,2]", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"on\":\"yes\"}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"level\":\"cao\"}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"color\":\"đỏ\"}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"color\":\"#GGG\"}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"color\":\"#FFF\"}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"color\":16711680}", c, err));  // sai kiểu: số
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"color\":true}", c, err));
-  TEST_ASSERT_FALSE(decodeColorLightCommand("{\"on\":true,\"color\":\"#GGG\"}", c, err));
-  TEST_ASSERT_FALSE(err.empty());
-  // lệnh sai không được ghi vào out
-  TEST_ASSERT_FALSE(c.on.has_value());
-  TEST_ASSERT_FALSE(c.color.has_value());
-  TEST_ASSERT_EQUAL(40, *c.level);
-}
-
-void test_den_mau_ma_hoa_trang_thai() {
-  TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"color\":\"#FF0000\",\"level\":40}",
-                           encodeColorLightState(true, {255, 0, 0}, 40).c_str());
-  TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"color\":\"#FFB46B\",\"level\":100}",
-                           encodeColorLightState(false, {255, 180, 107}, 100).c_str());
-}
-
 // Servo cửa: danh sách vị trí theo thứ tự khai báo trong main.cpp.
 void test_gas_ma_hoa_trang_thai() {
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":1830,\"alarm\":true}", encodeGasState(1830, true).c_str());
@@ -271,12 +189,6 @@ int main() {
   RUN_TEST(test_display_giai_ma_lenh_text);
   RUN_TEST(test_display_ma_hoa_state);
 
-  RUN_TEST(test_den_mau_giai_ma_mau_hoa_va_thuong);
-  RUN_TEST(test_den_mau_giai_ma_mau_sai_dinh_dang);
-  RUN_TEST(test_den_mau_ma_hoa_mau_chu_hoa);
-  RUN_TEST(test_den_mau_giai_ma_lenh);
-  RUN_TEST(test_den_mau_lenh_sai_bi_tu_choi_va_khong_doi_out);
-  RUN_TEST(test_den_mau_ma_hoa_trang_thai);
   RUN_TEST(test_gas_ma_hoa_trang_thai);
   RUN_TEST(test_cam_bien_anh_sang_ma_hoa_trang_thai);
   RUN_TEST(test_giai_ma_vi_tri);

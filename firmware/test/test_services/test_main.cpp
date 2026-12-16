@@ -5,7 +5,6 @@
 #include <shared/adapters_fake/FakeClock.h>
 #include <shared/adapters_fake/FakeDigitalInput.h>
 #include <shared/adapters_fake/FakeDigitalOutput.h>
-#include <shared/adapters_fake/FakePixelStrip.h>
 #include <shared/adapters_fake/FakePwm.h>
 #include <shared/adapters_fake/FakeTextDisplay.h>
 #include <shared/adapters_fake/FakeTransport.h>
@@ -15,7 +14,6 @@
 #include <shared/services/GasSafety.h>
 #include <shared/services/GasSensorDevice.h>
 #include <shared/services/LightSensorDevice.h>
-#include <shared/services/ColorLight.h>
 #include <shared/services/DimmableLight.h>
 #include <shared/services/DisplayDevice.h>
 #include <shared/services/Hub.h>
@@ -32,7 +30,6 @@ using adapters::fake::FakeClimateSensor;
 using adapters::fake::FakeClock;
 using adapters::fake::FakeDigitalInput;
 using adapters::fake::FakeDigitalOutput;
-using adapters::fake::FakePixelStrip;
 using adapters::fake::FakePwm;
 using adapters::fake::FakeTextDisplay;
 using adapters::fake::FakeTransport;
@@ -42,7 +39,6 @@ using services::ClimateDevice;
 using services::GasSafety;
 using services::GasSensorDevice;
 using services::LightSensorDevice;
-using services::ColorLight;
 using services::DimmableLight;
 using services::DisplayDevice;
 using services::Hub;
@@ -1330,123 +1326,6 @@ void test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai() {
   TEST_ASSERT_TRUE(r.transport.last(MOTION_STATE)->retain);
 }
 
-// ---- đèn màu WS2812 ----
-static const char* MOOD_CMD = "domisen/living/mood-light/cmd";
-static const char* MOOD_STATE = "domisen/living/mood-light/state";
-
-struct MoodRig {
-  FakeTransport transport;
-  FakeClock clock;
-  FakePixelStrip strip;
-  ColorLight mood{"living/mood-light", strip};
-  Hub hub{"comfort", transport, clock, 5000};
-
-  MoodRig() {
-    strip.setColor(9, 9, 9);  // giả sử thanh đang sáng, begin() phải đưa về tắt
-    hub.add(mood);
-    hub.begin();
-  }
-
-  void expectStrip(uint8_t r, uint8_t g, uint8_t b) {
-    TEST_ASSERT_EQUAL_UINT8(r, strip.last.r);
-    TEST_ASSERT_EQUAL_UINT8(g, strip.last.g);
-    TEST_ASSERT_EQUAL_UINT8(b, strip.last.b);
-  }
-
-  void expectState(const char* json) {
-    const auto* state = transport.last(MOOD_STATE);
-    TEST_ASSERT_NOT_NULL(state);
-    TEST_ASSERT_EQUAL_STRING(json, state->payload.c_str());
-  }
-};
-
-void test_den_mau_tat_luc_khoi_dong() {
-  MoodRig r;
-  r.expectStrip(0, 0, 0);
-  r.transport.simulateConnect();
-  r.expectState("{\"on\":false,\"color\":\"#FFB46B\",\"level\":100}");
-  TEST_ASSERT_TRUE(r.transport.last(MOOD_STATE)->retain);
-  TEST_ASSERT_EQUAL_STRING("domisen/living/mood-light/cmd", r.transport.subscriptions[1].c_str());
-}
-
-// Dòng 1 của bảng lệnh: {"on":true} bật, dùng màu và mức đã nhớ (mặc định #FFB46B, mức 100)
-void test_den_mau_bang_lenh_on_true() {
-  MoodRig r;
-  r.transport.simulateConnect();
-  r.transport.simulateMessage(MOOD_CMD, "{\"on\":true}");
-  r.expectStrip(255, 180, 107);
-  r.expectState("{\"on\":true,\"color\":\"#FFB46B\",\"level\":100}");
-}
-
-// Dòng 2: {"on":false} tắt, nhớ màu và mức cũ
-void test_den_mau_bang_lenh_on_false_nho_mau_va_muc() {
-  MoodRig r;
-  r.transport.simulateConnect();
-  r.transport.simulateMessage(MOOD_CMD, "{\"color\":\"#FF0000\",\"level\":40}");
-  r.transport.simulateMessage(MOOD_CMD, "{\"on\":false}");
-  r.expectStrip(0, 0, 0);
-  r.expectState("{\"on\":false,\"color\":\"#FF0000\",\"level\":40}");
-  r.transport.simulateMessage(MOOD_CMD, "{\"on\":true}");  // bật lại: đúng màu và mức đã nhớ
-  r.expectStrip(102, 0, 0);
-  r.expectState("{\"on\":true,\"color\":\"#FF0000\",\"level\":40}");
-}
-
-// Dòng 3: {"color":"#FF0000"} đổi màu và bật nếu lệnh không kèm on
-void test_den_mau_bang_lenh_color() {
-  MoodRig r;
-  r.transport.simulateConnect();
-  r.transport.simulateMessage(MOOD_CMD, "{\"color\":\"#FF0000\"}");
-  r.expectStrip(255, 0, 0);
-  r.expectState("{\"on\":true,\"color\":\"#FF0000\",\"level\":100}");
-  // kèm on:false thì chỉ đổi màu, vẫn tắt
-  r.transport.simulateMessage(MOOD_CMD, "{\"on\":false,\"color\":\"#00ff00\"}");
-  r.expectStrip(0, 0, 0);
-  r.expectState("{\"on\":false,\"color\":\"#00FF00\",\"level\":100}");  // trả về chữ hoa
-}
-
-// Dòng 4: {"level":40} đổi độ sáng và bật nếu lệnh không kèm on; level 0 tắt, giữ mức cũ
-void test_den_mau_bang_lenh_level() {
-  MoodRig r;
-  r.transport.simulateConnect();
-  r.transport.simulateMessage(MOOD_CMD, "{\"level\":40}");
-  r.expectStrip(102, 72, 43);  // #FFB46B ở mức 40
-  r.expectState("{\"on\":true,\"color\":\"#FFB46B\",\"level\":40}");
-  r.transport.simulateMessage(MOOD_CMD, "{\"level\":0}");
-  r.expectStrip(0, 0, 0);
-  r.expectState("{\"on\":false,\"color\":\"#FFB46B\",\"level\":40}");
-}
-
-void test_den_mau_lenh_sai_bao_loi_va_giu_nguyen() {
-  MoodRig r;
-  r.transport.simulateConnect();
-  r.transport.simulateMessage(MOOD_CMD, "{\"color\":\"#FF0000\",\"level\":40}");
-  int stateCount = r.transport.count(MOOD_STATE);
-  size_t writes = r.strip.history.size();
-  const char* bad[] = {"rac", "{}", "{\"color\":\"đỏ\"}", "{\"color\":\"#GGG\"}", "{\"on\":true,\"color\":\"#FFF\"}",
-                       "{\"level\":\"cao\"}"};
-  for (const char* payload : bad) {
-    r.transport.simulateMessage(MOOD_CMD, payload);
-    const auto* err = r.transport.last("domisen/living/mood-light/error");
-    TEST_ASSERT_NOT_NULL(err);
-    TEST_ASSERT_FALSE(err->retain);
-  }
-  r.expectStrip(102, 0, 0);  // vẫn như cũ
-  TEST_ASSERT_EQUAL(writes, r.strip.history.size());  // không ghi gì ra thanh LED
-  TEST_ASSERT_EQUAL(stateCount, r.transport.count(MOOD_STATE));
-  TEST_ASSERT_EQUAL(6, r.transport.count("domisen/living/mood-light/error"));
-}
-
-void test_den_mau_noi_lai_gui_lai_state() {
-  MoodRig r;
-  r.transport.simulateConnect();
-  r.transport.simulateMessage(MOOD_CMD, "{\"color\":\"#FF0000\",\"level\":40}");
-  r.transport.simulateDisconnect();
-  r.transport.simulateConnect();
-  r.expectState("{\"on\":true,\"color\":\"#FF0000\",\"level\":40}");
-  TEST_ASSERT_TRUE(r.transport.last(MOOD_STATE)->retain);
-  r.expectStrip(102, 0, 0);  // mất mạng thì đèn giữ nguyên
-}
-
 // ---- servo hai vị trí: cửa chính (guard, GPIO4), closed 0 độ, open 90 độ ----
 static const char* DOOR_CMD = "domisen/entrance/door/cmd";
 static const char* DOOR_STATE = "domisen/entrance/door/state";
@@ -1525,29 +1404,6 @@ void test_cua_noi_lai_gui_lai_state() {
   r.transport.simulateDisconnect();
   r.transport.simulateConnect();
   TEST_ASSERT_EQUAL_STRING("{\"position\":\"open\"}", r.transport.last(DOOR_STATE)->payload.c_str());
-}
-
-// Cửa và rèm dùng chung một lớp, chỉ khác id, PwmOutput và danh sách vị trí.
-void test_cua_va_rem_chung_mot_lop() {
-  FakeTransport transport;
-  FakeClock clock;
-  FakePwm doorPwm, curtainPwm;
-  PositionDevice door("entrance/door", doorPwm, {{"closed", 0.0f}, {"open", 90.0f}});
-  PositionDevice curtain("living/curtain", curtainPwm, {{"open", 0.0f}, {"closed", 90.0f}});
-  Hub hub{"comfort", transport, clock, 5000};
-  hub.add(door);
-  hub.add(curtain);
-  hub.begin();
-  transport.simulateConnect();
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, doorPwm.last);     // cửa: closed = 0 độ
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, curtainPwm.last);  // rèm: open = 0 độ, khởi động ở open
-  transport.simulateMessage("domisen/entrance/door/cmd", "{\"position\":\"open\"}");
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, doorPwm.last);
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, curtainPwm.last);  // rèm không đổi
-  transport.simulateMessage("domisen/living/curtain/cmd", "{\"position\":\"closed\"}");
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, curtainPwm.last);  // rèm: closed = 90 độ
-  TEST_ASSERT_EQUAL_STRING("{\"position\":\"closed\"}", transport.last("domisen/living/curtain/state")->payload.c_str());
-  TEST_ASSERT_EQUAL_STRING("{\"position\":\"open\"}", transport.last(DOOR_STATE)->payload.c_str());
 }
 
 // ---- đầu đọc thẻ (sự kiện, không phải trạng thái) ----
@@ -1778,7 +1634,6 @@ int main() {
   RUN_TEST(test_cua_lenh_hop_le_chuyen_va_bao_state);
   RUN_TEST(test_cua_lenh_sai_bao_loi_va_giu_nguyen);
   RUN_TEST(test_cua_noi_lai_gui_lai_state);
-  RUN_TEST(test_cua_va_rem_chung_mot_lop);
   RUN_TEST(test_begin_dang_ky_topic_lenh_va_ping);
   RUN_TEST(test_den_tat_luc_khoi_dong);
   RUN_TEST(test_noi_broker_bao_online_va_trang_thai_retain);
@@ -1861,13 +1716,6 @@ int main() {
   RUN_TEST(test_cham_xen_ke_lenh_mqtt_state_luon_dung_voi_den_that);
   RUN_TEST(test_cam_bien_nhi_phan_chi_doc_va_khong_doi_state_khi_nhan_lenh);
   RUN_TEST(test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai);
-  RUN_TEST(test_den_mau_tat_luc_khoi_dong);
-  RUN_TEST(test_den_mau_bang_lenh_on_true);
-  RUN_TEST(test_den_mau_bang_lenh_on_false_nho_mau_va_muc);
-  RUN_TEST(test_den_mau_bang_lenh_color);
-  RUN_TEST(test_den_mau_bang_lenh_level);
-  RUN_TEST(test_den_mau_lenh_sai_bao_loi_va_giu_nguyen);
-  RUN_TEST(test_den_mau_noi_lai_gui_lai_state);
   RUN_TEST(test_the_su_kien_dau_gui_khong_retain);
   RUN_TEST(test_the_noi_broker_khong_gui_state_the);
   RUN_TEST(test_the_noi_lai_khong_gui_lai_uid_cu);

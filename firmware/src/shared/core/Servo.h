@@ -1,5 +1,5 @@
 // Nguyên lý của servo SG90 điều khiển bằng độ rộng xung. Không biết JSON, MQTT hay chân GPIO.
-// Xem docs/mqtt-topics.md, mục "Servo: cửa, rèm, giàn phơi".
+// Xem docs/mqtt-topics.md, mục "Servo cửa".
 #pragma once
 #include <algorithm>
 

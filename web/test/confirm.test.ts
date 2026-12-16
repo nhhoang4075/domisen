@@ -5,7 +5,7 @@ describe("hỏi lại trước việc khó rút lại", () => {
   test("mở cửa chính thì hỏi, đóng cửa và thiết bị khác thì không", () => {
     expect(commandConfirm("entrance/door", { position: "open" })).toContain("Mở cửa chính");
     expect(commandConfirm("entrance/door", { position: "closed" })).toBeNull();
-    expect(commandConfirm("living/curtain", { position: "open" })).toBeNull();
+    expect(commandConfirm("kitchen/exhaust-fan", { on: true })).toBeNull();
     expect(commandConfirm("living/fan", { on: true })).toBeNull();
   });
 
