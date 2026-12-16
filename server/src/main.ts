@@ -4,6 +4,7 @@
 import { MqttBroker } from "./adapters/mqtt.ts";
 import { PostgresStore } from "./adapters/postgres.ts";
 import { ConfigError, loadConfig } from "./config.ts";
+import { Access } from "./core/access.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
 import { createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes } from "./http.ts";
 import { pwaRoutes } from "./pwa.ts";
@@ -68,7 +69,10 @@ async function main(): Promise<void> {
   const boardWatch = new BoardWatch({ domisen, clock: systemClock, timers: systemTimers, log });
   boardWatch.start();
 
+  const access = new Access(config.accessPin, systemClock);
+  if (!access.required) log.warn("Chưa đặt ACCESS_PIN: ai vào được địa chỉ này cũng điều khiển được nhà (kể cả mở cửa).");
   const server = createHttpServer({
+    access,
     domisen,
     store,
     broker,

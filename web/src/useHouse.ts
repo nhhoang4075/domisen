@@ -2,6 +2,7 @@
 
 import { useEffect, useReducer, useState } from "react";
 import { api } from "./api.ts";
+import { wsQuery } from "./auth.ts";
 import { applyMessage, EMPTY_VIEW, mergeEvents, type HouseView } from "./houseState.ts";
 import { notify } from "./notify.ts";
 import { settlePending } from "./pending.ts";
@@ -45,7 +46,7 @@ export function useHouse(): { view: HouseView; connection: Connection } {
     const connect = () => {
       setConnection("connecting");
       const scheme = location.protocol === "https:" ? "wss" : "ws";
-      socket = new WebSocket(`${scheme}://${location.host}/ws`);
+      socket = new WebSocket(`${scheme}://${location.host}/ws${wsQuery()}`);
       socket.onopen = () => {
         attempt = 0;
         setConnection("open");
