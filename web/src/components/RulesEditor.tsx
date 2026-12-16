@@ -6,7 +6,9 @@ import { api, del, post, put } from "../api.ts";
 import { notify, reportError } from "../notify.ts";
 import { describeRule, fieldLabel, RULE_TEMPLATES, type Action, type Condition, type RuleInput, type UserRule } from "../rulesText.ts";
 import { DEVICES, findDevice, isReadOnly, positionLabel } from "../shared.ts";
+import { asSchedule, describeSchedule } from "../schedule.ts";
 import { MODE_BUTTONS } from "./ModeBar.tsx";
+import { ScheduleForm } from "./ScheduleForm.tsx";
 
 type FieldType = "number" | "boolean" | "string";
 interface FieldDevice {
@@ -80,13 +82,15 @@ export function RulesEditor() {
         </div>
       )}
 
+      {!editing && <ScheduleForm onSaved={load} />}
+
       {rules?.length === 0 && <p className="muted">Chưa có luật nào.</p>}
       <ul className="rules">
         {rules?.map((r) => (
           <li key={r.id} className={r.enabled ? "" : "disabled"}>
             <div>
               <strong>{r.name}</strong>
-              <p className="muted">{describeRule(r)}</p>
+              <p className="muted">{scheduleText(r)}</p>
             </div>
             <div className="row">
               <button onClick={() => toggle(r)}>{r.enabled ? "Tắt luật" : "Bật luật"}</button>
@@ -101,6 +105,12 @@ export function RulesEditor() {
     </section>
   );
 }
+
+/** Luật hẹn giờ thì ghi "Mỗi ngày lúc ...", luật khác ghi "Nếu ... thì ...". */
+const scheduleText = (r: UserRule) => {
+  const schedule = asSchedule(r);
+  return schedule ? describeSchedule(schedule) : describeRule(r);
+};
 
 const strip = (r: UserRule): RuleInput => ({ name: r.name, enabled: r.enabled, conditions: r.conditions, actions: r.actions });
 
