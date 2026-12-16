@@ -13,6 +13,8 @@ export interface Config {
   tls?: { certFile: string; keyFile: string };
   /** Có thì web và API đòi nhập PIN này. Không có thì ai vào được địa chỉ cũng điều khiển được. */
   accessPin?: string;
+  /** Có thì server gửi thông báo đẩy về điện thoại. Tạo khóa: `bunx web-push generate-vapid-keys`. */
+  vapid?: { subject: string; publicKey: string; privateKey: string };
 }
 
 export class ConfigError extends Error {}
@@ -38,6 +40,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const accessPin = env.ACCESS_PIN || undefined;
   const problem = accessPin === undefined ? undefined : pinProblem(accessPin);
   if (problem) throw new ConfigError(problem);
+  const vapidKeys = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
+  const vapidSet = vapidKeys.filter((k) => env[k]);
+  if (vapidSet.length > 0 && vapidSet.length < vapidKeys.length) {
+    throw new ConfigError(
+      `Muốn bật thông báo đẩy thì điền cả ba: ${vapidKeys.join(", ")} (đang thiếu ${vapidKeys.filter((k) => !env[k]).join(", ")}), không thì bỏ trống cả ba.`,
+    );
+  }
   return {
     mqttUrl: env.MQTT_URL!,
     mqttUsername: env.MQTT_USERNAME!,
@@ -45,6 +54,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     databaseUrl: env.DATABASE_URL!,
     port,
     ...(accessPin ? { accessPin } : {}),
+    ...(vapidSet.length === 3
+      ? { vapid: { subject: env.VAPID_SUBJECT!, publicKey: env.VAPID_PUBLIC_KEY!, privateKey: env.VAPID_PRIVATE_KEY! } }
+      : {}),
     ...(certFile && keyFile ? { tls: { certFile, keyFile } } : {}),
   };
 }
