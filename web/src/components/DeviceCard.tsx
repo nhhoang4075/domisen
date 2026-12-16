@@ -54,7 +54,12 @@ export function DeviceCard({ device, snapshot, online }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
   const look = lookOf(device, state);
-  const { control, extra } = state ? parts(device, state, !online) : { control: <span className="muted">Chưa có dữ liệu</span>, extra: null };
+// Board mất kết nối thì không hiện giá trị cũ như thể còn đúng (hướng dẫn của Apple Home): nói rõ là không có tín hiệu.
+  const { control, extra } = !state
+    ? { control: <span className="muted">Chưa có dữ liệu</span>, extra: null }
+    : !online
+      ? { control: <span className="muted">Không có tín hiệu</span>, extra: null }
+      : parts(device, state, false);
   return (
     <article className={`device ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
       <span className="device-icon">
@@ -78,7 +83,8 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, disabled: boo
   const only = (control: ReactNode) => ({ control, extra: null });
   switch (device.kind) {
     case "dimmer":
-      return { control: toggle, extra: level };
+      // Thanh trượt chỉ hiện khi đang bật (như Apple Home): tắt thì chỉ còn công tắc, gọn và khỏi tưởng đang chạy.
+      return { control: toggle, extra: state.on === true ? level : null };
     case "switch":
       return only(toggle);
     case "position":
@@ -198,7 +204,7 @@ function Reading({ value, unit, label }: { value: unknown; unit: string; label: 
   );
 }
 
-const BINARY_LABELS: Record<string, [string, string]> = {
+export const BINARY_LABELS: Record<string, [string, string]> = {
   motion: ["Có chuyển động", "Không có ai"],
   open: ["Đang mở", "Đang đóng"],
   raining: ["Đang mưa", "Không mưa"],
