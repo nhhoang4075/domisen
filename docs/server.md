@@ -35,7 +35,19 @@ Biến môi trường, Bun tự đọc file `server/.env` (sao từ `server/.env
 | `MQTT_USERNAME`, `MQTT_PASSWORD` | có | Tài khoản trong `broker/passwd` |
 | `DATABASE_URL` | có | Ví dụ `postgres://postgres:postgres@localhost:5432/domisen` |
 | `PORT` | không | Cổng HTTP, mặc định `3000` |
+| `ACCESS_PIN` | không | PIN dùng chung, 4 đến 32 ký tự. Đặt thì web và API đòi nhập PIN (mục "Khóa truy cập"); để trống là không khóa và server ghi cảnh báo lúc khởi động. Đặt PIN quá ngắn thì server dừng |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | không | Đường dẫn chứng chỉ và khóa (PEM). Điền cả hai thì server chạy HTTPS và WebSocket `wss` ở cùng cổng; điền một thì dừng. Cần khi cài dashboard lên điện thoại (`web/README.md`) |
+
+## Khóa truy cập
+
+Có `ACCESS_PIN` thì mọi đường dẫn `/api/*` và `/ws` đòi token, trừ `GET /api/health`, `GET /api/auth` và `POST /api/login`.
+Trang web (`/`) và file app (`/sw.js`, `/icons/*`) vẫn mở để màn nhập PIN hiện được.
+
+- Đăng nhập: `POST /api/login` với `{"pin":"..."}` trả `{"token":"..."}`. Gửi token ở tiêu đề `Authorization: Bearer <token>`; WebSocket gửi `?token=<token>` vì trình duyệt không đặt được tiêu đề cho WebSocket.
+- Token có dạng `<hạn>.<chữ ký>`, sống 30 ngày, ký HMAC-SHA256 bằng khóa suy ra từ PIN. Server khởi động lại vẫn dùng được token cũ; đổi PIN thì mọi token cũ mất hiệu lực.
+- Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
+- Token nằm trong địa chỉ WebSocket nên có thể lọt vào log của proxy. Dùng HTTPS (`TLS_*`) khi mở ra ngoài mạng nhà.
+- Không đặt PIN: không khóa, như trước.
 
 ## Nhận tin MQTT
 
@@ -181,11 +193,13 @@ Lệnh gửi **không retain**. Mất broker thì từ chối lệnh (HTTP 503) 
 
 ## API REST
 
-Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt.
+Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_PIN`, mọi đường dẫn dưới đây (trừ ba đường ghi "Không cần token") trả `401` nếu thiếu hoặc sai token.
 
 | Phương thức, đường dẫn | Trả về |
 |---|---|
-| `GET /api/health` | `{"ok":true,"broker":true}` (`broker`: đang nối broker không) |
+| `GET /api/health` | `{"ok":true,"broker":true}` (`broker`: đang nối broker không). Không cần token |
+| `GET /api/auth` | `{"required":true}`: server có đòi PIN không. Không cần token |
+| `POST /api/login` | `{"pin":"..."}` → `{"token":"..."}`. `401` PIN sai; `429` bị khóa tạm, xem mục "Khóa truy cập". Không cần token |
 | `GET /api/devices` | `{"rooms":{...},"devices":[...]}`: danh sách thiết bị (id, số, tên, board, loại) |
 | `GET /api/state` | Ảnh chụp trạng thái: `devices` (state và lúc nhận), `nodes`, `alerts` |
 | `POST /api/devices/<phòng>/<thiết-bị>/cmd` | Thân là lệnh như trong `docs/mqtt-topics.md`. `202` `{"ok":true,"command":{...}}`; `400` lệnh sai; `503` mất broker |
@@ -210,7 +224,7 @@ và `GET /icons/<tên>` (biểu tượng trong `web/public/icons`, manifest tr�
 
 ## WebSocket `/ws`
 
-Chỉ server gửi, web ra lệnh qua REST. Mỗi tin là JSON có `type`:
+Có `ACCESS_PIN` thì địa chỉ phải kèm `?token=<token>`, không thì `401`. Chỉ server gửi, web ra lệnh qua REST. Mỗi tin là JSON có `type`:
 
 | `type` | Khi nào | Nội dung |
 |---|---|---|

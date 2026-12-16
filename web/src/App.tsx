@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BOARD_LABELS } from "./boards.ts";
+import { getToken, lock } from "./auth.ts";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
 import { BoardsPanel } from "./components/BoardsPanel.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
@@ -61,6 +62,11 @@ export function App() {
           ))}
         </nav>
         <ThemeSwitch />
+        {getToken() && (
+          <button className="lock-button" onClick={lock} title="Khóa lại, lần sau phải nhập PIN">
+            Khóa
+          </button>
+        )}
       </header>
       <AlertBanner alerts={view.alerts} />
       <div className="subbar">

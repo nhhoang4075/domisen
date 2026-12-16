@@ -1,5 +1,7 @@
 // Gọi API REST của server (cùng địa chỉ với trang web). Mô tả API: docs/server.md, mục "API REST".
 
+import { authHeaders, getToken, lock } from "./auth.ts";
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -14,13 +16,15 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   try {
     res = await fetch(path, {
       method: init?.method ?? "GET",
-      headers: init?.body === undefined ? undefined : { "content-type": "application/json" },
+      headers: { ...authHeaders(), ...(init?.body === undefined ? {} : { "content-type": "application/json" }) },
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
     throw new ApiError(0, "Không gọi được server. Server còn chạy không?");
   }
   const data = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
+  // Đang có token mà server không nhận (hết hạn, đổi PIN): quay về màn nhập PIN.
+  if (res.status === 401 && getToken() && path !== "/api/login") lock();
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `Server trả lỗi ${res.status}`);
   return data as T;
 }

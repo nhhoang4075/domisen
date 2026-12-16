@@ -1,6 +1,8 @@
 // Đọc cấu hình từ biến môi trường (Bun tự nạp file server/.env).
 // Thiếu cấu hình thì dừng và nói rõ thiếu gì, không âm thầm chạy với giá trị đoán.
 
+import { pinProblem } from "./core/access.ts";
+
 export interface Config {
   mqttUrl: string;
   mqttUsername: string;
@@ -9,6 +11,8 @@ export interface Config {
   port: number;
   /** Có thì server chạy HTTPS (cần để cài app trên điện thoại và dùng micro qua IP). */
   tls?: { certFile: string; keyFile: string };
+  /** Có thì web và API đòi nhập PIN này. Không có thì ai vào được địa chỉ cũng điều khiển được. */
+  accessPin?: string;
 }
 
 export class ConfigError extends Error {}
@@ -31,12 +35,16 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   if (Boolean(certFile) !== Boolean(keyFile)) {
     throw new ConfigError("Muốn chạy HTTPS thì điền cả TLS_CERT_FILE và TLS_KEY_FILE, không thì bỏ trống cả hai.");
   }
+  const accessPin = env.ACCESS_PIN || undefined;
+  const problem = accessPin === undefined ? undefined : pinProblem(accessPin);
+  if (problem) throw new ConfigError(problem);
   return {
     mqttUrl: env.MQTT_URL!,
     mqttUsername: env.MQTT_USERNAME!,
     mqttPassword: env.MQTT_PASSWORD!,
     databaseUrl: env.DATABASE_URL!,
     port,
+    ...(accessPin ? { accessPin } : {}),
     ...(certFile && keyFile ? { tls: { certFile, keyFile } } : {}),
   };
 }
