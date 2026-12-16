@@ -22,21 +22,28 @@ export class House {
   }
 
   node(board: string): NodeSnapshot {
-    return this.nodes.get(board) ?? { status: "unknown", uptime: null, at: new Date(0).toISOString() };
+    return this.nodes.get(board) ?? { status: "unknown", uptime: null, at: new Date(0).toISOString(), lastSeen: null };
   }
 
   setNodeStatus(board: string, status: "online" | "offline", at: Date): NodeSnapshot {
     const prev = this.node(board);
     // Mất kết nối thì uptime không còn đúng nữa.
     const uptime = status === "offline" ? null : prev.uptime;
-    this.nodes.set(board, { status, uptime, at: at.toISOString() });
+    // Tin "offline" là do broker gửi thay board (last will), nên không tính là board vừa gửi tin.
+    const lastSeen = status === "online" ? at.toISOString() : prev.lastSeen;
+    this.nodes.set(board, { status, uptime, at: at.toISOString(), lastSeen });
     return prev;
   }
 
   setNodeUptime(board: string, uptime: number, at: Date): void {
     const prev = this.node(board);
     // Board gửi uptime chỉ khi đang nối broker, nên có uptime nghĩa là online (kể cả khi server khởi động sau board).
-    this.nodes.set(board, { status: "online", uptime, at: prev.status === "online" ? prev.at : at.toISOString() });
+    this.nodes.set(board, {
+      status: "online",
+      uptime,
+      at: prev.status === "online" ? prev.at : at.toISOString(),
+      lastSeen: at.toISOString(),
+    });
   }
 
   snapshot(alerts: Alert[]): Snapshot {

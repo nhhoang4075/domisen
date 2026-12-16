@@ -9,7 +9,7 @@ describe("trạng thái nhà từ tin WebSocket", () => {
     let v = applyMessage(EMPTY_VIEW, {
       type: "snapshot",
       devices: { "living/fan": { state: { on: false, level: 0 }, at: "t0" } },
-      nodes: { comfort: { status: "online", uptime: 5, at: "t0" } },
+      nodes: { comfort: { status: "online", uptime: 5, at: "t0", lastSeen: "t0" } },
       alerts: [],
       mode: "sleep",
     });
@@ -22,7 +22,7 @@ describe("trạng thái nhà từ tin WebSocket", () => {
   });
 
   test("node, alerts, mode, card", () => {
-    let v = applyMessage(EMPTY_VIEW, { type: "node", board: "guard", node: { status: "offline", uptime: null, at: "t" } });
+    let v = applyMessage(EMPTY_VIEW, { type: "node", board: "guard", node: { status: "offline", uptime: null, at: "t", lastSeen: null } });
     v = applyMessage(v, { type: "alerts", alerts: [{ id: "gas", severity: "alarm", message: "Có gas", since: "t" }] });
     v = applyMessage(v, { type: "mode", mode: "away" });
     v = applyMessage(v, { type: "card", uid: "A3F2", known: false, name: null, at: "t" });
