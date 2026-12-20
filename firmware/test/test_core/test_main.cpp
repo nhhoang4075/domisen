@@ -3,6 +3,7 @@
 #include <shared/core/Gas.h>
 #include <shared/core/Hysteresis.h>
 #include <shared/core/LightSensor.h>
+#include <shared/core/LinkRecovery.h>
 #include <shared/core/Light.h>
 #include <shared/core/DisplayText.h>
 
@@ -234,6 +235,31 @@ void test_quat_kick_start_chi_khi_dung_yen_len_duty_thap() {
   TEST_ASSERT_FALSE(fanNeedsKick(0.0f, 0.0f));    // vẫn tắt
 }
 
+void test_hoi_phuc_mang_chua_du_thoi_gian_thi_chua_lam() {
+  TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(29999, 0, 0, 30000));
+}
+
+void test_hoi_phuc_mang_du_thoi_gian_thi_lam() {
+  TEST_ASSERT_TRUE(domisen::core::shouldRecoverLink(30000, 0, 0, 30000));
+}
+
+void test_hoi_phuc_mang_khong_lam_don_dap_sau_lan_truoc() {
+  // Mất kết nối từ 0, đã hồi phục lúc 30000: tới 59999 chưa làm lại, 60000 mới làm.
+  TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(59999, 0, 30000, 30000));
+  TEST_ASSERT_TRUE(domisen::core::shouldRecoverLink(60000, 0, 30000, 30000));
+}
+
+void test_hoi_phuc_mang_noi_lai_duoc_thi_tinh_lai_tu_dau() {
+  // Vừa nối được lúc 100000: 20 giây sau chưa hồi phục dù lần hồi phục trước đã lâu.
+  TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(120000, 100000, 30000, 30000));
+}
+
+void test_hoi_phuc_mang_dung_khi_millis_quay_vong() {
+  const unsigned long nearWrap = 0xFFFFFFFFul - 5000;  // 5 giây trước khi quay vòng
+  TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(nearWrap + 20000, nearWrap, nearWrap, 30000));
+  TEST_ASSERT_TRUE(domisen::core::shouldRecoverLink(nearWrap + 30000, nearWrap, nearWrap, 30000));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_mac_dinh_tat_muc_100);
@@ -263,5 +289,10 @@ int main() {
   RUN_TEST(test_quat_kick_start_chi_khi_dung_yen_len_duty_thap);
   RUN_TEST(test_servo_duty_ba_goc);
   RUN_TEST(test_servo_goc_ngoai_khoang_bi_cat);
+  RUN_TEST(test_hoi_phuc_mang_chua_du_thoi_gian_thi_chua_lam);
+  RUN_TEST(test_hoi_phuc_mang_du_thoi_gian_thi_lam);
+  RUN_TEST(test_hoi_phuc_mang_khong_lam_don_dap_sau_lan_truoc);
+  RUN_TEST(test_hoi_phuc_mang_noi_lai_duoc_thi_tinh_lai_tu_dau);
+  RUN_TEST(test_hoi_phuc_mang_dung_khi_millis_quay_vong);
   return UNITY_END();
 }
