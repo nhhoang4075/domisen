@@ -42,7 +42,7 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 
 **16/12/2026, chủ dự án quyết định:** bỏ cảm biến chuyển động PIR HC-SR501 (#6, GPIO39) khỏi comfort vì không dùng. GPIO39 để trống. Số thiết bị 6 để trống, không đánh số lại.
 
-**16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. Ba chân này không còn dùng; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
+**16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. **21/12/2026, chủ dự án quyết định lắp lại servo giàn phơi (#17, GPIO32)**, nên giàn phơi được khôi phục ở firmware, server và web; rèm và WS2812 vẫn bỏ. Các chân GPIO13 và GPIO33 không còn dùng cho thiết bị đã bỏ; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
 
 **07/11/2026, chủ dự án duyệt** (đề xuất trong `docs/so-do-noi-chan.html`). Mục tiêu: dây của cùng một thiết bị nằm sát nhau, đúng thứ tự chân trên module, ít bắt chéo, thiết bị cùng phòng nằm gần nhau. Với bảng cũ, guard có 11 chỗ dây bắt chéo, bảng mới còn 1 (SDA/SCL của OLED, do thứ tự chân module khác cổng I2C); comfort cả hai bảng đều 0.
 

@@ -9,7 +9,7 @@ MQTT `docs/mqtt-topics.md`, server `docs/server.md`, web `web/README.md`.
 flowchart LR
   subgraph house["Mô hình nhà"]
     guard["ESP32 guard<br/>cửa, thẻ từ, OLED, gas, còi,<br/>quạt hút, cửa sổ"]
-    comfort["ESP32 comfort<br/>đèn, quạt, DHT22, quang trở,<br/>mưa, nút chạm"]
+    comfort["ESP32 comfort<br/>đèn, quạt, DHT22, quang trở,<br/>mưa, giàn phơi, nút chạm"]
   end
   subgraph laptop["Laptop chạy hệ thống"]
     broker["Mosquitto<br/>broker MQTT, cổng 1883"]
@@ -33,7 +33,7 @@ Bốn lớp IoT: **thiết bị** (cảm biến, cơ cấu chấp hành trên ha
 | Việc | Ở đâu | Vì sao |
 |---|---|---|
 | Có gas thì bật còi và quạt hút | Board guard | An toàn: vẫn chạy khi mất WiFi hay server tắt |
-| Trời tối thì bật đèn, nóng thì bật quạt | Server (luật cố định) | Tiện nghi: chỉnh ngưỡng trên web được, không cần nạp lại board |
+| Trời tối thì bật đèn, nóng thì bật quạt, mưa thì thu giàn phơi | Server (luật cố định) | Tiện nghi: chỉnh ngưỡng trên web được, không cần nạp lại board |
 | Chế độ Về nhà, Đi ngủ, Tiếp khách, Vắng nhà | Server | Một lệnh làm nhiều thiết bị trên cả hai board |
 | Quẹt thẻ mở cửa | Board đọc thẻ, server kiểm tra thẻ và bật "Về nhà" | Danh sách thẻ sửa trên web |
 | Chống trộm khi vắng nhà | Server | Cần biết chế độ, nối cảm biến board này với còi board kia |

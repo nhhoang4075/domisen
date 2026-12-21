@@ -207,7 +207,13 @@ Lệnh `{"position":"open"}`, state `{"position":"open"}` (retain). Tên vị tr
 Góc là hằng số trong `main.cpp`, chủ dự án chỉnh khi lắp cơ khí. Servo cần 5V từ adapter, không lấy từ ESP32 (xem `docs/gpio.md`).
 Điều khiển bằng PWM 50 Hz, xung 0,5 ms (0 độ) đến 2,4 ms (180 độ), bằng cổng `PwmOutput` và `Esp32Pwm(pin, kênh, 50, 16)` đã có, **không thêm thư viện servo**. Servo cửa dùng kênh LEDC 2.
 
-Rèm (`living/curtain`, #14) và giàn phơi (`balcony/clothesline`, #17) từng có trong thiết kế nhưng đã **bỏ khi lắp mạch**, nên không còn topic, thiết bị hay luật tự động nào cho chúng.
+Rèm (`living/curtain`, #14) từng có trong thiết kế nhưng đã **bỏ khi lắp mạch**, nên không còn topic, thiết bị hay luật tự động nào cho nó.
+
+## Servo giàn phơi (đã làm: #17, khôi phục 21/12/2026)
+
+`balcony/clothesline`, comfort, GPIO32, kênh LEDC 3. Giàn phơi có **hai vị trí có tên**: `in` (thu vào, 90 độ) và `out` (đưa ra, 0 độ). Chủ dự án đảo chiều so với bản đầu (17/12/2026) cho khớp với cách lắp cơ khí. Góc là hằng số `kClotheslineInDeg`, `kClotheslineOutDeg` trong `comfort/main.cpp`, chỉnh khi lắp.
+
+Lệnh `{"position":"in"}`, state `{"position":"in"}` (retain). Tên vị trí không có trong bảng thì báo lỗi và giữ nguyên. Khởi động ở vị trí **đầu tiên** của hàng (`in`). Servo cần 5V từ adapter (xem `docs/gpio.md`). Luật `autoClothesline` trên server: trời mưa thì gửi `{"position":"in"}` (xem `docs/server.md`).
 
 ## Màn hình OLED (đã làm: #8)
 
@@ -248,9 +254,10 @@ Khi quẹt thẻ: gửi `domisen/entrance/card-reader/state` là `{"uid":"A3F219
 | 12 | `bedroom/window` | guard |
 | 13 | `kitchen/gas` | guard |
 | 16 | `balcony/rain` | comfort |
+| 17 | `balcony/clothesline` | comfort |
 | 19 | `living/wall-button` | comfort |
 
-Các số 14 (rèm), 15 (vòng LED WS2812) và 17 (giàn phơi) đã bỏ khi lắp mạch; không đánh số lại để số của các thiết bị còn lại giữ nguyên trong kế hoạch và bản vẽ mặt bằng.
+Các số 14 (rèm) và 15 (vòng LED WS2812) đã bỏ khi lắp mạch (số 17 giàn phơi được khôi phục ngày 21/12/2026); không đánh số lại để số của các thiết bị còn lại giữ nguyên trong kế hoạch và bản vẽ mặt bằng.
 
 ## Topic của board (node)
 
