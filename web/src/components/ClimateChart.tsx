@@ -21,6 +21,10 @@ const REFRESH_SECONDS = 30;
 export const GAS_ALARM_ON = 1200;
 export const GAS_ALARM_OFF = 1000;
 
+/** Ngưỡng mưa của board (firmware/src/comfort/main.cpp: kRainWetBelowRaw, kRainDryAtOrAboveRaw). Số càng thấp càng ướt. */
+export const RAIN_WET_BELOW = 3300;
+export const RAIN_DRY_FROM = 3800;
+
 interface ReadingPoint {
   at: string;
   value: number | null;
@@ -33,6 +37,7 @@ export function ClimateChart() {
   const [climate, setClimate] = useState<ClimatePoint[] | undefined>();
   const [gas, setGas] = useState<ReadingPoint[] | undefined>();
   const [light, setLight] = useState<ReadingPoint[] | undefined>();
+  const [rain, setRain] = useState<ReadingPoint[] | undefined>();
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
@@ -45,6 +50,7 @@ export function ClimateChart() {
       void run<ClimatePoint[]>(`/api/climate/history?minutes=${minutes}`, setClimate);
       void run<ReadingPoint[]>(`/api/history?device=kitchen/gas&field=ppm_raw&minutes=${minutes}`, setGas);
       void run<ReadingPoint[]>(`/api/history?device=living/light-sensor&field=light_raw&minutes=${minutes}`, setLight);
+      void run<ReadingPoint[]>(`/api/history?device=balcony/rain&field=rain_raw&minutes=${minutes}`, setRain);
     };
     load();
     const t = setInterval(load, REFRESH_SECONDS * 1000);
@@ -84,6 +90,22 @@ export function ClimateChart() {
         />
         <ChartCard title="Ánh sáng" room="Phòng khách" points={light && toPoints(light)} unit="" decimals={0} color="var(--series-violet)" long={long} />
       </div>
+      <div className="second">
+        <ChartCard
+          title="Mưa"
+          room="Ban công"
+          note="Số càng thấp càng ướt"
+          points={rain && toPoints(rain)}
+          unit=""
+          decimals={0}
+          color="var(--series-blue)"
+          long={long}
+          lines={[
+            { value: RAIN_DRY_FROM, label: `Khô từ ${RAIN_DRY_FROM}`, color: "var(--control)" },
+            { value: RAIN_WET_BELOW, label: `Ướt dưới ${RAIN_WET_BELOW}`, color: "var(--warn)" },
+          ]}
+        />
+      </div>
     </>
   );
 }
@@ -98,11 +120,12 @@ interface Line {
 
 const fmt = (v: number, decimals: number) => v.toFixed(decimals).replace(".", ",");
 
-function ChartCard({ title, room, points, unit, decimals, color, long, lines = [], baseline }: { title: string; room: string; points: Point[] | undefined; unit: string; decimals: number; color: string; long: boolean; lines?: Line[]; baseline?: boolean }) {
+function ChartCard({ title, room, note, points, unit, decimals, color, long, lines = [], baseline }: { title: string; note?: string; room: string; points: Point[] | undefined; unit: string; decimals: number; color: string; long: boolean; lines?: Line[]; baseline?: boolean }) {
   const s = points && stats(points);
   const value = (v: number) => `${fmt(v, decimals)}${unit}`;
   return (
     <Panel title={title} tag={<Tag>{room}</Tag>}>
+      {note && <p className="sub chartnote">{note}</p>}
       {!points && <p className="sub">Đang tải...</p>}
       {points && !s && <p className="sub">Chưa có số đo trong khoảng này.</p>}
       {points && s && (

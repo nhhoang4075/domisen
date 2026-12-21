@@ -15,7 +15,7 @@ Khi chạy `bun run dev` trong `server/`, sửa file trong `web/src` thì trang 
 | Thẻ (địa chỉ) | Có gì |
 |---|---|
 | Nhà (`#nha`) | Mặt bằng nhà bấm được (vị trí theo bản vẽ trong `docs/plan`), bấm phòng để xem và điều khiển thiết bị của phòng, "Gần đây", ai vừa về lúc nào (từ lần quẹt thẻ gần nhất), nhiệt độ, độ ẩm |
-| Biểu đồ (`#bieu-do`) | Nhiệt độ, độ ẩm, khí gas (kèm vạch báo động 1200 và ngừng báo 1000, "mức nền") và ánh sáng; 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số |
+| Biểu đồ (`#bieu-do`) | Nhiệt độ, độ ẩm, khí gas (kèm vạch báo động 1200 và ngừng báo 1000, "mức nền"), ánh sáng và mưa (kèm vạch ướt dưới 3300, khô từ 3800); 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số |
 | Tự động (`#tu-dong`) | Luật có sẵn của server (bật tắt, ngưỡng) và luật tự tạo "Nếu ... thì ...", hẹn giờ, luật mẫu |
 | Nhật ký (`#nhat-ky`) | Lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy; chia theo ngày, lọc, xem trang cũ hơn, xuất CSV |
 | Cài đặt (`#cai-dat`) | Bo mạch, thẻ từ, giao diện sáng/tối/tự động, thông báo đẩy, khóa PIN, nút giả lập rò gas cho demo |
@@ -116,7 +116,7 @@ Chi tiết và giới hạn: `docs/server.md`, mục "Thông báo đẩy".
 ### Mất kết nối
 
 App không có dữ liệu riêng: mọi trạng thái lấy từ server. Mất WiFi hoặc server tắt thì app vẫn mở được khung trang
-(Cách 2), hiện "Mất kết nối server, đang nối lại" và tự nối lại khi có mạng. Service worker (`public/sw.js`) không bao giờ
+(Cách 2), hiện "Mất kết nối máy chủ, đang nối lại" và tự nối lại khi có mạng. Service worker (`public/sw.js`) không bao giờ
 lưu đệm API hay WebSocket, nên trạng thái thiết bị trên app luôn là thật.
 
 ## Cấu trúc

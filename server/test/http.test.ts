@@ -77,6 +77,7 @@ describe("REST", () => {
   test("GET /api/history: chỉ nhận cặp thiết bị và trường được phép", async () => {
     const { url, domisen } = start();
     expect(await (await fetch(url("/api/history?device=kitchen/gas&field=ppm_raw&minutes=60"))).json()).toEqual([]);
+    expect(await (await fetch(url("/api/history?device=balcony/rain&field=rain_raw&minutes=60"))).json()).toEqual([]);
     for (const q of ["", "?device=kitchen/gas", "?device=kitchen/gas&field=alarm", "?device=living/fan&field=level", "?device=kitchen/gas%27--&field=ppm_raw"]) {
       expect((await fetch(url(`/api/history${q}`))).status).toBe(400);
     }

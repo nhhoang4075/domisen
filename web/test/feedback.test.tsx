@@ -44,10 +44,11 @@ describe("lệnh đang chờ board", () => {
     expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).not.toContain("đang gửi...");
   });
 
-  test("board mất kết nối thì chỉ hiện 'board mất kết nối', không hiện chờ", () => {
+  test("bo mạch mất kết nối thì ô thiết bị chỉ ghi 'Không có tín hiệu', không hiện chờ", () => {
     startPending("living/fan", () => {});
     const html = renderToString(<DeviceCard device={fan} snapshot={snapshot} online={false} />);
-    expect(html).toContain("board mất kết nối");
+    expect(html).toContain("Không có tín hiệu");
+    expect(html).not.toContain("mất kết nối");
     expect(html).not.toContain("đang gửi...");
   });
 

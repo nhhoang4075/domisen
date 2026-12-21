@@ -20,12 +20,12 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
       body: init?.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {
-    throw new ApiError(0, "Không gọi được server. Server còn chạy không?");
+    throw new ApiError(0, "Không gọi được máy chủ. Máy chủ còn chạy không?");
   }
   const data = (await res.json().catch(() => undefined)) as { error?: string } | undefined;
   // Đang có token mà server không nhận (hết hạn, đổi PIN): quay về màn nhập PIN.
   if (res.status === 401 && getToken() && path !== "/api/login") lock();
-  if (!res.ok) throw new ApiError(res.status, data?.error ?? `Server trả lỗi ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, data?.error ?? `Máy chủ trả lỗi ${res.status}`);
   return data as T;
 }
 

@@ -46,10 +46,10 @@ export function Root() {
         <Logo size={56} />
         <h1>Domisen</h1>
         {gate === "checking" ? (
-          <p className="sub">Đang nối server...</p>
+          <p className="sub">Đang nối máy chủ...</p>
         ) : (
           <>
-            <p className="err">Không nối được server. Server còn chạy không?</p>
+            <p className="err">Không nối được máy chủ. Máy chủ còn chạy không?</p>
             <button type="button" className="btn ink" onClick={check}>
               Thử lại
             </button>

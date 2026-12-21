@@ -52,7 +52,7 @@ Trang web (`/`) và file app (`/sw.js`, `/icons/*`) vẫn mở để màn nhập
 
 ## Thông báo đẩy
 
-Báo động hiện về điện thoại (Web Push) kể cả khi không mở trang. Cần `VAPID_*` (mục "Cấu hình"), trang mở bằng HTTPS hoặc `localhost`, và trên iPhone phải thêm Domisen vào Màn hình chính (iOS 16.4 trở lên). Không đặt `VAPID_*` thì tính năng tắt và web hiện "Server chưa bật thông báo đẩy".
+Báo động hiện về điện thoại (Web Push) kể cả khi không mở trang. Cần `VAPID_*` (mục "Cấu hình"), trang mở bằng HTTPS hoặc `localhost`, và trên iPhone phải thêm Domisen vào Màn hình chính (iOS 16.4 trở lên). Không đặt `VAPID_*` thì tính năng tắt và web hiện "Máy chủ chưa bật thông báo đẩy".
 
 - Thiết bị bật thông báo ở tab Cài đặt; trình duyệt đưa `endpoint` và khóa, server lưu ở bảng `push_subscriptions`.
 - Server gửi khi một cảnh báo mức `alarm` **vừa bật** (gas, đột nhập, board mất kết nối hơn 5 phút...), mỗi lần bật gửi một lần; tắt rồi bật lại thì gửi lại. Cảnh báo mức `warning` chỉ hiện trên web. Cảnh báo đã có sẵn lúc server khởi động không bị gửi lại.
@@ -81,7 +81,7 @@ Server đăng ký `domisen/#` mỗi lần nối broker.
 | `node` | Board đổi `online`/`offline` | `warning` khi mất, `info` khi nối |
 | `device` | `bedroom/window` đổi `open`, `entrance/door` đổi `position` (không tính lần đầu) | `info` |
 | `device-error` | Board gửi `.../error` | `warning` |
-| `command` | Server gửi lệnh, kèm nguồn (`Web`, `Luật`, `Chế độ`, `An ninh`, `Server`) | `info` |
+| `command` | Máy chủ gửi lệnh, kèm nguồn (`Web`, `Luật`, `Chế độ`, `An ninh`, `Máy chủ`) | `info` |
 | `mode` | Đổi chế độ | `info` |
 | `card` | Quẹt thẻ; `data` có `uid` và `name` (tên thẻ, chỉ khi thẻ đã đăng ký), web dùng để hiện "ai về lúc nào" | `info` thẻ đúng, `warning` thẻ lạ |
 | `intrusion` | Đột nhập khi vắng nhà; bật `away` lúc cửa sổ mở | `alarm`; `warning` |
@@ -100,7 +100,7 @@ Cảnh báo là thứ đang còn hiệu lực, hiện ở đầu dashboard, khá
 | `node:<board>` (`alarm`) | Như dòng `node:<board>` ở trên nhưng board đã `offline` hơn 5 phút: cùng `id`, nâng từ `warning` lên `alarm` và ghi một dòng nhật ký `node` | `online` hoặc có uptime |
 | `intrusion` (`alarm`) | Đột nhập khi đang canh chống trộm | Rời `away` |
 | `gas-demo` (`alarm`) | `POST /api/demo/gas` `{"on":true}` | `{"on":false}` |
-| `broker` (`warning`) | Server mất kết nối broker MQTT (kể cả lần nối đầu thất bại) | Nối lại được |
+| `broker` (`warning`) | Máy chủ mất kết nối broker MQTT (kể cả lần nối đầu thất bại) | Nối lại được |
 
 Việc canh board (`server/src/services/boardWatch.ts`) xét mỗi 10 giây. Đếm 5 phút `offline` bắt đầu từ lúc server nhận tin `offline` (nếu server vừa khởi động thì từ lúc khởi động, vì tin `offline` được broker giữ lại).
 
@@ -217,7 +217,7 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 | `GET /api/devices` | `{"rooms":{...},"devices":[...]}`: danh sách thiết bị (id, số, tên, board, loại) |
 | `GET /api/state` | Ảnh chụp trạng thái: `devices` (state và lúc nhận), `nodes`, `alerts` |
 | `POST /api/devices/<phòng>/<thiết-bị>/cmd` | Thân là lệnh như trong `docs/mqtt-topics.md`. `202` `{"ok":true,"command":{...}}`; `400` lệnh sai; `503` mất broker |
-| `GET /api/push/key` | `{"publicKey":"..."}`: khóa công khai VAPID cho trình duyệt đăng ký. `404` nếu server chưa cấu hình `VAPID_*` (khi đó các đường `/api/push/*` khác không có) |
+| `GET /api/push/key` | `{"publicKey":"..."}`: khóa công khai VAPID cho trình duyệt đăng ký. `404` nếu máy chủ chưa cấu hình `VAPID_*` (khi đó các đường `/api/push/*` khác không có) |
 | `POST /api/push/subscribe` | Thân là `PushSubscription.toJSON()` của trình duyệt (`endpoint`, `keys.p256dh`, `keys.auth`). `201`; `400` nếu `endpoint` không phải của dịch vụ push trình duyệt hoặc khóa sai dạng. Đăng ký lại cùng `endpoint` thì cập nhật khóa |
 | `POST /api/push/unsubscribe` | `{"endpoint":"..."}` → `{"ok":true,"removed":true}`; `removed` là `false` nếu không có |
 | `POST /api/push/test` | Gửi một thông báo thử tới mọi thiết bị đã bật → `{"ok":true,"delivered":1}` (số thiết bị nhận được) |
@@ -236,7 +236,7 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 | `GET /api/rules/fields` | `{"devices":[{"deviceId","label","fields":{"temp":"number"}}]}`: trường dùng làm điều kiện được |
 | `POST /api/demo/gas` | `{"on":true}` hoặc `{"on":false}`. `202` |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
-| `GET /api/history?device=kitchen/gas&field=ppm_raw&minutes=60` | `[{"at","value"}]` trung bình theo khoảng, cùng cách chia khoảng với `/api/climate/history`. Chỉ nhận bốn cặp: `living/climate` `temp` và `humidity`, `kitchen/gas` `ppm_raw`, `living/light-sensor` `light_raw` (cặp khác trả `400`). Khoảng không có số đo thì không có điểm |
+| `GET /api/history?device=kitchen/gas&field=ppm_raw&minutes=60` | `[{"at","value"}]` trung bình theo khoảng, cùng cách chia khoảng với `/api/climate/history`. Chỉ nhận năm cặp: `living/climate` `temp` và `humidity`, `kitchen/gas` `ppm_raw`, `living/light-sensor` `light_raw`, `balcony/rain` `rain_raw` (cặp khác trả `400`). Khoảng không có số đo thì không có điểm |
 
 Ngoài API, server phục vụ trang web ở `/` và file của app trên điện thoại (`server/src/pwa.ts`): `GET /sw.js` (service worker, `Cache-Control: no-cache`)
 và `GET /icons/<tên>` (biểu tượng trong `web/public/icons`, manifest trỏ tới đây).

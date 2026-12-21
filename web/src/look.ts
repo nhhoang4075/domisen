@@ -27,3 +27,17 @@ export function lookOf(device: DeviceInfo, state: Record<string, unknown> | unde
       return "idle";
   }
 }
+
+type Devices = Record<string, { state: Record<string, unknown> } | undefined>;
+
+/** Giàn phơi đang đưa ra mà cảm biến mưa báo mưa: đồ phơi sẽ ướt. */
+export const clotheslineWet = (devices: Devices): boolean =>
+  devices["balcony/clothesline"]?.state.position === "out" && devices["balcony/rain"]?.state.raining === true;
+
+export const WET_NOTE = "Đang mưa, đồ phơi sẽ bị ướt";
+
+/** Như lookOf nhưng biết thêm thiết bị khác: giàn phơi ngoài trời mưa là cần chú ý. */
+export function lookIn(device: DeviceInfo, devices: Devices): Look {
+  const look = lookOf(device, devices[device.id]?.state);
+  return device.id === "balcony/clothesline" && clotheslineWet(devices) ? "warning" : look;
+}

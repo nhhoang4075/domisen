@@ -26,7 +26,7 @@ describe("cả trang", () => {
       const html = renderToString(<App />);
       expect(html).toContain("Domisen");
       expect(html).toContain(expected);
-      expect(html).toContain("Đang nối server");
+      expect(html).toContain("Đang nối máy chủ");
     });
   }
 });

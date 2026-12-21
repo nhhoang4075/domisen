@@ -43,7 +43,7 @@ Nếu chỉ có mức cơ bản: bỏ các bước 1:30, 3:00, 3:45, còn khoả
 | Thấy | Làm |
 |---|---|
 | Dải vàng "Board ... mất kết nối" | Kiểm tra board có điện và cùng WiFi; đợi board tự nối lại |
-| "Mất kết nối server, đang nối lại" | Cửa sổ server có báo lỗi không; chạy lại `bun run start` |
-| Bấm nút báo "server chưa nối được broker MQTT" | Broker còn chạy không; mật khẩu trong `server/.env` đúng không |
+| "Mất kết nối máy chủ, đang nối lại" | Cửa sổ máy chủ có báo lỗi không; chạy lại `bun run start` |
+| Bấm nút báo "máy chủ chưa nối được broker MQTT" | Broker còn chạy không; mật khẩu trong `server/.env` đúng không |
 | Giọng nói báo lỗi micro | Mở trang bằng `localhost` trên laptop, không dùng IP; cho phép micro trong Chrome |
 | Quẹt thẻ, màn hình "Thẻ không hợp lệ" | Thêm thẻ ở thẻ Cài đặt (UID hiện ở dòng "Thẻ lạ") |
