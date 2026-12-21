@@ -12,6 +12,13 @@ describe("xuất nhật ký CSV", () => {
     expect(csvCell("hai\ndòng")).toBe('"hai\ndòng"');
   });
 
+  test("chữ bắt đầu bằng = + - @ hay tab không thành công thức khi mở bằng Excel", () => {
+    expect(csvCell('=HYPERLINK("http://x","bấm")')).toBe(`"'=HYPERLINK(""http://x"",""bấm"")"`);
+    for (const bad of ["=1+1", "+1", "-1", "@SUM(A1)", "\tx"]) expect(csvCell(bad).startsWith("'")).toBe(true);
+    expect(csvCell("Web: Quạt: bật")).toBe("Web: Quạt: bật");
+    expect(csvCell("2026-12-22 19:05:03")).toBe("2026-12-22 19:05:03");
+  });
+
   test("thời gian theo giờ máy, đủ giây", () => {
     expect(localStamp(new Date(2026, 11, 22, 19, 5, 3).toISOString())).toBe("2026-12-22 19:05:03");
   });

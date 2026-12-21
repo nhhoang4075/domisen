@@ -5,8 +5,17 @@ import type { HouseEvent } from "./shared.ts";
 const HEADER = ["Thời gian", "Mức", "Loại", "Thiết bị", "Nội dung"];
 const SEVERITY: Record<string, string> = { info: "thông tin", warning: "chú ý", alarm: "nguy hiểm" };
 
+/**
+ * Ô bắt đầu bằng = + - @ hoặc tab thì Excel, Google Sheets hiểu là công thức. Nhật ký có chữ người dùng đặt (tên thẻ, tên luật,
+ * nội dung báo tin) nên thêm dấu ' phía trước để nó chỉ là chữ (khuyến nghị của OWASP về CSV injection).
+ */
+const FORMULA_START = /^[=+\-@\t\r]/;
+
 /** Bọc trong ngoặc kép nếu có dấu phẩy, ngoặc kép hay xuống dòng; ngoặc kép trong ô viết đôi. */
-export const csvCell = (value: string): string => (/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value);
+export function csvCell(value: string): string {
+  const safe = FORMULA_START.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
