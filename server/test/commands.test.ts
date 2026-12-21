@@ -44,11 +44,13 @@ describe("thiết bị bật tắt", () => {
   });
 });
 
-describe("servo cửa", () => {
+describe("servo cửa và giàn phơi", () => {
   test("chỉ nhận tên vị trí trong bảng", () => {
     expect(ok("entrance/door", { position: "open" })).toEqual({ position: "open" });
     expect(ok("entrance/door", { position: "closed" })).toEqual({ position: "closed" });
     expect(err("entrance/door", { position: "in" })).toBe("position phải là một trong: closed, open");
+    expect(ok("balcony/clothesline", { position: "in" })).toEqual({ position: "in" });
+    expect(err("balcony/clothesline", { position: "open" })).toBe("position phải là một trong: in, out");
   });
 });
 

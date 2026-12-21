@@ -1,5 +1,5 @@
 // Mặt bằng nhà bấm được. Vị trí thiết bị lấy từ bản vẽ mặt bằng trong docs/plan/ke-hoach.html (đơn vị mm).
-// Bấm đèn, quạt, còi để bật tắt; bấm cửa để mở đóng. Cảm biến chỉ hiện trạng thái.
+// Bấm đèn, quạt, còi để bật tắt; bấm cửa, giàn phơi để đổi vị trí. Cảm biến chỉ hiện trạng thái.
 
 import { useState } from "react";
 import { boardOnline, type HouseView } from "../houseState.ts";
@@ -25,6 +25,7 @@ export const MARKERS: Record<string, [number, number]> = {
   "bedroom/window": [345, 75],
   "kitchen/gas": [320, 305],
   "balcony/rain": [430, 90],
+  "balcony/clothesline": [400, 160],
   "living/wall-button": [185, 305],
 };
 
@@ -151,7 +152,7 @@ export function HouseMap({ view }: { view: HouseView }) {
             {!boardOnline(view, focused.board) && " (board mất kết nối)"}
           </>
         ) : (
-          <span className="muted">Chạm biểu tượng để xem trạng thái; đèn, quạt, còi bật tắt, cửa mở đóng.</span>
+          <span className="muted">Chạm biểu tượng để xem trạng thái; đèn, quạt, còi bật tắt, cửa và giàn phơi đổi vị trí.</span>
         )}
       </p>
       <div className="legend">

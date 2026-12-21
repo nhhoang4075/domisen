@@ -303,7 +303,7 @@
     <div class="ph"><b>LED + điện trở</b><span class="tag t-core">đang dùng</span></div>
     <dl>
       <dt>Là gì</dt><dd>LED là đi-ốt phát sáng: chỉ cho dòng đi <b>một chiều</b>, từ chân dài (anode, +) sang chân ngắn (cathode, −). Nó không tự giới hạn dòng, nên phải nối nối tiếp với một điện trở để khỏi cháy LED (và khỏi quá tải chân ESP32).</dd>
-      <dt>Trong dự án</dt><dd>Thay cho đèn trần và đèn ngủ thật. Nối <code>GPIO25 → điện trở → chân dài LED</code>, <code>chân ngắn LED → GND</code>.</dd>
+      <dt>Trong dự án</dt><dd>Thay cho đèn trần và đèn ngủ thật. Nối <code>GPIO15 (đèn trần) hoặc GPIO13 (đèn ngủ) → điện trở → chân dài LED</code>, <code>chân ngắn LED → GND</code>.</dd>
       <dt>Cần biết</dt><dd>
         <ul class="tight">
           <li><b>Dòng = (3,3 V − điện áp rơi trên LED) ÷ điện trở.</b> LED đỏ rơi khoảng 2 V, nên với 220 Ω dòng khoảng (3,3 − 2) ÷ 220 ≈ 6 mA: đủ sáng và an toàn.</li>
@@ -692,7 +692,7 @@ mosquitto_pub -h localhost -u domisen -P 'MẬT_KHẨU' \
   <h2><span class="no"></span>Thêm một thiết bị</h2>
   <p class="lead">Ví dụ đã làm: đèn ngủ. Đây là toàn bộ phần thêm vào <code>src/comfort/main.cpp</code>:</p>
 
-<pre><code>static adapters::esp32::Esp32Pwm nightPwm(26, 1);   // GPIO26, kênh LEDC 1
+<pre><code>static adapters::esp32::Esp32Pwm nightPwm(13, 1);   // GPIO13, kênh LEDC 1
 static services::DimmableLight nightLight("bedroom/night-light", nightPwm);
 
 void setup() {

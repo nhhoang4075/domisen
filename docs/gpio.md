@@ -19,13 +19,14 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 
 | # | Thiết bị | Chân | Ghi chú |
 |---|---|---|---|
-| 1 | Đèn trần (LED trắng) | GPIO25 | Qua 220 Ω, PWM chỉnh độ sáng |
-| 2 | Đèn ngủ (LED vàng) | GPIO26 | Qua 220 Ω, PWM |
+| 1 | Đèn trần (LED trắng) | GPIO15 | Qua 220 Ω, PWM chỉnh độ sáng. Đổi từ GPIO25 ngày 17/12/2026. GPIO15 là chân khởi động (MTDO): LED chỉ nối từ chân xuống GND. Lúc bật nguồn LED có thể nháy một lần, và ROM không in log khởi động ra Serial vì chân bị kéo xuống |
+| 2 | Đèn ngủ (LED vàng) | GPIO13 | Qua 220 Ω, PWM. Đổi từ GPIO26 ngày 17/12/2026 |
 | 3 | Quạt phòng khách (MOSFET, PWM) | GPIO16 | Module MOSFET LR7843 cách ly opto EL817. Chân PWM của module vào GPIO16, quạt lấy điện 5V từ adapter qua module. Tần số và duty tối thiểu: `kFanPwmHz`, `kFanMinDuty` trong `comfort/main.cpp` (xem `docs/mqtt-topics.md`) |
 | 4 | DHT22 (module 3 chân) | GPIO14 | Nguồn 3,3V. Đọc chậm nhất 2 giây một lần, firmware đọc 10 giây một lần |
 | 5 | Quang trở (module LM393, chân AO) | GPIO34 | Cấp **3,3V**, AO nối thẳng GPIO34, chân DO không dùng. ADC1, đọc được khi WiFi bật (xem `docs/mqtt-topics.md`) |
-| 16 | Cảm biến mưa (DO) | GPIO35 | Chỉnh độ nhạy bằng núm trên module |
-| 19 | Nút cảm ứng TTP223 | GPIO27 | Nguồn 3,3V. Chạm thì board tự bật tắt đèn trần, mất mạng vẫn dùng được (xem `docs/mqtt-topics.md`) |
+| 16 | Cảm biến mưa (AO) | GPIO39 | Đọc chân AO, không dùng chân DO. Cấp **3,3V**. ADC1, chân chỉ đọc. Khô khoảng 4095, ướt khoảng 2100 đến 2400. Ngưỡng ướt dưới 3300, khô từ 3800 (đo ngày 21/12/2026). Đổi từ DO (GPIO35) ngày 21/12/2026 |
+| 17 | Servo giàn phơi SG90 | GPIO32 | Dây đỏ nối 5V adapter |
+| 19 | Nút cảm ứng TTP223 | GPIO19 | Đổi từ GPIO27 ngày 17/12/2026 vì hay nhiễu, nháy. Nguồn 3,3V. Chạm thì board tự bật tắt đèn trần, mất mạng vẫn dùng được (xem `docs/mqtt-topics.md`) |
 
 ## Cần nhớ
 
@@ -41,7 +42,7 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 
 **16/12/2026, chủ dự án quyết định:** bỏ cảm biến chuyển động PIR HC-SR501 (#6, GPIO39) khỏi comfort vì không dùng. GPIO39 để trống. Số thiết bị 6 để trống, không đánh số lại.
 
-**16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. Ba chân này không còn dùng; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
+**16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. **21/12/2026, chủ dự án quyết định lắp lại servo giàn phơi (#17, GPIO32)**, nên giàn phơi được khôi phục ở firmware, server và web; rèm và WS2812 vẫn bỏ. Các chân GPIO13 và GPIO33 không còn dùng cho thiết bị đã bỏ; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
 
 **07/11/2026, chủ dự án duyệt** (đề xuất trong `docs/so-do-noi-chan.html`). Mục tiêu: dây của cùng một thiết bị nằm sát nhau, đúng thứ tự chân trên module, ít bắt chéo, thiết bị cùng phòng nằm gần nhau. Với bảng cũ, guard có 11 chỗ dây bắt chéo, bảng mới còn 1 (SDA/SCL của OLED, do thứ tự chân module khác cổng I2C); comfort cả hai bảng đều 0.
 
@@ -56,3 +57,11 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 | Servo giàn phơi | comfort | GPIO33 | GPIO32 | Cạnh cảm biến mưa (cụm ban công) |
 | Cảm biến mưa | comfort | GPIO34 | GPIO35 | Cạnh servo giàn phơi |
 | Quang trở | comfort | GPIO35 | GPIO34 | Cảm biến phòng khách |
+
+**17/12/2026, chủ dự án quyết định.** Đèn ngủ (comfort) đổi từ GPIO26 sang GPIO13, dùng chân của servo rèm đã tắt. GPIO13 không phải chân khởi động nên dùng làm đầu ra PWM được.
+
+**17/12/2026, chủ dự án quyết định.** Nút cảm ứng TTP223 (comfort) đổi từ GPIO27 sang GPIO19 vì ở GPIO27 hay nhiễu làm nút nháy.
+
+**17/12/2026, chủ dự án quyết định.** Đèn trần (comfort) đổi từ GPIO25 sang GPIO15 (đã cân nhắc GPIO12 nhưng bỏ vì GPIO12 quyết định điện áp flash, kéo lên mức cao lúc bật nguồn thì board không khởi động). GPIO15 là chân khởi động nhưng chỉ ảnh hưởng log khởi động, LED qua 220 Ω xuống GND thì an toàn.
+
+**21/12/2026, chủ dự án quyết định.** Cảm biến mưa (comfort) đổi từ đọc chân DO (GPIO35) sang đọc chân AO (GPIO39, chân của PIR đã tắt). Núm chỉnh trên module chỉ có hai trạng thái luôn sáng hoặc luôn tối, không tìm được điểm đặt ngưỡng. Đọc AO thì ngưỡng nằm trong code. Cấp 3,3V cho module để AO không vượt 3,3V.

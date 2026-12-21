@@ -116,6 +116,7 @@ Lệnh do luật gửi ghi nhật ký với nguồn `Luật` và tên luật, v�
 | | `dark` đổi lại thành `false` (trời sáng) | Tắt đèn trần, **chỉ khi chính luật đã bật nó** |
 | Nóng (`autoFan`) | `living/climate` có `temp >= onAtOrAbove` | Quạt đang tắt thì bật `{"on":true,"level":<level>}` |
 | | `temp < offBelow` | Tắt quạt, **chỉ khi chính luật đã bật nó** |
+| Trời mưa (`autoClothesline`) | `balcony/rain` đổi `raining` sang `true` | Giàn phơi chưa ở trong thì `{"position":"in"}`. Tạnh không tự đưa ra |
 
 **Luật không giành quyền của người dùng.** Đèn trần hoặc quạt do luật bật mà người dùng ra lệnh khác (từ web, từ chế độ), hoặc thiết bị bị tắt bằng cách khác (nút chạm trên tường, MQTTX), thì luật thôi giữ thiết bị đó và không tự tắt nữa. Thiết bị người dùng tự bật thì luật không bao giờ tự tắt.
 `temp` là `null` (cảm biến lỗi) thì luật quạt không làm gì.
@@ -124,7 +125,7 @@ Cài đặt mặc định (lưu ở bảng `settings`, khóa `fixed-rules`; đ�
 
 | Khóa | Mặc định | Giới hạn |
 |---|---|---|
-| `autoLight.enabled`, `autoFan.enabled` | `true` | |
+| `autoLight.enabled`, `autoFan.enabled`, `autoClothesline.enabled` | `true` | |
 | `autoLight.level` | `80` | 1 đến 100 |
 | `autoFan.onAtOrAbove` | `30` (°C) | 0 đến 60 |
 | `autoFan.offBelow` | `29` (°C) | 0 đến 60, phải nhỏ hơn `onAtOrAbove` để quạt không bật tắt liên tục |

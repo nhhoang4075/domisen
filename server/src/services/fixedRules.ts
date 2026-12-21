@@ -1,5 +1,5 @@
 // Luật tự động cố định chạy trên server (luật tiện nghi, không phải an toàn; xem nguyên tắc ở docs/plan):
-// trời tối thì bật đèn trần (sáng lại thì tắt), nóng thì bật quạt.
+// trời tối thì bật đèn trần (sáng lại thì tắt), nóng thì bật quạt, mưa thì thu giàn phơi.
 // Mô tả đầy đủ: docs/server.md, mục "Luật tự động cố định".
 
 import type { Command } from "../core/commands.ts";
@@ -17,8 +17,10 @@ export const RULE_SETTINGS_KEY = "fixed-rules";
 
 const LIGHT = "living/ceiling-light";
 const FAN = "living/fan";
+const CLOTHESLINE = "balcony/clothesline";
 const LIGHT_SENSOR = "living/light-sensor";
 const CLIMATE = "living/climate";
+const RAIN = "balcony/rain";
 
 export type FixedRuleName = keyof FixedRuleSettings;
 
@@ -83,6 +85,9 @@ export class FixedRules implements Automation {
       case CLIMATE:
         await this.checkFan(next.temp);
         break;
+      case RAIN:
+        if (rising("raining")) await this.bringClotheslineIn();
+        break;
     }
   }
 
@@ -124,5 +129,10 @@ export class FixedRules implements Automation {
       const result = await this.deps.domisen.sendCommand(FAN, { on: false }, "rule", `mát ${temp}°C`);
       if (result.ok) this.fanOwned = false;
     }
+  }
+
+  private async bringClotheslineIn(): Promise<void> {
+    if (!this.allowed("autoClothesline") || this.device(CLOTHESLINE)?.position === "in") return;
+    await this.deps.domisen.sendCommand(CLOTHESLINE, { position: "in" }, "rule", "trời mưa");
   }
 }

@@ -29,7 +29,7 @@ domisen/entrance/door/cmd           {"open":true}
 
 ## Đèn chỉnh độ sáng (đã làm: #1 đèn trần, #2 đèn ngủ)
 
-Áp dụng cho `living/ceiling-light` (GPIO25) và `bedroom/night-light` (GPIO26). Ví dụ `domisen/living/ceiling-light/cmd` (nhận) và `.../state` (gửi, retain). `level` từ 0 đến 100.
+Áp dụng cho `living/ceiling-light` (GPIO15) và `bedroom/night-light` (GPIO13). Ví dụ `domisen/living/ceiling-light/cmd` (nhận) và `.../state` (gửi, retain). `level` từ 0 đến 100.
 
 | Lệnh gửi | Kết quả |
 |---|---|
@@ -41,7 +41,7 @@ domisen/entrance/door/cmd           {"open":true}
 
 Board trả lời bằng `.../state`: `{"on":true,"level":80}`. Gửi lại mỗi lần board nối lại broker, nên người mới đăng ký thấy ngay trạng thái hiện tại.
 
-Đấu dây: GPIO25, điện trở 220 ohm, chân dài (anode) của LED, chân ngắn (cathode) về GND. PWM 5 kHz, 10 bit, có bù gamma 2,2.
+Đấu dây: GPIO15, điện trở 220 ohm, chân dài (anode) của LED, chân ngắn (cathode) về GND. PWM 5 kHz, 10 bit, có bù gamma 2,2.
 
 ## Nhiệt độ và độ ẩm (đã làm: #4 DHT22)
 
@@ -109,20 +109,32 @@ Cùng một kiểu thiết bị, chỉ khác id, chân, tên trường và mức
 
 | # | Id | Board, chân | Trường | Mức tín hiệu |
 |---|---|---|---|---|
-| 16 | `balcony/rain` (cảm biến mưa, chân DO) | comfort, GPIO35 | `raining` | LOW là đang mưa (module kéo DO xuống khi ướt) |
-| 19 | `living/wall-button` (TTP223) | comfort, GPIO27 | `pressed` | HIGH là đang chạm |
+| 16 | `balcony/rain` (cảm biến mưa) | comfort, GPIO39 (chân AO) | `raining`, `rain_raw` | Đọc analog, xem mục "Cảm biến mưa đọc chân AO" bên dưới |
+| 19 | `living/wall-button` (TTP223) | comfort, GPIO19 | `pressed` | HIGH là đang chạm |
 | 12 | `bedroom/window` (công tắc từ MC-38) | guard, GPIO26 | `open` | HIGH là cửa sổ mở |
 
-Ví dụ `domisen/balcony/rain/state`: `{"raining":true}`.
-- Giá trị chỉ đổi khi tín hiệu đã **ổn định** một khoảng thời gian (chống nhiễu): mặc định **50 ms** (nút cảm ứng). Riêng cảm biến mưa là **1 giây** (`kRainDebounceMs` trong `comfort/main.cpp`): chip so sánh LM393 trên module không có độ trễ nên chân DO nhấp nháy khi nhỏ nước, mà mưa là hiện tượng chậm. Chủ dự án quyết định ngày 07/11/2026, sau khi thử trên module thật.
-- Gửi ngay khi đổi, và gửi lại khi nối lại broker. Lần đọc đầu tiên sau khi khởi động được nhận ngay (không chờ 50 ms) và gửi đi. Trước lần đọc đầu tiên, state là `{"raining":null}` (cùng cách với DHT22 khi chưa đo được).
-- GPIO35 chỉ đọc, không có điện trở kéo nội: module phải tự kéo mức (DO của cảm biến mưa tự kéo). Chân chưa nối module sẽ nhấp nháy khi có tay lại gần, đó không phải lỗi.
+Ví dụ `domisen/living/wall-button/state`: `{"pressed":true}`.
+- Giá trị chỉ đổi khi tín hiệu đã **ổn định** một khoảng thời gian (chống nhiễu): mặc định **50 ms** (nút cảm ứng, công tắc từ). Cảm biến mưa không dùng chống nhiễu này, xem mục "Cảm biến mưa đọc chân AO" bên dưới.
+- Gửi ngay khi đổi, và gửi lại khi nối lại broker. Lần đọc đầu tiên sau khi khởi động được nhận ngay (không chờ 50 ms) và gửi đi. Trước lần đọc đầu tiên, state là `{"pressed":null}` (cùng cách với DHT22 khi chưa đo được).
+- GPIO35 và 39 chỉ đọc, không có điện trở kéo nội: module phải tự kéo mức (cảm biến mưa nay đọc analog). Chân chưa nối module sẽ nhấp nháy khi có tay lại gần, đó không phải lỗi.
 - Mức tín hiệu (HIGH hay LOW là "bật") là hằng số của từng thiết bị trong `main.cpp`; chủ dự án kiểm tra trên module thật.
 - **Công tắc từ MC-38** (`bedroom/window`, duyệt 08/11/2026): công tắc lưỡi gà. Nam châm ở gần (cửa sổ đóng) thì tiếp điểm đóng, nối chân với GND, đọc LOW; nam châm xa thì tiếp điểm hở, chân được kéo lên HIGH, tức `{"open":true}`. Dây đứt hoặc rút ra cũng đọc HIGH, tức báo mở (không chắc thì báo mở). Đấu dây: một dây vào GPIO26, một dây vào GND, không phân cực, không cần điện trở ngoài vì firmware bật `INPUT_PULLUP` (`Esp32DigitalIn(26, true)`; GPIO26 có pull-up nội, khác GPIO34 đến 39). Chống nhiễu mặc định 50 ms. Chủ dự án đo trên module thật (08/11/2026): chuyển từ `open:false` sang `open:true` khi nam châm cách khoảng 1,5 đến 2 cm.
 
+## Cảm biến mưa đọc chân AO (đã làm: #16)
+
+`balcony/rain` (comfort, GPIO39, ADC1). Chỉ gửi `state` (retain), không có lệnh. Chủ dự án đổi từ chân DO sang AO ngày 21/12/2026 vì núm chỉnh trên module chỉ có hai trạng thái luôn sáng hoặc luôn tối.
+
+State: `{"rain_raw":4095,"raining":false}`. `rain_raw` là trung bình 8 mẫu ADC (0 đến 4095), giảm khi tấm ướt. Trước lần đọc đầu tiên cả hai trường là `null`.
+- Đo ngày 21/12/2026 (module và tấm mới, không điện trở phụ): khô khoảng 4095, nhỏ nước khoảng 2100 đến 2400.
+- `raining` bật khi `rain_raw` dưới 3300, tắt khi từ 3800 trở lên, ở giữa giữ nguyên (có trễ). Hai ngưỡng là `kRainWetBelowRaw` và `kRainDryAtOrAboveRaw` trong `comfort/main.cpp`. Màng nước còn sót sau mưa vẫn tính là đang mưa.
+- Thay đổi phải giữ ổn định **1 giây** mới đổi `raining`. Lần đọc đầu sau khi khởi động được nhận ngay.
+- Lấy mẫu mỗi 250 ms. Gửi ngay khi `raining` đổi, và lặp lại mỗi 10 giây kèm `rain_raw` mới.
+- Đấu dây: VCC của module vào **3,3V** (không dùng 5V để AO không vượt 3,3V), GND chung, AO vào GPIO39 (chân VN). Chân DO không dùng.
+- Server và web chỉ dùng trường `raining`; `rain_raw` là trường phụ để chỉnh ngưỡng.
+
 ## Nút cảm ứng điều khiển đèn trần (đã làm: #24)
 
-Chạm nút TTP223 (`living/wall-button`, GPIO27) thì đèn trần (`living/ceiling-light`) đổi bật tắt ngay trên board `comfort`, kể cả khi mất WiFi hoặc broker. Duyệt thiết kế: chủ dự án, 08/11/2026.
+Chạm nút TTP223 (`living/wall-button`, GPIO19) thì đèn trần (`living/ceiling-light`) đổi bật tắt ngay trên board `comfort`, kể cả khi mất WiFi hoặc broker. Duyệt thiết kế: chủ dự án, 08/11/2026.
 - **Chạm một lần thì đổi qua lại:** đèn tắt thì bật, đèn bật thì tắt. Bật dùng lại mức sáng đã nhớ, tắt giữ mức cũ, đúng như lệnh `{"on":true}` và `{"on":false}` ở mục "Đèn chỉnh độ sáng".
 - **Chỉ phản ứng khi bắt đầu chạm:** `pressed` đổi từ `false` sang `true` sau chống nhiễu 50 ms. Giữ tay không lặp lại, nhả tay không làm gì. Chạm ngắn hơn thời gian chống nhiễu thì không tính.
 - **Lần đọc đầu sau khi khởi động không tính là chạm:** tay đang đặt trên nút lúc cấp điện thì đèn không tự đổi. Phải nhả tay rồi chạm lần sau.
@@ -195,7 +207,13 @@ Lệnh `{"position":"open"}`, state `{"position":"open"}` (retain). Tên vị tr
 Góc là hằng số trong `main.cpp`, chủ dự án chỉnh khi lắp cơ khí. Servo cần 5V từ adapter, không lấy từ ESP32 (xem `docs/gpio.md`).
 Điều khiển bằng PWM 50 Hz, xung 0,5 ms (0 độ) đến 2,4 ms (180 độ), bằng cổng `PwmOutput` và `Esp32Pwm(pin, kênh, 50, 16)` đã có, **không thêm thư viện servo**. Servo cửa dùng kênh LEDC 2.
 
-Rèm (`living/curtain`, #14) và giàn phơi (`balcony/clothesline`, #17) từng có trong thiết kế nhưng đã **bỏ khi lắp mạch**, nên không còn topic, thiết bị hay luật tự động nào cho chúng.
+Rèm (`living/curtain`, #14) từng có trong thiết kế nhưng đã **bỏ khi lắp mạch**, nên không còn topic, thiết bị hay luật tự động nào cho nó.
+
+## Servo giàn phơi (đã làm: #17, khôi phục 21/12/2026)
+
+`balcony/clothesline`, comfort, GPIO32, kênh LEDC 3. Giàn phơi có **hai vị trí có tên**: `in` (thu vào, 90 độ) và `out` (đưa ra, 0 độ). Chủ dự án đảo chiều so với bản đầu (17/12/2026) cho khớp với cách lắp cơ khí. Góc là hằng số `kClotheslineInDeg`, `kClotheslineOutDeg` trong `comfort/main.cpp`, chỉnh khi lắp.
+
+Lệnh `{"position":"in"}`, state `{"position":"in"}` (retain). Tên vị trí không có trong bảng thì báo lỗi và giữ nguyên. Khởi động ở vị trí **đầu tiên** của hàng (`in`). Servo cần 5V từ adapter (xem `docs/gpio.md`). Luật `autoClothesline` trên server: trời mưa thì gửi `{"position":"in"}` (xem `docs/server.md`).
 
 ## Màn hình OLED (đã làm: #8)
 
@@ -236,9 +254,10 @@ Khi quẹt thẻ: gửi `domisen/entrance/card-reader/state` là `{"uid":"A3F219
 | 12 | `bedroom/window` | guard |
 | 13 | `kitchen/gas` | guard |
 | 16 | `balcony/rain` | comfort |
+| 17 | `balcony/clothesline` | comfort |
 | 19 | `living/wall-button` | comfort |
 
-Các số 14 (rèm), 15 (vòng LED WS2812) và 17 (giàn phơi) đã bỏ khi lắp mạch; không đánh số lại để số của các thiết bị còn lại giữ nguyên trong kế hoạch và bản vẽ mặt bằng.
+Các số 14 (rèm) và 15 (vòng LED WS2812) đã bỏ khi lắp mạch (số 17 giàn phơi được khôi phục ngày 21/12/2026); không đánh số lại để số của các thiết bị còn lại giữ nguyên trong kế hoạch và bản vẽ mặt bằng.
 
 ## Topic của board (node)
 

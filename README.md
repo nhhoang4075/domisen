@@ -27,7 +27,7 @@ Hai ESP32 giống hệt nhau về phần cứng, nên đặt tên theo vai trò.
 | Tên | Trong tài liệu cũ | Vai trò |
 |---|---|---|
 | `guard` | ESP32 A | Cửa, bếp, an ninh: servo cửa, RC522, MC-38, MQ-2, buzzer, OLED, quạt hút |
-| `comfort` | ESP32 B | Tiện nghi: đèn, quạt, DHT22, quang trở, mưa, nút cảm ứng |
+| `comfort` | ESP32 B | Tiện nghi: đèn, quạt, DHT22, quang trở, mưa, giàn phơi, nút cảm ứng |
 
 Tên board dùng làm env PlatformIO, thư mục `firmware/src/<tên>/`, MQTT client id, hostname WiFi (`domisen-guard`) và topic `domisen/node/<tên>/status`.
 Nên dán nhãn tên lên từng board.
