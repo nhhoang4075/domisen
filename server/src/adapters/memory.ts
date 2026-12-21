@@ -2,7 +2,7 @@
 // Giống adapters_fake của firmware: ghi lại những gì đã gửi, cho test giả lập tin đến và tua đồng hồ.
 
 import type { Broker, Clock, Logger, PushSender, Store, Timers } from "../core/ports.ts";
-import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription } from "../core/types.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint } from "../core/types.ts";
 import type { RuleInput, UserRule } from "../core/userRules.ts";
 
 export interface Published {
@@ -163,6 +163,21 @@ export class MemoryStore implements Store {
       .sort(([a], [b]) => a - b)
       .filter(([, b]) => b.temp.length > 0 || b.humidity.length > 0)
       .map(([key, b]) => ({ at: new Date(key).toISOString(), temp: avg(b.temp), humidity: avg(b.humidity) }));
+  }
+
+  async readingHistory(options: { deviceId: string; field: string; from: Date; to: Date; bucketSeconds: number }): Promise<ReadingPoint[]> {
+    const bucketMs = options.bucketSeconds * 1000;
+    const buckets = new Map<number, number[]>();
+    for (const r of this.readings) {
+      if (r.deviceId !== options.deviceId || r.at < options.from || r.at > options.to) continue;
+      const value = (r.state as Record<string, unknown>)[options.field];
+      if (typeof value !== "number") continue;
+      const key = Math.floor(r.at.getTime() / bucketMs) * bucketMs;
+      buckets.set(key, [...(buckets.get(key) ?? []), value]);
+    }
+    return [...buckets.entries()]
+      .sort(([a], [b]) => a - b)
+      .map(([key, values]) => ({ at: new Date(key).toISOString(), value: avg(values) }));
   }
 
   async getSetting<T>(key: string): Promise<T | undefined> {

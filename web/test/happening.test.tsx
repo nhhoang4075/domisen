@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
-import { Happening, RECENT_EVENTS, StatusStrip, summaryLine } from "../src/components/Happening.tsx";
-import { Rooms, roomSummary } from "../src/components/Rooms.tsx";
+import { arrivalTime, Chips, Happening, lastArrival, personOf, RECENT_EVENTS, StatusPill, summaryLine } from "../src/components/Happening.tsx";
+import { RoomPanel, roomSummary } from "../src/components/RoomPanel.tsx";
 import { DeviceCard } from "../src/components/DeviceCard.tsx";
 import { HouseMap, lookOf } from "../src/components/HouseMap.tsx";
 import { EMPTY_VIEW, type HouseView } from "../src/houseState.ts";
@@ -14,15 +14,15 @@ const event = (id: number, severity: HouseEvent["severity"] = "info"): HouseEven
 
 describe("ô Đang xảy ra", () => {
   test("bình thường thì nói nhà bình thường và chế độ", () => {
-    expect(summaryLine(calm)).toEqual({ tone: "good", text: "Mọi thứ bình thường. Chế độ Về nhà." });
+    expect(summaryLine(calm)).toEqual({ tone: "good", text: "Mọi thứ bình thường" });
   });
 
   test("báo động thắng mất kết nối, mất kết nối thắng chú ý", () => {
     const alert = (severity: "alarm" | "warning", message: string) => ({ id: message, severity, message, since: "t" }) as HouseView["alerts"][number];
     const down = { ...calm, nodes: { guard: online } };
-    expect(summaryLine({ ...down, alerts: [alert("alarm", "Có gas")] })).toEqual({ tone: "alarm", text: "Có gas" });
-    expect(summaryLine({ ...down, alerts: [alert("warning", "Cửa sổ mở")] }).text).toBe("Board tiện nghi mất kết nối");
-    expect(summaryLine({ ...calm, alerts: [alert("warning", "Cửa sổ mở")] })).toEqual({ tone: "warning", text: "Cửa sổ mở" });
+    expect(summaryLine({ ...down, alerts: [alert("alarm", "Có gas")] })).toEqual({ tone: "alarm", text: "Có gas", since: "t" });
+    expect(summaryLine({ ...down, alerts: [alert("warning", "Cửa sổ mở")] }).text).toBe("Bo mạch tiện nghi mất kết nối");
+    expect(summaryLine({ ...calm, alerts: [alert("warning", "Cửa sổ mở")] })).toEqual({ tone: "warning", text: "Cửa sổ mở", since: "t" });
   });
 
   test("chỉ hiện vài dòng nhật ký mới nhất, kèm đường dẫn sang thẻ Nhật ký", () => {
@@ -46,10 +46,9 @@ describe("trạng thái trực quan", () => {
     const view = { ...calm, devices: { "bedroom/window": { state: { open: true }, at: "t" } } };
     const html = renderToString(<HouseMap view={view} />);
     expect(html).toContain("Cửa sổ phòng ngủ: Đang mở");
-    expect(html).toContain("marker warning");
-    expect(html).toContain("Cần chú ý");
+    expect(html).toContain("mk warn");
     const card = renderToString(<DeviceCard device={findDevice("bedroom/window")!} snapshot={view.devices["bedroom/window"]} online />);
-    expect(card).toContain("device warning");
+    expect(card).toContain("dev warning");
   });
 
   test("đèn tắt thì chỉ còn công tắc, đèn bật mới có thanh trượt", () => {
@@ -71,25 +70,64 @@ describe("trạng thái trực quan", () => {
 describe("thẻ phòng và dải trạng thái", () => {
   test("tóm tắt phòng: yên, đang chạy, cần chú ý, báo động", () => {
     const living = DEVICES.filter((d) => d.id.startsWith("living/"));
-    expect(roomSummary(living, calm)).toEqual({ tone: "idle", text: "Đang yên" });
+    expect(roomSummary(living, calm)).toEqual({ tone: "idle", text: "Tắt hết" });
     const lit = { ...calm, devices: { "living/ceiling-light": { state: { on: true, level: 80 }, at: "t" }, "living/fan": { state: { on: true, level: 50 }, at: "t" } } };
     expect(roomSummary(living, lit)).toEqual({ tone: "active", text: "2 đang chạy" });
     const bedroom = DEVICES.filter((d) => d.id.startsWith("bedroom/"));
     expect(roomSummary(bedroom, { ...calm, devices: { "bedroom/window": { state: { open: true }, at: "t" } } })).toEqual({ tone: "warning", text: "Cần chú ý" });
     const kitchen = DEVICES.filter((d) => d.id.startsWith("kitchen/"));
-    expect(roomSummary(kitchen, { ...calm, devices: { "kitchen/gas": { state: { alarm: true }, at: "t" } } }).tone).toBe("alarm");
+    expect(roomSummary(kitchen, { ...calm, devices: { "kitchen/gas": { state: { alarm: true }, at: "t" } } })?.tone).toBe("alarm");
   });
 
-  test("nút Tắt đèn chỉ hiện khi phòng có đèn đang bật; quạt không tính là đèn", () => {
-    const fanOnly = { ...calm, devices: { "living/fan": { state: { on: true, level: 50 }, at: "t" } } };
-    expect(renderToString(<Rooms view={fanOnly} />)).not.toContain("Tắt đèn");
-    const lit = { ...calm, devices: { "living/ceiling-light": { state: { on: true, level: 80 }, at: "t" } } };
-    expect(renderToString(<Rooms view={lit} />)).toContain("Tắt đèn");
+  test("phòng chỉ có cảm biến thì không có nhãn tóm tắt", () => {
+    const sensors = DEVICES.filter((d) => ["living/climate", "living/light-sensor", "living/wall-button"].includes(d.id));
+    expect(roomSummary(sensors, calm)).toBeNull();
   });
 
-  test("dải trạng thái hiện câu tóm tắt và nhiệt độ", () => {
-    const html = renderToString(<StatusStrip view={{ ...calm, devices: { "living/climate": { state: { temp: 28.1, humidity: 59 }, at: "t" } } }} />);
-    expect(html).toContain("Mọi thứ bình thường");
+  test("bảng phòng liệt kê thiết bị của phòng đang chọn", () => {
+    const html = renderToString(<RoomPanel view={calm} room="kitchen" />);
+    expect(html).toContain("Bếp");
+    expect(html).toContain('aria-label="Cảm biến gas"');
+    expect(html).not.toContain("Đèn trần");
+  });
+
+  test("viên trạng thái nói câu tóm tắt", () => {
+    expect(renderToString(<StatusPill view={calm} />)).toContain("Mọi thứ bình thường");
+  });
+});
+
+describe("ai về lúc nào", () => {
+  const card = (id: number, at: string, name: string | null, severity: HouseEvent["severity"] = "info"): HouseEvent =>
+    ({ id, at, kind: "card", severity, message: name ? `Quẹt thẻ đã đăng ký "${name}" ở cửa` : "Quẹt thẻ lạ ở cửa", data: name ? { uid: "X", name } : { uid: "X" } }) as HouseEvent;
+
+  test("lấy lần quẹt thẻ đã đăng ký gần nhất, bỏ thẻ lạ", () => {
+    const events = [card(3, "2026-12-22T12:00:00Z", null, "warning"), card(2, "2026-12-22T11:00:00Z", "Thẻ của Biên"), card(1, "2026-12-22T10:00:00Z", "Thẻ của Hoàng")];
+    expect(lastArrival(events)).toEqual({ name: "Biên", at: "2026-12-22T11:00:00Z" });
+    expect(lastArrival([events[0]!])).toBeNull();
+  });
+
+  test("nhật ký cũ chưa có tên trong data thì đọc từ câu nhật ký", () => {
+    const old = { ...card(1, "2026-12-22T10:00:00Z", "Thẻ Hoàng"), data: null } as HouseEvent;
+    expect(lastArrival([old])?.name).toBe("Hoàng");
+  });
+
+  test("bỏ chữ Thẻ của khỏi tên người", () => {
+    expect(personOf("Thẻ của Hoàng")).toBe("Hoàng");
+    expect(personOf("Thẻ Biên")).toBe("Biên");
+    expect(personOf("Chìa khóa nhà")).toBe("Chìa khóa nhà");
+  });
+
+  test("giờ về: hôm nay chỉ hiện giờ, hôm khác kèm ngày", () => {
+    const now = new Date(2026, 11, 22, 20, 0);
+    expect(arrivalTime(new Date(2026, 11, 22, 19, 5).toISOString(), now)).toBe("19:05");
+    expect(arrivalTime(new Date(2026, 11, 21, 19, 5).toISOString(), now)).toBe("19:05 21/12");
+  });
+
+  test("hàng chip hiện người về cùng nhiệt độ và độ ẩm", () => {
+    const view = { ...calm, events: [card(1, new Date().toISOString(), "Thẻ của Hoàng")], devices: { "living/climate": { state: { temp: 28.1, humidity: 59 }, at: "t" } } };
+    const html = renderToString(<Chips view={view} />).replaceAll("<!-- -->", "");
+    expect(html).toContain("Hoàng về lúc");
     expect(html).toContain("28.1°C");
+    expect(html).toContain("59%");
   });
 });

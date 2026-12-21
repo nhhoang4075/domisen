@@ -16,7 +16,7 @@ describe("cả trang", () => {
     ["", "Phòng khách"],
     ["#dieu-khien", "Mặt bằng"],
     ["#bieu-do", "Nhiệt độ"],
-    ["#luat", "Luật tự tạo"],
+    ["#tu-dong", "Thêm luật"],
     ["#nhat-ky", "Nhật ký"],
     ["#cai-dat", "Thẻ từ"],
     ["#khong-co", "Phòng khách"],

@@ -36,7 +36,8 @@ describe("giao diện sáng, tối", () => {
 
   test("có đủ ba nút, mỗi nút có tên đọc được", () => {
     const html = renderToString(<ThemeSwitch />);
-    for (const label of ["Theo máy", "Sáng", "Tối"]) expect(html).toContain(`aria-label="${label}"`);
+    for (const label of ["Tự động", "Sáng", "Tối"]) expect(html).toContain(`>${label}</button>`);
+    expect(html).toContain('aria-label="Giao diện"');
   });
 });
 

@@ -1,32 +1,31 @@
-// Khung trang: thanh trên cùng, cảnh báo, các thẻ (tab) chuyển bằng địa chỉ #...
+// Khung trang: thanh trên cùng (logo, các tab, tình trạng bo mạch, khóa, giao diện), dải cảnh báo, và nội dung từng tab.
+// Tab chuyển bằng địa chỉ #... Trên điện thoại các tab nằm thành thanh nổi ở đáy màn hình.
 
 import { useEffect, useState } from "react";
-import { BOARD_LABELS } from "./boards.ts";
 import { getToken, lock } from "./auth.ts";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
-import { BoardsPanel } from "./components/BoardsPanel.tsx";
 import { ClimateChart } from "./components/ClimateChart.tsx";
 import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
-import { CardsPanel, GasDemoPanel } from "./components/Cards.tsx";
 import { EventLog } from "./components/EventLog.tsx";
-import { FixedRuleSettingsPanel } from "./components/FixedRuleSettings.tsx";
-import { Happening, StatusStrip } from "./components/Happening.tsx";
-import { HouseMap } from "./components/HouseMap.tsx";
-import { ModeBar } from "./components/ModeBar.tsx";
-import { PushPanel } from "./components/PushPanel.tsx";
+import { Home } from "./components/Home.tsx";
 import { RulesEditor } from "./components/RulesEditor.tsx";
-import { Rooms } from "./components/Rooms.tsx";
-import { ThemeSwitch } from "./components/ThemeSwitch.tsx";
-import { VoiceButton } from "./components/Voice.tsx";
+import { Settings } from "./components/Settings.tsx";
+import { ThemeButton } from "./components/ThemeSwitch.tsx";
 import { boardOnline, type HouseView } from "./houseState.ts";
+import { BOARD_LABELS } from "./boards.ts";
+import { Icon } from "./icons.tsx";
+import { Logo } from "./logo.tsx";
+import { runShortcut } from "./shortcut.ts";
+import { TipLayer } from "./tip.tsx";
+import { IconButton } from "./ui.tsx";
 import { useHouse, type Connection } from "./useHouse.ts";
 
 const TABS = [
-  { id: "dieu-khien", label: "Điều khiển" },
-  { id: "bieu-do", label: "Biểu đồ" },
-  { id: "luat", label: "Luật" },
-  { id: "nhat-ky", label: "Nhật ký" },
-  { id: "cai-dat", label: "Cài đặt" },
+  { id: "nha", label: "Nhà", icon: "home" },
+  { id: "bieu-do", label: "Biểu đồ", icon: "chart" },
+  { id: "tu-dong", label: "Tự động", icon: "rules" },
+  { id: "nhat-ky", label: "Nhật ký", icon: "clock" },
+  { id: "cai-dat", label: "Cài đặt", icon: "sliders" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
@@ -34,11 +33,14 @@ type TabId = (typeof TABS)[number]["id"];
 function useTab(): TabId {
   const read = (): TabId => {
     const id = location.hash.slice(1);
-    return TABS.some((t) => t.id === id) ? (id as TabId) : "dieu-khien";
+    return TABS.some((t) => t.id === id) ? (id as TabId) : "nha";
   };
   const [tab, setTab] = useState(read);
   useEffect(() => {
-    const onHash = () => setTab(read());
+    const onHash = () => {
+      setTab(read());
+      scrollTo(0, 0);
+    };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
   }, []);
@@ -50,78 +52,66 @@ export function App() {
   // Đã từng có dữ liệu mà mất WebSocket thì làm mờ phần dưới, để không ai tin nhầm số liệu cũ.
   const stale = connection !== "open" && Object.keys(view.devices).length > 0;
   const tab = useTab();
+  useEffect(runShortcut, []);
   return (
     <>
-      <header className="topbar">
-        <h1>Domisen</h1>
-        <ConnectionBadge connection={connection} view={view} />
-        <nav className="tabs">
+      <header className="top">
+        <a className="brand" href="#nha" aria-label="Domisen, về trang Nhà">
+          <Logo />
+          <span>Domisen</span>
+        </a>
+        <nav className="tabs" aria-label="Mục chính">
           {TABS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} className={t.id === tab ? "active" : ""} aria-current={t.id === tab ? "page" : undefined}>
-              {t.label}
+            <a key={t.id} href={`#${t.id}`} className="tab" aria-current={t.id === tab ? "page" : undefined}>
+              <Icon name={t.icon} size={20} />
+              <span>{t.label}</span>
             </a>
           ))}
         </nav>
-        <ThemeSwitch />
-        {getToken() && (
-          <button className="lock-button" onClick={lock} title="Khóa lại, lần sau phải nhập PIN">
-            Khóa
-          </button>
-        )}
+        <div className="tools">
+          <Boards view={view} connection={connection} />
+          {getToken() && <IconButton icon="away" label="Khóa lại, lần sau phải nhập PIN" onClick={lock} />}
+          <ThemeButton />
+        </div>
       </header>
-      <AlertBanner alerts={view.alerts} />
-      <div className="subbar">
-        <ModeBar mode={view.mode} />
-        <VoiceButton mode={view.mode} />
-      </div>
-      <main className={stale ? "stale" : ""}>
-        {stale && (
-          <p className="stale-note" role="status">
-            Đang nối lại server, số liệu dưới đây có thể đã cũ.
-          </p>
+      <main className="page">
+        {connection !== "open" && (
+          <div className="banner">
+            <span className="pill warn" role="status">
+              <i className="dot" aria-hidden />
+              {connection === "connecting" ? "Đang nối server..." : "Mất kết nối server, đang nối lại"}
+              {stale && <span className="mono">số liệu có thể đã cũ</span>}
+            </span>
+          </div>
         )}
-        {tab === "dieu-khien" && (
-          <>
-            <StatusStrip view={view} />
-            <div className="control-layout">
-              <Rooms view={view} />
-              <div className="side">
-                <HouseMap view={view} />
-                <Happening view={view} />
-              </div>
-            </div>
-          </>
-        )}
-        {tab === "bieu-do" && <ClimateChart liveTemp={view.devices["living/climate"]?.state.temp} />}
-        {tab === "luat" && <RulesEditor />}
-        {tab === "nhat-ky" && <EventLog live={view.events} />}
-        {tab === "cai-dat" && (
-          <>
-            <FixedRuleSettingsPanel />
-            <BoardsPanel view={view} />
-            <PushPanel />
-            <CardsPanel lastCard={view.lastCard} />
-            <GasDemoPanel active={view.alerts.some((a) => a.id === "gas-demo")} />
-          </>
-        )}
+        {tab !== "nha" && <AlertBanner alerts={view.alerts} />}
+        <div className={stale ? "stale" : ""}>
+          {tab === "nha" && <Home view={view} />}
+          {tab === "bieu-do" && <ClimateChart />}
+          {tab === "tu-dong" && <RulesEditor />}
+          {tab === "nhat-ky" && <EventLog live={view.events} />}
+          {tab === "cai-dat" && <Settings view={view} />}
+        </div>
       </main>
       <Toasts />
       <ConfirmDialog />
+      <TipLayer />
     </>
   );
 }
 
-function ConnectionBadge({ connection, view }: { connection: Connection; view: HouseView }) {
-  if (connection !== "open") {
-    return <span className="badge warning">{connection === "connecting" ? "Đang nối server..." : "Mất kết nối server, đang nối lại"}</span>;
-  }
+/** Hai chấm trên thanh trên: bo mạch nào đang chạy (xanh) hay mất kết nối (đỏ). */
+function Boards({ view, connection }: { view: HouseView; connection: Connection }) {
+  if (connection !== "open") return null;
   return (
-    <span className="boards">
+    <div className="boards" title="Tình trạng bo mạch">
       {Object.entries(BOARD_LABELS).map(([board, label]) => (
-        <span key={board} className={`board ${boardOnline(view, board) ? "good" : ""}`}>
-          Board {label.toLowerCase()}: {boardOnline(view, board) ? "đang chạy" : "mất kết nối"}
+        <span key={board}>
+          <i className={`dot ${boardOnline(view, board) ? "" : "off"}`} aria-hidden />
+          {label}
+          <span className="sr-only">{boardOnline(view, board) ? " đang chạy" : " mất kết nối"}</span>
         </span>
       ))}
-    </span>
+    </div>
   );
 }

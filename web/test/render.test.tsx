@@ -19,7 +19,7 @@ describe("ô thiết bị", () => {
   test.each(DEVICES.map((d) => [d.id, d] as const))("%s: có số đo, chưa có số đo, board mất kết nối", (_id, device) => {
     const state = device.kind === "binary" ? { [device.field!]: true } : SAMPLE[device.kind]!;
     const html = renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online />);
-    expect(html).toContain(device.label);
+    expect(html).toContain(`aria-label="${device.label}"`);
     expect(renderToString(<DeviceCard device={device} snapshot={undefined} online />)).toContain("Chưa có dữ liệu");
     expect(renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online={false} />)).toContain("board mất kết nối");
   });

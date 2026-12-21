@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ask, commandConfirm, modeConfirm, modeConfirmLabel, onQuestion, type Question } from "../src/confirm.ts";
+import { ask, commandConfirm, modeConfirm, onQuestion, splitQuestion, type Question } from "../src/confirm.ts";
 
 describe("hỏi lại trước việc khó rút lại", () => {
   test("mở cửa chính thì hỏi, đóng cửa và thiết bị khác thì không", () => {
@@ -35,8 +35,8 @@ describe("hỏi lại trước việc khó rút lại", () => {
     let shown: Question | null = null;
     const stop = onQuestion((q) => (shown = q));
     try {
-      const answer = ask("Mở cửa chính?", "Mở cửa");
-      expect(shown!).toMatchObject({ message: "Mở cửa chính?", confirmLabel: "Mở cửa" });
+      const answer = ask("Mở cửa chính?");
+      expect(shown!).toMatchObject({ message: "Mở cửa chính?" });
       shown!.answer(false);
       expect(await answer).toBe(false);
       expect(shown).toBeNull();
@@ -49,8 +49,8 @@ describe("hỏi lại trước việc khó rút lại", () => {
     let shown: Question | null = null;
     const stop = onQuestion((q) => (shown = q));
     try {
-      const first = ask("Câu một?", "Một");
-      const second = ask("Câu hai?", "Hai");
+      const first = ask("Câu một?");
+      const second = ask("Câu hai?");
       expect(await first).toBe(false);
       shown!.answer(true);
       expect(await second).toBe(true);
@@ -59,9 +59,8 @@ describe("hỏi lại trước việc khó rút lại", () => {
     }
   });
 
-  test("nút đồng ý ghi rõ việc sẽ làm", () => {
-    expect(modeConfirmLabel("sleep", "home")).toBe("Mở cửa");
-    expect(modeConfirmLabel("away", "home")).toBe("Tắt báo động, mở cửa");
-    expect(modeConfirmLabel("away", "sleep")).toBe("Tắt chống trộm");
+  test("tách câu hỏi thành tiêu đề và phần giải thích", () => {
+    expect(splitQuestion("Mở cửa chính? Cửa sẽ tự đóng sau 10 giây.")).toEqual(["Mở cửa chính?", "Cửa sẽ tự đóng sau 10 giây."]);
+    expect(splitQuestion("Xoá luật này?")).toEqual(["Xoá luật này?", ""]);
   });
 });

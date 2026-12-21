@@ -83,7 +83,7 @@ Server đăng ký `domisen/#` mỗi lần nối broker.
 | `device-error` | Board gửi `.../error` | `warning` |
 | `command` | Server gửi lệnh, kèm nguồn (`Web`, `Luật`, `Chế độ`, `An ninh`, `Server`) | `info` |
 | `mode` | Đổi chế độ | `info` |
-| `card` | Quẹt thẻ | `info` thẻ đúng, `warning` thẻ lạ |
+| `card` | Quẹt thẻ; `data` có `uid` và `name` (tên thẻ, chỉ khi thẻ đã đăng ký), web dùng để hiện "ai về lúc nào" | `info` thẻ đúng, `warning` thẻ lạ |
 | `intrusion` | Đột nhập khi vắng nhà; bật `away` lúc cửa sổ mở | `alarm`; `warning` |
 | `rule` | Luật người dùng chạy; luật không gửi được lệnh | `info`; `warning` |
 | `rule-notify` | Việc "báo tin" của luật người dùng | Mức người dùng chọn |
@@ -236,6 +236,7 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 | `GET /api/rules/fields` | `{"devices":[{"deviceId","label","fields":{"temp":"number"}}]}`: trường dùng làm điều kiện được |
 | `POST /api/demo/gas` | `{"on":true}` hoặc `{"on":false}`. `202` |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
+| `GET /api/history?device=kitchen/gas&field=ppm_raw&minutes=60` | `[{"at","value"}]` trung bình theo khoảng, cùng cách chia khoảng với `/api/climate/history`. Chỉ nhận bốn cặp: `living/climate` `temp` và `humidity`, `kitchen/gas` `ppm_raw`, `living/light-sensor` `light_raw` (cặp khác trả `400`). Khoảng không có số đo thì không có điểm |
 
 Ngoài API, server phục vụ trang web ở `/` và file của app trên điện thoại (`server/src/pwa.ts`): `GET /sw.js` (service worker, `Cache-Control: no-cache`)
 và `GET /icons/<tên>` (biểu tượng trong `web/public/icons`, manifest trỏ tới đây).

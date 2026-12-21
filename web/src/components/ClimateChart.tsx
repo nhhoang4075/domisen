@@ -1,32 +1,51 @@
-// Biểu đồ nhiệt độ và độ ẩm phòng khách. Hai biểu đồ riêng (mỗi cái một trục) thay vì một biểu đồ hai trục.
-// Số liệu: GET /api/climate/history (trung bình theo khoảng, lưu ở PostgreSQL).
+// Tab Biểu đồ: nhiệt độ, độ ẩm, khí gas và ánh sáng, mỗi số đo một biểu đồ riêng (mỗi cái một trục) cho cùng khoảng thời gian.
+// Số liệu: GET /api/climate/history (nhiệt độ, độ ẩm) và GET /api/history (gas, ánh sáng), trung bình theo khoảng, lưu ở PostgreSQL.
 
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
-import { linePath, nearest, scales, type Box, type Point } from "../chart.ts";
+import { linePath, nearest, scales, stats, type Box, type Point } from "../chart.ts";
 import type { ClimatePoint } from "../shared.ts";
+import { PageHead, Panel, Seg, Tag } from "../ui.tsx";
 
 const RANGES = [
-  { minutes: 60, label: "1 giờ" },
-  { minutes: 360, label: "6 giờ" },
-  { minutes: 1440, label: "24 giờ" },
-  { minutes: 10080, label: "7 ngày" },
+  { id: 60, label: "1 giờ" },
+  { id: 360, label: "6 giờ" },
+  { id: 1440, label: "24 giờ" },
+  { id: 10080, label: "7 ngày" },
 ];
 
 /** Tải lại số liệu mỗi bấy nhiêu giây. */
 const REFRESH_SECONDS = 30;
 
-export function ClimateChart({ liveTemp }: { liveTemp: unknown }) {
+/** Ngưỡng báo gas của board (firmware/src/guard/main.cpp: kGasAlarmOnRaw, kGasAlarmOffRaw). Đổi ở firmware thì đổi cả ở đây. */
+export const GAS_ALARM_ON = 1200;
+export const GAS_ALARM_OFF = 1000;
+
+interface ReadingPoint {
+  at: string;
+  value: number | null;
+}
+
+const toPoints = (rows: ReadingPoint[]): Point[] => rows.map((r) => ({ t: Date.parse(r.at), v: r.value }));
+
+export function ClimateChart() {
   const [minutes, setMinutes] = useState(60);
-  const [points, setPoints] = useState<ClimatePoint[] | undefined>();
+  const [climate, setClimate] = useState<ClimatePoint[] | undefined>();
+  const [gas, setGas] = useState<ReadingPoint[] | undefined>();
+  const [light, setLight] = useState<ReadingPoint[] | undefined>();
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
     let alive = true;
-    const load = () =>
-      api<ClimatePoint[]>(`/api/climate/history?minutes=${minutes}`)
-        .then((p) => alive && (setPoints(p), setError(undefined)))
+    const run = <T,>(path: string, set: (v: T) => void) =>
+      api<T>(path)
+        .then((v) => alive && (set(v), setError(undefined)))
         .catch((e: Error) => alive && setError(e.message));
+    const load = () => {
+      void run<ClimatePoint[]>(`/api/climate/history?minutes=${minutes}`, setClimate);
+      void run<ReadingPoint[]>(`/api/history?device=kitchen/gas&field=ppm_raw&minutes=${minutes}`, setGas);
+      void run<ReadingPoint[]>(`/api/history?device=living/light-sensor&field=light_raw&minutes=${minutes}`, setLight);
+    };
     load();
     const t = setInterval(load, REFRESH_SECONDS * 1000);
     return () => {
@@ -35,113 +54,142 @@ export function ClimateChart({ liveTemp }: { liveTemp: unknown }) {
     };
   }, [minutes]);
 
-  const temp = (points ?? []).map((p) => ({ t: Date.parse(p.at), v: p.temp }));
-  const humidity = (points ?? []).map((p) => ({ t: Date.parse(p.at), v: p.humidity }));
   const long = minutes > 1440;
-
+  const temp = (climate ?? []).map((p) => ({ t: Date.parse(p.at), v: p.temp }));
+  const humidity = (climate ?? []).map((p) => ({ t: Date.parse(p.at), v: p.humidity }));
   return (
-    <section className="card chart-card">
-      <header className="row">
-        <h2>Nhiệt độ và độ ẩm phòng khách</h2>
-        <div className="segmented" role="group" aria-label="Khoảng thời gian">
-          {RANGES.map((r) => (
-            <button key={r.minutes} className={r.minutes === minutes ? "active" : ""} onClick={() => setMinutes(r.minutes)}>
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </header>
-      {typeof liveTemp === "number" && <p className="hero">{liveTemp}°C <span className="muted">bây giờ</span></p>}
+    <>
+      <PageHead title="Biểu đồ" sub={`Cập nhật mỗi ${REFRESH_SECONDS} giây`}>
+        <Seg value={minutes} label="Khoảng thời gian" options={RANGES} onChange={setMinutes} />
+      </PageHead>
       {error && <p className="danger">{error}</p>}
-      {points && points.length === 0 && <p className="muted">Chưa có số đo trong khoảng này.</p>}
-      {points && points.length > 0 && (
-        <div className="charts">
-          <LineChart title="Nhiệt độ" unit="°C" points={temp} color="var(--series-1)" long={long} />
-          <LineChart title="Độ ẩm" unit="%" points={humidity} color="var(--series-2)" long={long} />
-        </div>
-      )}
-      {points && points.length > 0 && (
-        <details>
-          <summary>Xem dạng bảng</summary>
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Lúc</th>
-                <th>Nhiệt độ</th>
-                <th>Độ ẩm</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...points].reverse().map((p) => (
-                <tr key={p.at}>
-                  <td>{formatTime(Date.parse(p.at), long)}</td>
-                  <td>{p.temp ?? "–"}°C</td>
-                  <td>{p.humidity ?? "–"}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
-    </section>
+      <div className="grid2">
+        <ChartCard title="Nhiệt độ" room="Phòng khách" points={climate && temp} unit="°C" decimals={1} color="var(--accent)" long={long} />
+        <ChartCard title="Độ ẩm" room="Phòng khách" points={climate && humidity} unit="%" decimals={0} color="var(--series-blue)" long={long} />
+      </div>
+      <div className="grid2 second">
+        <ChartCard
+          title="Khí gas"
+          room="Bếp"
+          points={gas && toPoints(gas)}
+          unit=""
+          decimals={0}
+          color="var(--warn)"
+          long={long}
+          baseline
+          lines={[
+            { value: GAS_ALARM_ON, label: `Báo động ${GAS_ALARM_ON}`, color: "var(--danger)" },
+            { value: GAS_ALARM_OFF, label: `Ngừng báo ${GAS_ALARM_OFF}`, color: "var(--control)" },
+          ]}
+        />
+        <ChartCard title="Ánh sáng" room="Phòng khách" points={light && toPoints(light)} unit="" decimals={0} color="var(--series-violet)" long={long} />
+      </div>
+    </>
   );
 }
 
-const BOX: Box = { width: 560, height: 180, left: 40, right: 12, top: 12, bottom: 24 };
+const BOX: Box = { width: 720, height: 240, left: 44, right: 12, top: 12, bottom: 28 };
 
-function LineChart({ title, unit, points, color, long }: { title: string; unit: string; points: Point[]; color: string; long: boolean }) {
+interface Line {
+  value: number;
+  label: string;
+  color: string;
+}
+
+const fmt = (v: number, decimals: number) => v.toFixed(decimals).replace(".", ",");
+
+function ChartCard({ title, room, points, unit, decimals, color, long, lines = [], baseline }: { title: string; room: string; points: Point[] | undefined; unit: string; decimals: number; color: string; long: boolean; lines?: Line[]; baseline?: boolean }) {
+  const s = points && stats(points);
+  const value = (v: number) => `${fmt(v, decimals)}${unit}`;
+  return (
+    <Panel title={title} tag={<Tag>{room}</Tag>}>
+      {!points && <p className="sub">Đang tải...</p>}
+      {points && !s && <p className="sub">Chưa có số đo trong khoảng này.</p>}
+      {points && s && (
+        <>
+          <div className="stats">
+            <Stat label="Hiện tại" value={value(s.last)} />
+            <Stat label="Cao nhất" value={value(s.max)} />
+            <Stat label="Thấp nhất" value={value(s.min)} />
+            {baseline && <Stat label="Mức nền" value={value(s.median)} />}
+          </div>
+          <LineChart title={title} points={points} unit={unit} decimals={decimals} color={color} long={long} lines={lines} summary={`hiện tại ${value(s.last)}, cao nhất ${value(s.max)}, thấp nhất ${value(s.min)}`} />
+        </>
+      )}
+    </Panel>
+  );
+}
+
+const Stat = ({ label, value }: { label: string; value: string }) => (
+  <div className="stat">
+    <b>{value}</b>
+    <span>{label}</span>
+  </div>
+);
+
+function LineChart({ title, points, unit, decimals, color, long, lines, summary }: { title: string; points: Point[]; unit: string; decimals: number; color: string; long: boolean; lines: Line[]; summary: string }) {
   const [hover, setHover] = useState<Point | undefined>();
-  if (!points.some((p) => p.v !== null)) {
-    return (
-      <figure className="chart">
-        <figcaption>{title}</figcaption>
-        <p className="muted">Cảm biến chưa đo được.</p>
-      </figure>
-    );
-  }
-  const { x, y, ticks, t0, t1 } = scales(points, BOX);
+  const { x, y, ticks, t0, t1 } = scales(points, BOX, lines.map((l) => l.value));
   const plotRight = BOX.width - BOX.right;
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
+  const baseY = BOX.height - BOX.bottom;
+  const line = linePath(points, x, y);
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / rect.width) * BOX.width;
-    const t = t0 + ((px - BOX.left) / (plotRight - BOX.left)) * (t1 - t0);
-    setHover(nearest(points, t));
+    setHover(nearest(points, t0 + ((px - BOX.left) / (plotRight - BOX.left)) * (t1 - t0)));
   };
+  const xTicks = [0, 1, 2, 3, 4].map((i) => t0 + ((t1 - t0) * i) / 4);
+  const firstValid = points.find((p) => p.v !== null);
+  const lastValid = [...points].reverse().find((p) => p.v !== null);
   return (
-    <figure className="chart">
-      <figcaption>{title}</figcaption>
-      <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} role="img" aria-label={`Biểu đồ ${title.toLowerCase()}`} onPointerMove={onMove} onPointerLeave={() => setHover(undefined)}>
+    <div className="chart" onPointerMove={onMove} onPointerLeave={() => setHover(undefined)}>
+      <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} role="img" aria-label={`Biểu đồ ${title.toLowerCase()}: ${summary}`}>
         {ticks.map((v) => (
-          <g key={v} className="grid">
-            <line x1={BOX.left} x2={plotRight} y1={y(v)} y2={y(v)} />
-            <text x={BOX.left - 6} y={y(v) + 4} textAnchor="end">
-              {v}
+          <g key={v}>
+            <line className="grid" x1={BOX.left} x2={plotRight} y1={y(v)} y2={y(v)} />
+            <text className="tick" x={BOX.left - 8} y={y(v) + 4} textAnchor="end">
+              {fmt(v, 0)}
+              {unit === "°C" ? "°" : unit}
             </text>
           </g>
         ))}
-        <text className="axis" x={BOX.left} y={BOX.height - 6}>
-          {formatTime(t0, long)}
-        </text>
-        <text className="axis" x={plotRight} y={BOX.height - 6} textAnchor="end">
-          {formatTime(t1, long)}
-        </text>
-        <path d={linePath(points, x, y)} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-        {hover && hover.v !== null && (
-          <g>
-            <line className="crosshair" x1={x(hover.t)} x2={x(hover.t)} y1={BOX.top} y2={BOX.height - BOX.bottom} />
-            <circle cx={x(hover.t)} cy={y(hover.v)} r={4} fill={color} stroke="var(--surface)" strokeWidth={2} />
+        {xTicks.map((t, i) => (
+          <text key={i} className="tick" x={x(t)} y={BOX.height - 6} textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"}>
+            {i === 4 && !long ? "Bây giờ" : formatTime(t, long)}
+          </text>
+        ))}
+        {line && firstValid && lastValid && <path d={`${line}L${x(lastValid.t)},${baseY}L${x(firstValid.t)},${baseY}Z`} fill={color} opacity={0.1} />}
+        <path d={line} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
+        {lines.map((l) => (
+          <g key={l.label}>
+            <line x1={BOX.left} x2={plotRight} y1={y(l.value)} y2={y(l.value)} stroke={l.color} strokeWidth={1.5} strokeDasharray="5 4" />
+            <text className="tick" x={plotRight} y={y(l.value) - 5} textAnchor="end" style={{ fill: l.color }}>
+              {l.label}
+            </text>
           </g>
+        ))}
+        {hover && hover.v !== null && (
+          <>
+            <line x1={x(hover.t)} x2={x(hover.t)} y1={BOX.top} y2={baseY} stroke={color} strokeWidth={1} />
+            <circle cx={x(hover.t)} cy={y(hover.v)} r={4.5} fill={color} stroke="var(--surface)" strokeWidth={2} />
+          </>
         )}
       </svg>
-      <p className="tooltip" aria-live="polite">
-        {hover && hover.v !== null ? `${formatTime(hover.t, long)}: ${hover.v}${unit}` : " "}
-      </p>
-    </figure>
+      {hover && hover.v !== null && (
+        <div className="tip" style={{ left: `${(x(hover.t) / BOX.width) * 100}%`, top: `${(y(hover.v) / BOX.height) * 100}%` }}>
+          <b>
+            {fmt(hover.v, decimals)}
+            {unit}
+          </b>
+          <span> {formatTime(hover.t, long)}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
 function formatTime(t: number, withDay: boolean): string {
   const d = new Date(t);
-  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", hour12: false });
   return withDay ? `${d.getDate()}/${d.getMonth() + 1} ${time}` : time;
 }

@@ -1,8 +1,9 @@
-// Bật thông báo đẩy: báo động gas, đột nhập... hiện trên điện thoại kể cả khi không mở trang.
+// Thông báo đẩy: báo động gas, đột nhập... hiện trên điện thoại kể cả khi không mở trang.
 
 import { useEffect, useState } from "react";
 import { notify, reportError } from "../notify.ts";
 import { currentPushEnv, currentSubscription, disablePush, enablePush, NoServiceWorkerError, pushSupport, sendTestPush, serverPushKey } from "../push.ts";
+import { Panel, Row, Switch } from "../ui.tsx";
 
 type State =
   | { kind: "checking" }
@@ -13,6 +14,16 @@ type State =
   | { kind: "denied" }
   | { kind: "off"; key: string }
   | { kind: "on"; key: string };
+
+/** Lý do không bật được, nói ngắn. */
+const REASONS: Partial<Record<State["kind"], string>> = {
+  checking: "Đang kiểm tra...",
+  unsupported: "Trình duyệt này chưa hỗ trợ. Trên iPhone, thêm Domisen vào Màn hình chính rồi mở từ đó (iOS 16.4 trở lên)",
+  insecure: "Cần mở trang bằng https hoặc localhost (xem web/README.md)",
+  "no-server": "Server chưa bật (thiếu VAPID_* trong server/.env)",
+  "no-worker": "Service worker chưa chạy, thử tải lại trang",
+  denied: "Trình duyệt đang chặn thông báo của trang này, cho phép lại trong cài đặt trình duyệt",
+};
 
 export function PushPanel() {
   const [state, setState] = useState<State>({ kind: "checking" });
@@ -50,7 +61,7 @@ export function PushPanel() {
   const turnOn = (key: string) =>
     run(async () => {
       if ((await enablePush(key)) === "denied") notify("Bạn đã không cho phép thông báo. Muốn bật lại, vào cài đặt trình duyệt của trang này.", "warning");
-      else notify("Đã bật thông báo đẩy trên thiết bị này");
+      else notify("Đã bật thông báo trên thiết bị này");
     });
   const sendTest = () =>
     run(async () => {
@@ -58,32 +69,20 @@ export function PushPanel() {
       notify(delivered > 0 ? `Đã gửi thông báo thử tới ${delivered} thiết bị` : "Chưa có thiết bị nào nhận được", delivered > 0 ? "info" : "warning");
     });
 
+  const on = state.kind === "on";
+  const usable = state.kind === "on" || state.kind === "off";
   return (
-    <section className="card push-panel">
-      <h2>Thông báo về điện thoại</h2>
-      <p className="muted">Báo động (gas, đột nhập, board mất kết nối lâu) hiện trên thiết bị này kể cả khi không mở trang.</p>
-      {state.kind === "checking" && <p className="muted">Đang kiểm tra...</p>}
-      {state.kind === "unsupported" && <p className="muted">Trình duyệt này không hỗ trợ thông báo đẩy. Trên iPhone, hãy thêm Domisen vào Màn hình chính rồi mở từ đó (iOS 16.4 trở lên).</p>}
-      {state.kind === "insecure" && <p className="muted">Thông báo đẩy cần mở trang bằng https (hoặc localhost). Xem web/README.md, mục "Cài lên điện thoại".</p>}
-      {state.kind === "no-server" && <p className="muted">Server chưa bật thông báo đẩy (thiếu VAPID_* trong server/.env).</p>}
-      {state.kind === "no-worker" && <p className="muted">Service worker chưa chạy nên chưa bật được thông báo. Tải lại trang; nếu vẫn vậy, kiểm tra server có phục vụ /sw.js không.</p>}
-      {state.kind === "denied" && <p className="muted">Trình duyệt đang chặn thông báo của trang này. Vào cài đặt trình duyệt để cho phép, rồi tải lại trang.</p>}
-      {state.kind === "off" && (
-        <button className="primary" disabled={busy} onClick={() => turnOn(state.key)}>
-          Bật thông báo trên thiết bị này
+    <Panel
+      title="Thông báo"
+      action={
+        <button type="button" className="btn sm ghost" disabled={!on || busy} onClick={sendTest}>
+          Gửi thử
         </button>
-      )}
-      {state.kind === "on" && (
-        <div className="row">
-          <span className="badge good">Đã bật trên thiết bị này</span>
-          <button disabled={busy} onClick={sendTest}>
-            Gửi thử
-          </button>
-          <button disabled={busy} onClick={() => run(disablePush)}>
-            Tắt
-          </button>
-        </div>
-      )}
-    </section>
+      }
+    >
+      <Row className="noline" icon="bell" tone={on ? "ok" : undefined} name="Nhận trên thiết bị này" sub={REASONS[state.kind] ?? "Báo động hiện cả khi đóng trang"}>
+        <Switch on={on} label="Thông báo đẩy trên thiết bị này" disabled={!usable || busy} onChange={(next) => (next && state.kind === "off" ? turnOn(state.key) : run(disablePush))} />
+      </Row>
+    </Panel>
   );
 }

@@ -5,7 +5,7 @@ import { SQL } from "bun";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Store } from "../core/ports.ts";
-import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, Severity } from "../core/types.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint, Severity } from "../core/types.ts";
 import type { Action, Condition, RuleInput, UserRule } from "../core/userRules.ts";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
@@ -76,6 +76,18 @@ export class PostgresStore implements Store {
       temp: r.temp,
       humidity: r.humidity,
     }));
+  }
+
+  async readingHistory(options: { deviceId: string; field: string; from: Date; to: Date; bucketSeconds: number }): Promise<ReadingPoint[]> {
+    const rows = await this.sql`
+      SELECT date_bin(make_interval(secs => ${options.bucketSeconds}), at, timestamptz '2000-01-01 00:00:00+00') AS bucket,
+             round(avg((state->>${options.field})::numeric), 1)::float8 AS value
+      FROM readings
+      WHERE device_id = ${options.deviceId} AND at >= ${options.from} AND at <= ${options.to}
+      GROUP BY bucket
+      HAVING count(state->>${options.field}) > 0
+      ORDER BY bucket`;
+    return rows.map((r: { bucket: Date; value: number | null }) => ({ at: r.bucket.toISOString(), value: r.value }));
   }
 
   async getSetting<T>(key: string): Promise<T | undefined> {

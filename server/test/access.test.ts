@@ -121,7 +121,7 @@ describe("HTTP khi có PIN", () => {
 
   test("không token thì /api/state, lệnh, nhật ký đều 401 và lệnh không tới broker", async () => {
     const { url, broker } = start("1234");
-    for (const path of ["/api/state", "/api/devices", "/api/events", "/api/climate/history", "/api/nope"]) {
+    for (const path of ["/api/state", "/api/devices", "/api/events", "/api/climate/history", "/api/history", "/api/nope"]) {
       const res = await fetch(url(path));
       expect(res.status).toBe(401);
       expect(((await res.json()) as { error: string }).error).toBe("cần nhập PIN");

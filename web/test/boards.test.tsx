@@ -42,9 +42,9 @@ describe("BoardsPanel", () => {
         })}
       />,
     );
-    expect(html).toContain("Tình trạng board");
+    expect(html).toContain("Bo mạch");
     expect(html).toContain("Đang chạy");
-    expect(html).toContain("Chạy được 1 giờ 1 phút");
+    expect(html).toContain("Chạy 1 giờ 1 phút");
     expect(html).toContain("Mất kết nối");
     expect(html).toContain("chưa thấy");
   });

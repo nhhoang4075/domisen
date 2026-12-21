@@ -123,8 +123,8 @@ describe("checkGate", () => {
 describe("màn nhập PIN", () => {
   test("có ô nhập kiểu mật khẩu và nút Mở khóa", () => {
     const html = renderToString(<Login onUnlocked={() => {}} />);
-    expect(html).toContain('type="password"');
-    expect(html).toContain("Mở khóa");
     expect(html).toContain("Nhập PIN");
+    expect(html).toContain(">Mở</button>");
+    for (const n of "0123456789") expect(html).toContain(`>${n}</button>`);
   });
 });
