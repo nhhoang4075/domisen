@@ -20,16 +20,9 @@ export function modeConfirm(current: string | undefined, next: string): string |
   return null;
 }
 
-/** Chữ trên nút đồng ý khi đổi chế độ: ghi việc sẽ xảy ra thay vì "OK". */
-export function modeConfirmLabel(current: string | undefined, next: string): string {
-  if (next !== "home") return "Tắt chống trộm";
-  return current === "away" ? "Tắt báo động, mở cửa" : "Mở cửa";
-}
-
 /** Câu hỏi đang chờ người bấm; popup (components/ConfirmDialog.tsx) hiện nó ra. */
 export interface Question {
   message: string;
-  confirmLabel: string;
   answer(ok: boolean): void;
 }
 
@@ -49,14 +42,13 @@ export function onQuestion(listener: Listener): () => void {
  * Hỏi người dùng. Không có câu hỏi thì đồng ý luôn. Chưa có popup nào nghe thì chỉ đồng ý khi ở ngoài trình duyệt
  * (test, render ở server); trong trình duyệt thì không làm, để không mở cửa mà chưa ai được hỏi.
  */
-export function ask(message: string | null, confirmLabel = "Đồng ý"): Promise<boolean> {
+export function ask(message: string | null): Promise<boolean> {
   if (message === null) return Promise.resolve(true);
   if (listeners.size === 0) return Promise.resolve(typeof window === "undefined");
   current?.answer(false);
   return new Promise((resolve) => {
     const question: Question = {
       message,
-      confirmLabel,
       answer(ok) {
         if (current !== question) return;
         current = null;
@@ -67,4 +59,10 @@ export function ask(message: string | null, confirmLabel = "Đồng ý"): Promis
     current = question;
     changed();
   });
+}
+
+/** Tách câu hỏi thành tiêu đề (đến dấu hỏi đầu tiên) và phần giải thích còn lại, để hộp thoại hiện hai cỡ chữ. */
+export function splitQuestion(message: string): [title: string, body: string] {
+  const i = message.indexOf("? ");
+  return i > 0 ? [message.slice(0, i + 1), message.slice(i + 2)] : [message, ""];
 }

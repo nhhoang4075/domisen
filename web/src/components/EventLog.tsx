@@ -1,10 +1,14 @@
-// Nhật ký nhà: lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy. Mới nhất trước, có lọc và xem trang cũ hơn.
+// Nhật ký nhà: lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy. Mới nhất trước, có lọc, xem trang cũ hơn và xuất CSV.
 
 import { useState } from "react";
 import { api } from "../api.ts";
+import { csvFileName, downloadText, eventsToCsv } from "../csv.ts";
 import { mergeEvents } from "../houseState.ts";
-import { reportError } from "../notify.ts";
+import { Icon } from "../icons.tsx";
+import { notify, reportError } from "../notify.ts";
 import type { HouseEvent } from "../shared.ts";
+import { PageHead, Panel, Seg } from "../ui.tsx";
+import { hhmm } from "./Happening.tsx";
 
 const FILTERS = [
   { id: "all", label: "Tất cả" },
@@ -30,6 +34,23 @@ export function matches(e: HouseEvent, filter: Filter): boolean {
   }
 }
 
+/** Biểu tượng theo loại sự kiện; loại lạ thì theo mức nghiêm trọng. */
+export function iconOf(e: HouseEvent): string {
+  if (e.kind.startsWith("node")) return "wifioff";
+  if (e.kind === "command") return "sliders";
+  if (e.kind.startsWith("rule")) return "rules";
+  if (e.kind === "card") return "card";
+  return e.severity === "info" ? "check" : "bell";
+}
+
+/** "Hôm nay", "Hôm qua", hoặc "21/12". */
+export function dayLabel(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / 86_400_000);
+  return diff === 0 ? "Hôm nay" : diff === 1 ? "Hôm qua" : `${d.getDate()}/${d.getMonth() + 1}`;
+}
+
 export function EventLog({ live }: { live: HouseEvent[] }) {
   const [older, setOlder] = useState<HouseEvent[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -46,30 +67,57 @@ export function EventLog({ live }: { live: HouseEvent[] }) {
       })
       .catch(reportError);
   };
+  const exportCsv = () => {
+    downloadText(csvFileName(), eventsToCsv(shown));
+    notify(`Đã xuất ${shown.length} dòng`);
+  };
+
+  const days: { label: string; items: HouseEvent[] }[] = [];
+  for (const e of shown) {
+    const label = dayLabel(e.at);
+    const last = days[days.length - 1];
+    if (last?.label === label) last.items.push(e);
+    else days.push({ label, items: [e] });
+  }
 
   return (
-    <section className="card">
-      <header className="row">
-        <h2>Nhật ký</h2>
-        <div className="segmented" role="group" aria-label="Lọc nhật ký">
-          {FILTERS.map((f) => (
-            <button key={f.id} className={f.id === filter ? "active" : ""} onClick={() => setFilter(f.id)}>
-              {f.label}
-            </button>
-          ))}
+    <div className="narrow">
+      <PageHead title="Nhật ký" sub="Mới nhất ở trên.">
+        <div className="headtools">
+          <Seg value={filter} label="Lọc nhật ký" options={FILTERS.map((f) => ({ id: f.id, label: f.label }))} onChange={setFilter} />
+          <button type="button" className="btn ghost sm" disabled={shown.length === 0} onClick={exportCsv}>
+            <Icon name="download" size={14} />
+            Xuất CSV
+          </button>
         </div>
-      </header>
-      {shown.length === 0 && <p className="muted">Chưa có gì.</p>}
-      <ol className="log">
-        {shown.map((e) => (
-          <li key={e.id} className={e.severity}>
-            <time dateTime={e.at}>{new Date(e.at).toLocaleString("vi-VN")}</time>
-            <span className={`dot ${e.severity}`} aria-label={e.severity === "info" ? "thông tin" : e.severity === "warning" ? "chú ý" : "nguy hiểm"} />
-            <span>{e.message}</span>
-          </li>
+      </PageHead>
+      <Panel>
+        {shown.length === 0 && <p className="sub empty">Chưa có mục nào khớp.</p>}
+        {days.map((d) => (
+          <div key={d.label}>
+            <p className="eyebrow day">{d.label}</p>
+            <ol className="events">
+              {d.items.map((e) => (
+                <li key={e.id} className={`ev ${e.severity}`}>
+                  <time dateTime={e.at}>{hhmm(e.at)}</time>
+                  <span className={`chipic ${e.severity === "alarm" ? "bad" : e.severity === "warning" ? "warn" : ""}`}>
+                    <Icon name={iconOf(e)} size={14} />
+                  </span>
+                  <span className="m">
+                    {e.message}
+                    <span className="sr-only">{e.severity === "info" ? "" : e.severity === "warning" ? " (chú ý)" : " (nguy hiểm)"}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
         ))}
-      </ol>
-      {!done && events.length > 0 && <button onClick={loadMore}>Xem cũ hơn</button>}
-    </section>
+        {!done && events.length > 0 && (
+          <button type="button" className="btn ghost older" onClick={loadMore}>
+            Xem cũ hơn
+          </button>
+        )}
+      </Panel>
+    </div>
   );
 }

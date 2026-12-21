@@ -1,7 +1,7 @@
 // Port: những gì lõi server cần từ thế giới bên ngoài. Lõi (core, services) chỉ biết các interface này,
 // không biết MQTT.js, Bun.SQL hay Bun.serve. Bản thật nằm ở src/adapters, bản giả cho test ở src/adapters/memory.ts.
 
-import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription } from "./types.ts";
+import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint } from "./types.ts";
 import type { RuleInput, UserRule } from "./userRules.ts";
 
 /** Gửi và nhận tin MQTT. */
@@ -23,6 +23,8 @@ export interface Store {
   listEvents(options: { limit: number; beforeId?: number }): Promise<HouseEvent[]>;
   /** Nhiệt độ, độ ẩm trung bình theo từng khoảng `bucketSeconds`, cũ trước. */
   climateHistory(options: { from: Date; to: Date; bucketSeconds: number }): Promise<ClimatePoint[]>;
+  /** Một số đo (`field` của `deviceId`) trung bình theo từng khoảng `bucketSeconds`, cũ trước. Khoảng không có số đo thì bỏ. */
+  readingHistory(options: { deviceId: string; field: string; from: Date; to: Date; bucketSeconds: number }): Promise<ReadingPoint[]>;
   getSetting<T>(key: string): Promise<T | undefined>;
   setSetting(key: string, value: unknown): Promise<void>;
 

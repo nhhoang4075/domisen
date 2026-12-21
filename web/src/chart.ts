@@ -30,8 +30,9 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return ticks;
 }
 
-export function scales(points: Point[], box: Box) {
-  const values = points.map((p) => p.v).filter((v): v is number => v !== null);
+/** `include`: những giá trị phải nằm trong khung (ví dụ vạch ngưỡng báo động), dù số đo chưa chạm tới. */
+export function scales(points: Point[], box: Box, include: number[] = []) {
+  const values = [...points.map((p) => p.v).filter((v): v is number => v !== null), ...include];
   const ticks = niceTicks(Math.min(...values), Math.max(...values));
   const yMin = ticks[0] ?? 0;
   const yMax = ticks[ticks.length - 1] ?? 1;
@@ -67,4 +68,19 @@ export function nearest(points: Point[], t: number): Point | undefined {
     if (!best || Math.abs(p.t - t) < Math.abs(best.t - t)) best = p;
   }
   return best;
+}
+
+export interface Stats {
+  last: number;
+  max: number;
+  min: number;
+  median: number;
+}
+
+/** Số đo mới nhất, lớn nhất, nhỏ nhất, trung vị (bỏ điểm lỗi). Không có số đo nào thì undefined. */
+export function stats(points: Point[]): Stats | undefined {
+  const values = points.filter((p) => p.v !== null);
+  if (values.length === 0) return undefined;
+  const sorted = values.map((p) => p.v as number).sort((a, b) => a - b);
+  return { last: values[values.length - 1]!.v as number, max: sorted[sorted.length - 1]!, min: sorted[0]!, median: sorted[Math.floor(sorted.length / 2)]! };
 }

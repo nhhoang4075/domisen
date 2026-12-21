@@ -5,6 +5,7 @@ import { ask } from "../confirm.ts";
 import { api, del, post } from "../api.ts";
 import type { LastCard } from "../houseState.ts";
 import { notify, reportError } from "../notify.ts";
+import { IconButton, Panel, Row, Switch } from "../ui.tsx";
 
 interface CardRow {
   uid: string;
@@ -31,81 +32,58 @@ export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
       .then(() => (notify(`Đã thêm thẻ ${cardName}`), setUid(""), setName(""), load()))
       .catch(reportError);
   const remove = (card: CardRow) => {
-    void ask(`Xóa thẻ "${card.name}"? Thẻ này sẽ không mở cửa được nữa.`, "Xóa thẻ").then((ok) => {
+    void ask(`Xoá thẻ "${card.name}"? Thẻ này sẽ không mở cửa được nữa.`).then((ok) => {
       if (ok) del(`/api/cards/${card.uid}`).then(load).catch(reportError);
     });
   };
   const unknown = data?.lastUnknown;
 
   return (
-    <section className="card">
-      <h2>Thẻ từ mở cửa</h2>
-      <p className="muted">Quẹt thẻ đúng ở cửa thì nhà chuyển sang "Về nhà".</p>
+    <Panel title="Thẻ từ mở cửa">
+      <p className="sub">Quẹt đúng thẻ thì nhà về chế độ Về nhà.</p>
       {unknown && (
-        <div className="notice">
-          Thẻ lạ <code>{unknown.uid}</code> quẹt lúc {new Date(unknown.at).toLocaleTimeString("vi-VN")}.
-          <button onClick={() => setUid(unknown.uid)}>Dùng UID này</button>
+        <div className="row">
+          <span className="n">
+            Thẻ lạ vừa quẹt
+            <small className="mono">{unknown.uid}</small>
+          </span>
+          <button type="button" className="btn sm ghost" onClick={() => setUid(unknown.uid)}>
+            Dùng mã này
+          </button>
         </div>
       )}
-      <table className="table">
-        <thead>
-          <tr>
-            <th>Tên</th>
-            <th>UID</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {data?.cards.map((c) => (
-            <tr key={c.uid}>
-              <td>{c.name}</td>
-              <td>
-                <code>{c.uid}</code>
-              </td>
-              <td>
-                <button className="danger-btn" onClick={() => remove(c)}>
-                  Xóa
-                </button>
-              </td>
-            </tr>
-          ))}
-          {data?.cards.length === 0 && (
-            <tr>
-              <td colSpan={3} className="muted">
-                Chưa có thẻ nào.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <div className="cardlist">
+        {data?.cards.map((c) => (
+          <Row key={c.uid} icon="card" name={c.name} sub={<span className="mono">{c.uid}</span>}>
+            <IconButton icon="trash" label={`Xoá ${c.name}`} onClick={() => remove(c)} />
+          </Row>
+        ))}
+        {data?.cards.length === 0 && <p className="sub empty">Chưa có thẻ nào.</p>}
+      </div>
       <form
-        className="row"
+        className="cond addcard"
         onSubmit={(e) => {
           e.preventDefault();
           add(uid.trim(), name.trim());
         }}
       >
-        <input type="text" placeholder="UID, ví dụ A3F2197C" value={uid} onChange={(e) => setUid(e.target.value)} />
-        <input type="text" placeholder="Tên, ví dụ Thẻ của Hoàng" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
-        <button className="primary" disabled={!uid.trim() || !name.trim()}>
-          Thêm thẻ
+        <input className="input" type="text" placeholder="Mã thẻ (UID)" aria-label="Mã thẻ" value={uid} onChange={(e) => setUid(e.target.value)} />
+        <input className="input" type="text" placeholder="Tên thẻ" aria-label="Tên thẻ" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+        <button className="btn soft" disabled={!uid.trim() || !name.trim()}>
+          Thêm
         </button>
       </form>
-    </section>
+    </Panel>
   );
 }
 
-/** Nút giả lập rò gas cho buổi demo (POST /api/demo/gas): bật còi và quạt hút như khi có gas thật. */
-export function GasDemoPanel({ active }: { active: boolean }) {
+/** Công tắc giả lập rò gas cho buổi trình diễn (POST /api/demo/gas): bật còi và quạt hút như khi có gas thật. */
+export function ExperimentPanel({ active }: { active: boolean }) {
   return (
-    <section className="card">
-      <h2>Demo</h2>
-      <p className="muted">Giả lập rò gas để trình diễn khi không có bật lửa gas: server bật cảnh báo, còi và quạt hút.</p>
-      <div className="row">
-        <button className={active ? "" : "primary"} onClick={() => post("/api/demo/gas", { on: !active }).catch(reportError)}>
-          {active ? "Dừng giả lập rò gas" : "Giả lập rò gas"}
-        </button>
-      </div>
-    </section>
+    <Panel title="Thử nghiệm">
+      <Row className="noline" name="Giả lập rò gas" sub="Bật còi và quạt hút để trình diễn">
+        <Switch on={active} label="Giả lập rò gas" onChange={(on) => post("/api/demo/gas", { on }).catch(reportError)} />
+      </Row>
+    </Panel>
   );
 }

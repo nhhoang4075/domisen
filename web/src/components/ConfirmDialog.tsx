@@ -1,7 +1,7 @@
-// Popup hỏi lại trước việc khó rút lại. Dùng thẻ <dialog> của trình duyệt: có sẵn khóa tiêu điểm và phím Esc.
+// Hộp thoại hỏi lại trước việc khó rút lại. Dùng thẻ <dialog> của trình duyệt: có sẵn khóa tiêu điểm và phím Esc.
 
 import { useEffect, useRef, useState } from "react";
-import { onQuestion, type Question } from "../confirm.ts";
+import { onQuestion, splitQuestion, type Question } from "../confirm.ts";
 
 export function ConfirmDialog() {
   const [question, setQuestion] = useState<Question | null>(null);
@@ -13,26 +13,28 @@ export function ConfirmDialog() {
     if (question && !dialog.open) dialog.showModal();
     if (!question && dialog.open) dialog.close();
   }, [question]);
+  const [title, body] = question ? splitQuestion(question.message) : ["", ""];
 
   return (
     <dialog
       ref={ref}
-      className="confirm"
-      aria-labelledby="confirm-message"
+      className="dialog sm"
+      aria-labelledby="confirm-title"
       onCancel={(e) => (e.preventDefault(), question?.answer(false))}
-      // Bấm ra nền mờ (đúng vào thẻ dialog, không phải nội dung bên trong) là Hủy.
+      // Bấm ra nền mờ (đúng vào thẻ dialog, không phải nội dung bên trong) là Huỷ.
       onClick={(e) => e.target === e.currentTarget && question?.answer(false)}
     >
       {question && (
-        <div className="confirm-body">
-          <p id="confirm-message">{question.message}</p>
-          <div className="confirm-actions">
-            {/* Hủy đứng trước để được chọn sẵn: lỡ bấm Enter thì không mở cửa. */}
-            <button autoFocus onClick={() => question.answer(false)}>
-              Hủy
+        <div className="dialog-body">
+          <h2 id="confirm-title">{title}</h2>
+          {body && <p className="sub">{body}</p>}
+          <div className="foot">
+            {/* Huỷ đứng trước để được chọn sẵn: lỡ bấm Enter thì không mở cửa. */}
+            <button className="btn ghost" autoFocus onClick={() => question.answer(false)}>
+              Huỷ
             </button>
-            <button className="confirm-ok" onClick={() => question.answer(true)}>
-              {question.confirmLabel}
+            <button className="btn ink" onClick={() => question.answer(true)}>
+              Đồng ý
             </button>
           </div>
         </div>

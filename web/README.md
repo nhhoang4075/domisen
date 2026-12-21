@@ -12,16 +12,20 @@ Khi chạy `bun run dev` trong `server/`, sửa file trong `web/src` thì trang 
 
 ## Tính năng
 
-| Thẻ | Có gì |
+| Thẻ (địa chỉ) | Có gì |
 |---|---|
-| Điều khiển | Mặt bằng nhà bấm được (vị trí theo bản vẽ trong `docs/plan`), ô điều khiển từng thiết bị theo phòng |
-| Biểu đồ | Nhiệt độ và độ ẩm 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số; xem dạng bảng |
-| Luật | Tạo luật "Nếu ... thì ...", có luật mẫu lấy từ kế hoạch |
-| Nhật ký | Lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy; lọc và xem trang cũ hơn |
-| Cài đặt | Luật có sẵn (bật tắt, ngưỡng), thẻ từ, nút giả lập rò gas cho demo |
+| Nhà (`#nha`) | Mặt bằng nhà bấm được (vị trí theo bản vẽ trong `docs/plan`), bấm phòng để xem và điều khiển thiết bị của phòng, "Gần đây", ai vừa về lúc nào (từ lần quẹt thẻ gần nhất), nhiệt độ, độ ẩm |
+| Biểu đồ (`#bieu-do`) | Nhiệt độ, độ ẩm, khí gas (kèm vạch báo động 1200 và ngừng báo 1000, "mức nền") và ánh sáng; 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số |
+| Tự động (`#tu-dong`) | Luật có sẵn của server (bật tắt, ngưỡng) và luật tự tạo "Nếu ... thì ...", hẹn giờ, luật mẫu |
+| Nhật ký (`#nhat-ky`) | Lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy; chia theo ngày, lọc, xem trang cũ hơn, xuất CSV |
+| Cài đặt (`#cai-dat`) | Bo mạch, thẻ từ, giao diện sáng/tối/tự động, thông báo đẩy, khóa PIN, nút giả lập rò gas cho demo |
 
-Luôn hiện: nút bốn chế độ (mỗi nút ghi luôn việc nó làm), dải cảnh báo (gas, đột nhập, board mất kết nối,
-server mất broker), nút ra lệnh bằng giọng nói.
+Luôn hiện: thanh bốn chế độ (rê chuột xem mỗi chế độ làm gì), nút ra lệnh bằng giọng nói, dải cảnh báo (gas, đột nhập,
+board mất kết nối, server mất broker).
+
+**Lối tắt trên màn hình chính điện thoại:** `manifest.webmanifest` có `shortcuts` tới `/?mode=sleep`, `away`, `home`, `guest`.
+Mở lối tắt chỉ hiện hộp xác nhận, không tự đổi chế độ (một đường dẫn ai đó gửi tới không được phép mở cửa nhà).
+Chỉ Chrome và Edge trên Android hiện lối tắt khi nhấn giữ biểu tượng; iPhone (Safari) bỏ qua `shortcuts`.
 
 **Phản hồi khi bấm:**
 
@@ -122,15 +126,18 @@ lưu đệm API hay WebSocket, nên trạng thái thiết bị trên app luôn l
 | `index.html`, `src/main.tsx` | Điểm vào |
 | `public/` | App trên điện thoại: `manifest.webmanifest`, `sw.js` (service worker), `icons/` (PNG vẽ từ `icon.svg` và `icon-maskable.svg`, ví dụ `rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png`). Server phục vụ `sw.js` và `icons/` ở đường dẫn cố định (`server/src/pwa.ts`) |
 | `src/pwa.ts` | Đăng ký service worker, chỉ khi trang mở bằng `https` hoặc `localhost` |
-| `src/App.tsx` | Thanh trên cùng, cảnh báo, các thẻ: Điều khiển, Biểu đồ, Luật, Nhật ký, Cài đặt |
+| `src/App.tsx` | Thanh trên cùng, cảnh báo, năm thẻ: Nhà, Biểu đồ, Tự động, Nhật ký, Cài đặt |
 | `src/useHouse.ts` | Nối WebSocket `/ws`, tự nối lại khi mất kết nối |
 | `src/houseState.ts` | Dựng trạng thái nhà từ tin WebSocket (hàm thuần, có test) |
 | `src/api.ts` | Gọi API REST (`docs/server.md`, mục "API REST") |
 | `src/shared.ts` | Dùng lại danh sách thiết bị, kiểm tra lệnh và kiểu dữ liệu của server, không chép lại |
 | `src/pending.ts` | Lệnh đang chờ board trả lời, báo khi quá 5 giây (sổ thuần, có test) |
 | `src/confirm.ts`, `src/mode.ts` | Câu hỏi lại (popup `components/ConfirmDialog.tsx`) trước khi mở cửa, tắt chống trộm, xóa thẻ hay luật; đổi chế độ (thuần, có test) |
+| `src/modes.ts`, `src/shortcut.ts` | Bốn chế độ và việc mỗi chế độ làm; lối tắt `?mode=` (thuần, có test) |
+| `src/csv.ts` | Xuất nhật ký ra CSV (thuần, có test) |
 | `src/voice.ts` | Hiểu câu lệnh nói thành lệnh thiết bị hoặc chế độ (thuần, có test) |
 | `src/rulesText.ts` | Câu mô tả luật và luật mẫu (thuần, có test) |
+| `src/ui.tsx`, `src/styles.css` | Bộ thành phần dùng chung (bảng, công tắc, ô chọn, hộp thoại) và bộ màu sáng/tối; mẫu thiết kế ở `design/ui-preview.html` |
 | `src/components/` | Mặt bằng, ô thiết bị, biểu đồ, cảnh báo, chế độ, luật, nhật ký, thẻ từ, giọng nói |
 
 Lệnh gửi từ web được kiểm tra bằng đúng hàm `checkCommand` của server trước khi gửi.

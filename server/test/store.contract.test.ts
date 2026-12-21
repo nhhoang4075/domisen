@@ -69,6 +69,24 @@ describe.each(factories)("Store: %s", (_name, make) => {
     ]);
   });
 
+  test("readingHistory: một trường của một thiết bị, trung bình theo khoảng, bỏ lần không có số, cũ trước", async () => {
+    const t = (s: string) => new Date(`2026-12-14T10:${s}Z`);
+    await store.saveReading("kitchen/gas", { ppm_raw: 800, alarm: false }, t("00:05"));
+    await store.saveReading("kitchen/gas", { ppm_raw: 900, alarm: false }, t("00:35"));
+    await store.saveReading("kitchen/gas", { ppm_raw: null, alarm: false }, t("00:50"));
+    await store.saveReading("kitchen/gas", { ppm_raw: 1300, alarm: true }, t("01:10"));
+    await store.saveReading("living/light-sensor", { light_raw: 2000, dark: false }, t("00:20"));
+    await store.saveReading("kitchen/gas", { ppm_raw: 5000, alarm: true }, t("09:00")); // ngoài khoảng
+
+    const points = await store.readingHistory({ deviceId: "kitchen/gas", field: "ppm_raw", from: t("00:00"), to: t("05:00"), bucketSeconds: 60 });
+    expect(points).toEqual([
+      { at: "2026-12-14T10:00:00.000Z", value: 850 },
+      { at: "2026-12-14T10:01:00.000Z", value: 1300 },
+    ]);
+    const light = await store.readingHistory({ deviceId: "living/light-sensor", field: "light_raw", from: t("00:00"), to: t("05:00"), bucketSeconds: 60 });
+    expect(light).toEqual([{ at: "2026-12-14T10:00:00.000Z", value: 2000 }]);
+  });
+
   test("setting: chưa có thì undefined, ghi đè được, giữ kiểu JSON", async () => {
     expect(await store.getSetting("thresholds")).toBeUndefined();
     await store.setSetting("thresholds", { fanOn: 30 });

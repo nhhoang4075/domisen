@@ -8,8 +8,14 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f5f2",
-  "theme_color": "#1f7a4d",
+  "background_color": "#F5F5F6",
+  "theme_color": "#188A49",
+  "shortcuts": [
+    { "name": "Đi ngủ", "short_name": "Đi ngủ", "description": "Chuyển sang chế độ Đi ngủ (có hỏi xác nhận)", "url": "/?mode=sleep" },
+    { "name": "Vắng nhà", "short_name": "Vắng nhà", "description": "Chuyển sang chế độ Vắng nhà (có hỏi xác nhận)", "url": "/?mode=away" },
+    { "name": "Về nhà", "short_name": "Về nhà", "description": "Chuyển sang chế độ Về nhà (có hỏi xác nhận)", "url": "/?mode=home" },
+    { "name": "Tiếp khách", "short_name": "Tiếp khách", "description": "Chuyển sang chế độ Tiếp khách (có hỏi xác nhận)", "url": "/?mode=guest" }
+  ],
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

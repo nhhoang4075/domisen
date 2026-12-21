@@ -165,7 +165,7 @@ export class HomeModes implements Automation {
         severity: "info",
         deviceId: CARD_READER,
         message: `Quẹt thẻ đã đăng ký "${card.name}" ở cửa`,
-        data: { uid },
+        data: { uid, name: card.name },
       });
       await this.setMode("home", "card");
       return;

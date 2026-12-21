@@ -2,7 +2,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { DeviceCard, send } from "../src/components/DeviceCard.tsx";
-import { ModeBar, MODE_BUTTONS } from "../src/components/ModeBar.tsx";
+import { ModeDock } from "../src/components/ModeDock.tsx";
+import { MODE_BUTTONS } from "../src/modes.ts";
 import { dismiss, onToasts, type Toast } from "../src/notify.ts";
 import { pendingStatus, settlePending, startPending } from "../src/pending.ts";
 import { DEVICES, type HouseEvent } from "../src/shared.ts";
@@ -83,12 +84,14 @@ describe("lệnh đang chờ board", () => {
 });
 
 describe("nút chế độ", () => {
-  test("mỗi nút hiện luôn việc nó làm, không chỉ trong tooltip (điện thoại không có tooltip)", () => {
-    const html = renderToString(<ModeBar mode="home" />);
-    for (const m of MODE_BUTTONS) {
-      expect(html).toContain(m.label);
-      expect(html).toContain(m.hint);
-    }
-    expect(html).toContain('aria-pressed="true"');
+  test("đủ bốn chế độ, chế độ hiện tại được đánh dấu, mỗi nút nói rõ việc nó làm cho người dùng đọc màn hình", () => {
+    const html = renderToString(<ModeDock mode="away" />);
+    for (const m of MODE_BUTTONS) expect(html).toContain(m.label);
+    expect(html.match(/aria-pressed="true"/g)?.length).toBe(1);
+    expect(html).toContain("Vắng nhà");
+  });
+
+  test("mỗi chế độ có ít nhất một việc để hiện trong gợi ý", () => {
+    for (const m of MODE_BUTTONS) expect(m.info.length).toBeGreaterThan(0);
   });
 });

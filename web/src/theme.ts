@@ -30,3 +30,25 @@ export function applyTheme(theme: Theme, root: { dataset: Record<string, string 
   if (theme === "auto") delete root.dataset.theme;
   else root.dataset.theme = theme;
 }
+
+// Trạng thái chung cho nút ở thanh trên và bộ chọn trong Cài đặt: đổi một nơi thì nơi kia đổi theo.
+
+const listeners = new Set<() => void>();
+let chosen: Theme | undefined;
+
+export const currentTheme = (): Theme => (chosen ??= loadTheme());
+
+export function chooseTheme(next: Theme): void {
+  chosen = next;
+  saveTheme(next);
+  applyTheme(next);
+  listeners.forEach((l) => l());
+}
+
+export function subscribeTheme(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Auto, rồi Sáng, rồi Tối, rồi lại Auto. */
+export const nextTheme = (t: Theme): Theme => (t === "auto" ? "light" : t === "light" ? "dark" : "auto");

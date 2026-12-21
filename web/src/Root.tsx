@@ -5,6 +5,7 @@ import { App } from "./App.tsx";
 import { api, ApiError } from "./api.ts";
 import { getToken, onAccessLost } from "./auth.ts";
 import { Login } from "./components/Login.tsx";
+import { Logo } from "./logo.tsx";
 
 type Gate = "checking" | "login" | "open" | "down";
 
@@ -40,15 +41,18 @@ export function Root() {
   if (gate === "open") return <App />;
   if (gate === "login") return <Login onUnlocked={() => setGate("open")} />;
   return (
-    <main className="login">
-      <div className="card login-card" role="status">
+    <main className="lock">
+      <div className="lockcard" role="status">
+        <Logo size={56} />
         <h1>Domisen</h1>
         {gate === "checking" ? (
-          <p className="muted">Đang nối server...</p>
+          <p className="sub">Đang nối server...</p>
         ) : (
           <>
-            <p className="login-error">Không nối được server. Server còn chạy không?</p>
-            <button onClick={check}>Thử lại</button>
+            <p className="err">Không nối được server. Server còn chạy không?</p>
+            <button type="button" className="btn ink" onClick={check}>
+              Thử lại
+            </button>
           </>
         )}
       </div>

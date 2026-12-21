@@ -3,7 +3,7 @@
 import { describeCommand } from "../../server/src/core/describe.ts";
 import { findDevice } from "../../server/src/core/devices.ts";
 import type { Action, Condition, RuleInput } from "../../server/src/core/userRules.ts";
-import { MODE_BUTTONS } from "./components/ModeBar.tsx";
+import { modeLabel } from "./modes.ts";
 import { positionLabel } from "./shared.ts";
 
 export type { Action, Condition, RuleInput, UserRule } from "../../server/src/core/userRules.ts";
@@ -24,7 +24,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
-export const modeLabel = (mode: string) => MODE_BUTTONS.find((m) => m.id === mode)?.label ?? mode;
+export { modeLabel };
 
 /** Câu cho điều kiện đúng/sai: [khi đúng, khi sai]. */
 const BOOLEAN_PHRASES: Record<string, [string, string]> = {

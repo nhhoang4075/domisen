@@ -1,26 +1,22 @@
-// Dải cảnh báo ở đầu trang (gas, mất kết nối board, đột nhập) và thông báo ngắn ở góc.
+// Dải cảnh báo ở đầu các tab (gas, mất kết nối bo mạch, đột nhập) và thông báo ngắn ở dưới màn hình.
 
 import { useEffect, useState } from "react";
-import { post } from "../api.ts";
-import { setMode } from "../mode.ts";
-import { dismiss, onToasts, reportError, type Toast } from "../notify.ts";
+import { dismiss, onToasts, type Toast } from "../notify.ts";
 import type { Alert } from "../shared.ts";
+import { AlertActions, hhmm } from "./Happening.tsx";
 
 export function AlertBanner({ alerts }: { alerts: Alert[] }) {
   if (alerts.length === 0) return null;
   return (
-    <div className="alerts" role="alert">
+    <div className="banner" role="alert">
       {alerts.map((a) => (
-        <div key={a.id} className={`alert ${a.severity}`}>
-          <span className="icon" aria-hidden>
-            {a.severity === "alarm" ? "⚠" : "!"}
-          </span>
-          <strong>{a.severity === "alarm" ? "Nguy hiểm" : "Chú ý"}:</strong> {a.message}
-          {a.id === "intrusion" && <button onClick={() => setMode("home", "away")}>Tôi đã về, tắt báo động</button>}
-          {a.id === "gas-demo" && <button onClick={() => post("/api/demo/gas", { on: false }).catch(reportError)}>Dừng giả lập</button>}
-          <span className="since">từ {new Date(a.since).toLocaleTimeString("vi-VN")}</span>
-        </div>
+        <span key={a.id} className={`pill ${a.severity === "alarm" ? "alarm" : "warn"}`}>
+          <i className="dot" aria-hidden />
+          {a.message}
+          <span className="mono">từ {hhmm(a.since)}</span>
+        </span>
       ))}
+      <AlertActions alerts={alerts} />
     </div>
   );
 }

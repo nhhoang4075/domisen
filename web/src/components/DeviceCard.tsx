@@ -4,11 +4,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { sendCommand } from "../api.ts";
 import { ask, commandConfirm } from "../confirm.ts";
+import { binaryLabel, BINARY_LABELS } from "../deviceText.ts";
 import { Icon } from "../icons.tsx";
+import { shortName } from "../layout.ts";
 import { notify, reportError } from "../notify.ts";
 import { lookOf } from "../look.ts";
 import { pendingStatus, pendingVersion, settlePending, startPending, subscribePending, type PendingStatus } from "../pending.ts";
 import { checkCommand, findDevice, positionLabel, type DeviceInfo, type DeviceSnapshot } from "../shared.ts";
+import { IconButton, Seg, Switch } from "../ui.tsx";
+
+export { BINARY_LABELS };
 
 interface Props {
   device: DeviceInfo;
@@ -30,7 +35,7 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
     return;
   }
   // Hai câu hỏi hiện có đều là mở cửa chính.
-  void ask(commandConfirm(deviceId, command), "Mở cửa").then((ok) => {
+  void ask(commandConfirm(deviceId, command)).then((ok) => {
     if (!ok) return;
       // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
       startPending(deviceId, reportLate);
@@ -49,97 +54,97 @@ export function usePending(deviceId: string): PendingStatus | undefined {
 
 export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "board chưa trả lời" };
 
-/** Một dòng thiết bị: biểu tượng, tên, điều khiển bên phải; thanh trượt, màu, chữ nằm ở dòng dưới. */
+/** Một thiết bị trong bảng phòng: biểu tượng, tên, điều khiển bên phải; thanh trượt và ô chữ nằm ở dòng dưới. */
 export function DeviceCard({ device, snapshot, online }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
+  const [editing, setEditing] = useState(false);
   const look = lookOf(device, state);
-// Board mất kết nối thì không hiện giá trị cũ như thể còn đúng (hướng dẫn của Apple Home): nói rõ là không có tín hiệu.
+  const tone = look === "active" ? (device.id.endsWith("-light") ? "on" : "run") : look === "alarm" ? "bad" : look === "warning" ? "warn" : "";
+  // Board mất kết nối thì không hiện giá trị cũ như thể còn đúng (hướng dẫn của Apple Home): nói rõ là không có tín hiệu.
   const { control, extra } = !state
     ? { control: <span className="muted">Chưa có dữ liệu</span>, extra: null }
     : !online
       ? { control: <span className="muted">Không có tín hiệu</span>, extra: null }
-      : parts(device, state, false);
+      : parts(device, state, { editing, setEditing });
+  const note = !online ? "board mất kết nối" : pending ? PENDING_LABEL[pending] : "";
   return (
-    <article className={`device ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
-      <span className="device-icon">
-        <Icon name={device.id} />
-      </span>
-      <div className="device-name">
-        <h3>{device.label}</h3>
-        {!online && <span className="badge muted">board mất kết nối</span>}
-        {online && pending && <span className={`badge ${pending === "late" ? "warning" : "pending"}`}>{PENDING_LABEL[pending]}</span>}
+    <article className={`dev ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
+      <div className={`row ${tone}`}>
+        <span className="chipic">
+          <Icon name={device.id} size={18} />
+        </span>
+        <span className="n">
+          {shortName(device.id, device.label)}
+          {note && <small className={pending === "late" ? "late" : ""}>{note}</small>}
+        </span>
+        {control}
       </div>
-      <div className="device-control">{control}</div>
-      {extra && <div className="device-extra">{extra}</div>}
+      {extra}
     </article>
   );
 }
 
-function parts(device: DeviceInfo, state: Record<string, unknown>, disabled: boolean): { control: ReactNode; extra: ReactNode } {
+function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing: boolean; setEditing: (v: boolean) => void }): { control: ReactNode; extra: ReactNode } {
   const id = device.id;
-  const toggle = <Toggle label={device.label} on={state.on === true} disabled={disabled} onChange={(on) => send(id, { on })} />;
-  const level = <LevelSlider value={num(state.level)} disabled={disabled} onCommit={(level) => send(id, { on: level > 0, level })} />;
   const only = (control: ReactNode) => ({ control, extra: null });
+  const toggle = <Switch on={state.on === true} label={device.label} onChange={(on) => send(id, { on })} />;
   switch (device.kind) {
     case "dimmer":
       // Thanh trượt chỉ hiện khi đang bật (như Apple Home): tắt thì chỉ còn công tắc, gọn và khỏi tưởng đang chạy.
-      return { control: toggle, extra: state.on === true ? level : null };
+      return { control: toggle, extra: state.on === true ? <LevelSlider label={device.label} value={num(state.level)} onCommit={(level) => send(id, { on: level > 0, level })} /> : null };
     case "switch":
       return only(toggle);
     case "position":
-      return only(
-        <div className="segmented" role="group" aria-label={device.label}>
-          {(device.positions ?? []).map((p) => (
-            <button key={p} className={state.position === p ? "active" : ""} aria-pressed={state.position === p} disabled={disabled} onClick={() => send(id, { position: p })}>
-              {capitalize(positionLabel(p))}
-            </button>
-          ))}
-        </div>,
-      );
-    case "display":
-      return { control: null, extra: <DisplayEditor text={typeof state.text === "string" ? state.text : ""} disabled={disabled} onSend={(text) => send(id, { text })} /> };
+      return only(<Seg value={String(state.position)} label={device.label} options={(device.positions ?? []).map((p) => ({ id: p, label: capitalize(positionLabel(p)) }))} onChange={(position) => send(id, { position })} />);
+    case "display": {
+      const text = typeof state.text === "string" ? state.text : "";
+      return {
+        control: (
+          <>
+            <DisplayValue text={text} />
+            <IconButton icon={ui.editing ? "check" : "sliders"} label={ui.editing ? "Xong" : "Đổi chữ"} on={ui.editing} aria-expanded={ui.editing} onClick={() => ui.setEditing(!ui.editing)} />
+          </>
+        ),
+        extra: ui.editing ? <DisplayEditor text={text} disabled={false} onSend={(t) => (send(id, { text: t }), ui.setEditing(false))} /> : null,
+      };
+    }
     case "climate":
       return only(
-        <div className="readings">
-          <Reading value={state.temp} unit="°C" label="Nhiệt độ" />
-          <Reading value={state.humidity} unit="%" label="Độ ẩm" />
-        </div>,
+        <span className="v">
+          {typeof state.temp === "number" ? `${state.temp}°C` : "lỗi cảm biến"}
+          <small>{typeof state.humidity === "number" ? `${state.humidity}%` : "lỗi cảm biến ẩm"}</small>
+        </span>,
       );
     case "gas":
       return only(
-        <div className="readings">
-          <Reading value={state.ppm_raw} unit="" label="Số đo thô" />
-          <span className={`badge ${state.alarm === true ? "alarm" : "good"}`}>{state.alarm === true ? "Có gas" : "Bình thường"}</span>
-        </div>,
+        state.alarm === true ? (
+          <span className="tag bad">Có gas</span>
+        ) : (
+          <span className="v">
+            {typeof state.ppm_raw === "number" ? state.ppm_raw : "lỗi cảm biến"}
+            <small>bình thường</small>
+          </span>
+        ),
       );
     case "light-sensor":
       return only(
-        <div className="readings">
-          <Reading value={state.light_raw} unit="" label="Số đo thô" />
-          <span className="badge">{state.dark === true ? "Trời tối" : state.dark === false ? "Trời sáng" : "Không rõ"}</span>
-        </div>,
+        <span className="v">
+          {typeof state.light_raw === "number" ? state.light_raw : "lỗi cảm biến"}
+          <small>{state.dark === true ? "tối" : state.dark === false ? "sáng" : ""}</small>
+        </span>,
       );
     case "binary": {
       const value = state[device.field ?? ""];
-      return only(<span className={`badge ${value === true ? "on" : ""}`}>{binaryLabel(device.field, value)}</span>);
+      return only(<span className={`tag ${value === true && device.field === "open" ? "warn" : ""}`}>{binaryLabel(device.field, value)}</span>);
     }
     case "card-reader":
-      return only(<span className="muted">Thẻ gần nhất: {typeof state.uid === "string" ? <code>{state.uid}</code> : "chưa có"}</span>);
+      return only(typeof state.uid === "string" ? <code className="tag">{state.uid}</code> : <span className="tag">Chưa có thẻ</span>);
   }
 }
 
-function Toggle({ label, on, disabled, onChange }: { label: string; on: boolean; disabled: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <button className={`toggle ${on ? "on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
-      <span className="toggle-text">{on ? "Bật" : "Tắt"}</span>
-      <span className="knob" />
-    </button>
-  );
-}
-
 /** Thanh trượt chỉ gửi lệnh khi thả tay (hoặc nhả phím), để không gửi hàng chục lệnh khi kéo. */
-function LevelSlider({ value, disabled, onCommit }: { value: number; disabled: boolean; onCommit: (level: number) => void }) {
+function LevelSlider({ label, value, onCommit }: { label: string; value: number; onCommit: (level: number) => void }) {
   const [local, setLocal] = useState(value);
   const dragging = useRef(false);
   useEffect(() => {
@@ -150,70 +155,53 @@ function LevelSlider({ value, disabled, onCommit }: { value: number; disabled: b
     if (local !== value) onCommit(local);
   };
   return (
-    <label className="slider">
+    <div className="level">
       <input
         type="range"
         min={0}
         max={100}
         step={5}
         value={local}
-        disabled={disabled}
+        style={{ "--p": `${local}%` } as React.CSSProperties}
         onPointerDown={() => (dragging.current = true)}
         onChange={(e) => setLocal(Number(e.target.value))}
         onPointerUp={commit}
         onKeyUp={commit}
-        aria-label="Mức"
+        aria-label={`Mức ${label.toLowerCase()}`}
       />
       <span>{local}%</span>
-    </label>
+    </div>
   );
 }
 
 const DISPLAY_LINES = 4;
 const DISPLAY_CHARS = 16;
 
-function DisplayEditor({ text, disabled, onSend }: { text: string; disabled: boolean; onSend: (text: string) => void }) {
+/** Chữ đang hiện ở màn hình cửa. Đổi chữ ở ô riêng của DisplayEditor, mở bằng nút bút. */
+function DisplayValue({ text }: { text: string }) {
+  return <span className="v oled">{text ? `“${text.replace(/\n/g, " / ")}”` : "Trống"}</span>;
+}
+
+/** Ô đổi chữ cho màn hình cửa (OLED 4 dòng, mỗi dòng 16 ký tự). Mở bằng nút ở đầu bảng Lối vào. */
+export function DisplayEditor({ text, disabled, onSend }: { text: string; disabled: boolean; onSend: (text: string) => void }) {
   const [draft, setDraft] = useState(text);
   const lines = draft.split("\n");
   const tooLong = lines.length > DISPLAY_LINES || lines.some((l) => [...l.normalize("NFC")].length > DISPLAY_CHARS);
   return (
-    <div className="display-editor">
-      <pre className="oled" aria-label="Màn hình đang hiện">{text || " "}</pre>
-      <details>
-        <summary>Đổi chữ</summary>
-        <textarea rows={DISPLAY_LINES} value={draft} disabled={disabled} aria-label="Chữ mới" onChange={(e) => setDraft(e.target.value)} />
-        <div className="row">
-        <span className={tooLong ? "danger" : "muted"}>
-          Tối đa {DISPLAY_LINES} dòng, mỗi dòng {DISPLAY_CHARS} ký tự
+    <div className="fixed-edit display-editor">
+      <textarea className="input" rows={DISPLAY_LINES} value={draft} disabled={disabled} aria-label="Chữ mới" onChange={(e) => setDraft(e.target.value)} />
+      <div className="row noline">
+        <span className={`n ${tooLong ? "danger" : ""}`}>
+          <small>
+            Tối đa {DISPLAY_LINES} dòng, mỗi dòng {DISPLAY_CHARS} ký tự
+          </small>
         </span>
-        <button disabled={disabled || tooLong} onClick={() => onSend(draft)}>
+        <button type="button" className="btn ink sm" disabled={disabled || tooLong} onClick={() => onSend(draft)}>
           Gửi
         </button>
-        </div>
-      </details>
+      </div>
     </div>
   );
-}
-
-function Reading({ value, unit, label }: { value: unknown; unit: string; label: string }) {
-  return (
-    <div className="reading">
-      <strong>{typeof value === "number" ? `${value}${unit}` : "lỗi cảm biến"}</strong>
-      <span>{label}</span>
-    </div>
-  );
-}
-
-export const BINARY_LABELS: Record<string, [string, string]> = {
-  open: ["Đang mở", "Đang đóng"],
-  raining: ["Đang mưa", "Không mưa"],
-  pressed: ["Đang chạm", "Không chạm"],
-};
-
-function binaryLabel(field: string | undefined, value: unknown): string {
-  const labels = BINARY_LABELS[field ?? ""];
-  if (!labels || typeof value !== "boolean") return "Không rõ";
-  return value ? labels[0] : labels[1];
 }
 
 const num = (v: unknown) => (typeof v === "number" ? v : 0);

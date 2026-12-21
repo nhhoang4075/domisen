@@ -34,7 +34,7 @@ describe("mặt bằng nhà", () => {
   test("dựng được HTML, có nhãn đọc được cho từng thiết bị", () => {
     const html = renderToString(<HouseMap view={{ ...EMPTY_VIEW, devices: { "living/climate": { state: { temp: 29, humidity: 60 }, at: "t" } } }} />);
     expect(html).toContain("4. Nhiệt độ, độ ẩm: 29°C, 60%");
-    expect(html).toContain("Phòng khách · 29°C");
+    expect(html).toContain(">Phòng khách<");
   });
 
   test("cảm biến hai trạng thái đọc bằng chữ riêng: cửa sổ đóng/mở, nút chạm, mưa", () => {
@@ -64,6 +64,9 @@ describe("nhật ký và luật", () => {
   });
 
   test("trình sửa luật dựng được", () => {
-    expect(renderToString(<RulesEditor />)).toContain("Luật tự tạo");
+    const html = renderToString(<RulesEditor />);
+    expect(html).toContain("Thêm luật");
+    expect(html).toContain("Của bạn");
+    expect(html).toContain("Có sẵn");
   });
 });

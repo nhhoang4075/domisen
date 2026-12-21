@@ -5,6 +5,7 @@
 import type { BunRequest, Server } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
 import { Access } from "./core/access.ts";
+import { isHistoryField } from "./core/history.ts";
 import { checkSubscription, TEST_PAYLOAD } from "./core/push.ts";
 import { systemClock, type Broker, type Store } from "./core/ports.ts";
 import type { ServerMessage } from "./core/types.ts";
@@ -290,6 +291,17 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
       const to = new Date();
       const from = new Date(to.getTime() - minutes * 60_000);
       return json(await store.climateHistory({ from, to, bucketSeconds: bucketSecondsFor(minutes) }));
+    }),
+
+    "/api/history": handle(async (req) => {
+      const url = new URL(req.url);
+      const deviceId = url.searchParams.get("device") ?? "";
+      const field = url.searchParams.get("field") ?? "";
+      if (!isHistoryField(deviceId, field)) return errorResponse(400, "không có số đo này để vẽ biểu đồ");
+      const minutes = intParam(url, "minutes", 60, 5, 7 * 24 * 60);
+      const to = new Date();
+      const from = new Date(to.getTime() - minutes * 60_000);
+      return json(await store.readingHistory({ deviceId, field, from, to, bucketSeconds: bucketSecondsFor(minutes) }));
     }),
 
     "/api/*": () => errorResponse(404, "không có đường dẫn này"),

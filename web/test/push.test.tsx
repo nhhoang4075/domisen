@@ -55,7 +55,7 @@ describe("workerRegistration", () => {
 describe("PushPanel", () => {
   test("lần vẽ đầu hiện tiêu đề và đang kiểm tra, chưa có nút bật", () => {
     const html = renderToString(<PushPanel />);
-    expect(html).toContain("Thông báo về điện thoại");
+    expect(html).toContain("Thông báo");
     expect(html).toContain("Đang kiểm tra");
     expect(html).not.toContain("Bật thông báo trên thiết bị này");
   });

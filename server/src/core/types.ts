@@ -27,6 +27,12 @@ export interface ClimatePoint {
   humidity: number | null;
 }
 
+/** Một điểm của biểu đồ một số đo (gas, ánh sáng...): trung bình trong một khoảng, null nếu cảm biến lỗi. */
+export interface ReadingPoint {
+  at: string;
+  value: number | null;
+}
+
 export interface DeviceSnapshot {
   state: Record<string, unknown>;
   /** Lúc server nhận state này (ISO). */

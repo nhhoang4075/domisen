@@ -74,6 +74,16 @@ describe("REST", () => {
     expect((await fetch(url("/api/climate/history?minutes=abc"))).status).toBe(400);
   });
 
+  test("GET /api/history: chỉ nhận cặp thiết bị và trường được phép", async () => {
+    const { url, domisen } = start();
+    expect(await (await fetch(url("/api/history?device=kitchen/gas&field=ppm_raw&minutes=60"))).json()).toEqual([]);
+    for (const q of ["", "?device=kitchen/gas", "?device=kitchen/gas&field=alarm", "?device=living/fan&field=level", "?device=kitchen/gas%27--&field=ppm_raw"]) {
+      expect((await fetch(url(`/api/history${q}`))).status).toBe(400);
+    }
+    expect((await fetch(url("/api/history?device=kitchen/gas&field=ppm_raw&minutes=abc"))).status).toBe(400);
+    void domisen;
+  });
+
   test("đường dẫn API không có: 404", async () => {
     const { url } = start();
     expect((await fetch(url("/api/khong-co"))).status).toBe(404);
