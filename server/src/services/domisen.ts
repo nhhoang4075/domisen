@@ -29,7 +29,7 @@ const SOURCE_LABELS: Record<CommandSource, string> = {
   rule: "Luật",
   mode: "Chế độ",
   security: "An ninh",
-  system: "Server",
+  system: "Máy chủ",
 };
 
 /** Phần tự động hóa gắn thêm vào server (luật, chế độ...). */
@@ -73,7 +73,7 @@ export class Domisen {
     this.deps.broker.onConnectionChange((connected) => {
       this.setAlert(
         BROKER_ALERT,
-        connected ? null : { severity: "warning", message: "Server mất kết nối broker MQTT, chưa điều khiển được thiết bị. Đang thử nối lại..." },
+        connected ? null : { severity: "warning", message: "Máy chủ mất kết nối broker MQTT, chưa điều khiển được thiết bị. Đang thử nối lại..." },
       );
     });
   }
@@ -98,7 +98,7 @@ export class Domisen {
     const checked = checkCommand(deviceId, body);
     if (!checked.ok) return { ...checked, reason: "invalid" };
     if (!this.deps.broker.connected()) {
-      return { ok: false, error: "server chưa nối được broker MQTT", reason: "offline" };
+      return { ok: false, error: "máy chủ chưa nối được broker MQTT", reason: "offline" };
     }
     this.deps.broker.publish(topics.cmdTopic(deviceId), JSON.stringify(checked.command), { retain: false });
     const device = findDevice(deviceId)!;

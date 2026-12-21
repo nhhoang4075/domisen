@@ -9,6 +9,13 @@ describe("hỏi lại trước việc khó rút lại", () => {
     expect(commandConfirm("living/fan", { on: true })).toBeNull();
   });
 
+  test("đưa giàn phơi ra lúc đang mưa thì hỏi; thu vào hoặc trời không mưa thì không", () => {
+    expect(commandConfirm("balcony/clothesline", { position: "out" }, true)).toContain("Trời đang mưa");
+    expect(commandConfirm("balcony/clothesline", { position: "out" }, false)).toBeNull();
+    expect(commandConfirm("balcony/clothesline", { position: "in" }, true)).toBeNull();
+    expect(commandConfirm("living/fan", { on: true }, true)).toBeNull();
+  });
+
   test("Về nhà mở cửa nên luôn hỏi; từ Vắng nhà thì nói rõ là tắt chống trộm", () => {
     expect(modeConfirm("sleep", "home")).toContain("mở cửa chính");
     expect(modeConfirm(undefined, "home")).toContain("mở cửa chính");

@@ -20,7 +20,7 @@ const REASONS: Partial<Record<State["kind"], string>> = {
   checking: "Đang kiểm tra...",
   unsupported: "Trình duyệt này chưa hỗ trợ. Trên iPhone, thêm Domisen vào Màn hình chính rồi mở từ đó (iOS 16.4 trở lên)",
   insecure: "Cần mở trang bằng https hoặc localhost (xem web/README.md)",
-  "no-server": "Server chưa bật (thiếu VAPID_* trong server/.env)",
+  "no-server": "Máy chủ chưa bật (thiếu VAPID_* trong server/.env)",
   "no-worker": "Service worker chưa chạy, thử tải lại trang",
   denied: "Trình duyệt đang chặn thông báo của trang này, cho phép lại trong cài đặt trình duyệt",
 };

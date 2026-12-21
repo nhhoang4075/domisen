@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { arrivalTime, Chips, Happening, lastArrival, personOf, RECENT_EVENTS, StatusPill, summaryLine } from "../src/components/Happening.tsx";
-import { RoomPanel, roomSummary } from "../src/components/RoomPanel.tsx";
+import { offlineSummary, offlineText, RoomPanel, roomSummary } from "../src/components/RoomPanel.tsx";
 import { DeviceCard } from "../src/components/DeviceCard.tsx";
 import { HouseMap, lookOf } from "../src/components/HouseMap.tsx";
 import { EMPTY_VIEW, type HouseView } from "../src/houseState.ts";
@@ -91,6 +91,23 @@ describe("thẻ phòng và dải trạng thái", () => {
     expect(html).not.toContain("Đèn trần");
   });
 
+  test("bo mạch của phòng mất kết nối: nói một lần ở đầu bảng, không lặp ở từng thiết bị", () => {
+    const down = { ...calm, nodes: { guard: online, comfort: { status: "offline" } as HouseView["nodes"][string] }, devices: { "living/fan": { state: { on: true, level: 50 }, at: "t" }, "living/climate": { state: { temp: 29, humidity: 60 }, at: "t" } } };
+    const html = renderToString(<RoomPanel view={down} room="living" />);
+    expect(html.match(/mất kết nối/gi)?.length).toBe(2); // một dòng giải thích + nhãn "Mất kết nối" ở tiêu đề
+    expect(html).toContain("Bo mạch Tiện nghi mất kết nối");
+    expect(html).not.toContain("board");
+    expect(html).toContain("Không có tín hiệu");
+  });
+
+  test("nhãn phòng khi mất kết nối: báo động vẫn nổi hơn", () => {
+    expect(offlineSummary([], { tone: "idle", text: "Tắt hết" })).toEqual({ tone: "idle", text: "Tắt hết" });
+    expect(offlineSummary(["comfort"], { tone: "idle", text: "Tắt hết" })).toEqual({ tone: "warning", text: "Mất kết nối" });
+    expect(offlineSummary(["comfort"], null)).toEqual({ tone: "warning", text: "Mất kết nối" });
+    expect(offlineSummary(["guard"], { tone: "alarm", text: "Báo động" })?.text).toBe("Báo động");
+    expect(offlineText(["guard", "comfort"])).toBe("Bo mạch An ninh, Tiện nghi mất kết nối");
+  });
+
   test("viên trạng thái nói câu tóm tắt", () => {
     expect(renderToString(<StatusPill view={calm} />)).toContain("Mọi thứ bình thường");
   });
@@ -129,5 +146,25 @@ describe("ai về lúc nào", () => {
     expect(html).toContain("Hoàng về lúc");
     expect(html).toContain("28.1°C");
     expect(html).toContain("59%");
+  });
+});
+
+describe("giàn phơi ngoài trời mưa", () => {
+  const wet = { ...calm, devices: { "balcony/rain": { state: { raining: true }, at: "t" }, "balcony/clothesline": { state: { position: "out" }, at: "t" } } };
+  const dry = { ...wet, devices: { ...wet.devices, "balcony/rain": { state: { raining: false }, at: "t" } } };
+  const inside = { ...wet, devices: { ...wet.devices, "balcony/clothesline": { state: { position: "in" }, at: "t" } } };
+
+  test("đang mưa mà giàn phơi ở ngoài: phòng cần chú ý, dòng giàn phơi có lưu ý, biểu tượng trên mặt bằng cam", () => {
+    const html = renderToString(<RoomPanel view={wet} room="balcony" />);
+    expect(html).toContain("Đang mưa, đồ phơi sẽ bị ướt");
+    expect(html).toContain("Cần chú ý");
+    expect(renderToString(<HouseMap view={wet} />)).toContain("mk warn");
+  });
+
+  test("tạnh mưa hoặc giàn phơi đã thu vào thì không có lưu ý", () => {
+    for (const view of [dry, inside]) {
+      expect(renderToString(<RoomPanel view={view} room="balcony" />)).not.toContain("đồ phơi sẽ bị ướt");
+      expect(renderToString(<HouseMap view={view} />)).not.toContain("mk warn");
+    }
   });
 });

@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { sendCommand } from "../api.ts";
 import { ask, commandConfirm } from "../confirm.ts";
+import { isRaining } from "../rain.ts";
 import { binaryLabel, BINARY_LABELS } from "../deviceText.ts";
 import { Icon } from "../icons.tsx";
 import { shortName } from "../layout.ts";
@@ -19,12 +20,14 @@ interface Props {
   device: DeviceInfo;
   snapshot: DeviceSnapshot | undefined;
   online: boolean;
+  /** Lưu ý nói ngay dưới tên thiết bị (ví dụ giàn phơi ngoài trời mưa); thiết bị thành màu cần chú ý. */
+  warning?: string;
 }
 
 /** Board không trả lời lệnh trong thời gian chờ. */
 function reportLate(deviceId: string): void {
   const label = findDevice(deviceId)?.label ?? deviceId;
-  notify(`${label}: board chưa trả lời lệnh. Kiểm tra board còn điện và WiFi.`, "warning");
+  notify(`${label}: bo mạch chưa trả lời lệnh. Kiểm tra bo mạch còn điện và WiFi.`, "warning");
 }
 
 /** Gửi lệnh: kiểm tra, hỏi lại nếu là việc khó rút lại (mở cửa), rồi chờ board trả lời. */
@@ -34,8 +37,8 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
     reportError(new Error(checked.error));
     return;
   }
-  // Hai câu hỏi hiện có đều là mở cửa chính.
-  void ask(commandConfirm(deviceId, command)).then((ok) => {
+  // Câu hỏi hiện có: mở cửa chính, đưa giàn phơi ra lúc đang mưa.
+  void ask(commandConfirm(deviceId, command, isRaining())).then((ok) => {
     if (!ok) return;
       // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
       startPending(deviceId, reportLate);
@@ -52,14 +55,14 @@ export function usePending(deviceId: string): PendingStatus | undefined {
   return pendingStatus(deviceId);
 }
 
-export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "board chưa trả lời" };
+export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "bo mạch chưa trả lời" };
 
 /** Một thiết bị trong bảng phòng: biểu tượng, tên, điều khiển bên phải; thanh trượt và ô chữ nằm ở dòng dưới. */
-export function DeviceCard({ device, snapshot, online }: Props) {
+export function DeviceCard({ device, snapshot, online, warning }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
   const [editing, setEditing] = useState(false);
-  const look = lookOf(device, state);
+  const look = warning && online ? "warning" : lookOf(device, state);
   const tone = look === "active" ? (device.id.endsWith("-light") ? "on" : "run") : look === "alarm" ? "bad" : look === "warning" ? "warn" : "";
   // Board mất kết nối thì không hiện giá trị cũ như thể còn đúng (hướng dẫn của Apple Home): nói rõ là không có tín hiệu.
   const { control, extra } = !state
@@ -67,7 +70,8 @@ export function DeviceCard({ device, snapshot, online }: Props) {
     : !online
       ? { control: <span className="muted">Không có tín hiệu</span>, extra: null }
       : parts(device, state, { editing, setEditing });
-  const note = !online ? "board mất kết nối" : pending ? PENDING_LABEL[pending] : "";
+  // Mất kết nối thì dòng chữ nói một lần ở đầu bảng phòng (RoomPanel), từng thiết bị chỉ ghi "Không có tín hiệu".
+  const note = !online ? "" : pending ? PENDING_LABEL[pending] : (warning ?? "");
   return (
     <article className={`dev ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
       <div className={`row ${tone}`}>
@@ -76,7 +80,7 @@ export function DeviceCard({ device, snapshot, online }: Props) {
         </span>
         <span className="n">
           {shortName(device.id, device.label)}
-          {note && <small className={pending === "late" ? "late" : ""}>{note}</small>}
+          {note && <small className={pending === "late" || (!pending && warning) ? "late" : ""}>{note}</small>}
         </span>
         {control}
       </div>
@@ -136,6 +140,15 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
       );
     case "binary": {
       const value = state[device.field ?? ""];
+      // Cảm biến mưa có cả số đo (rain_raw, càng thấp càng ướt): hiện như cảm biến gas và ánh sáng.
+      if (device.field === "raining" && typeof state.rain_raw === "number") {
+        return only(
+          <span className="v">
+            {state.rain_raw}
+            <small>{binaryLabel(device.field, value).toLowerCase()}</small>
+          </span>,
+        );
+      }
       return only(<span className={`tag ${value === true && device.field === "open" ? "warn" : ""}`}>{binaryLabel(device.field, value)}</span>);
     }
     case "card-reader":

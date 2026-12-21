@@ -1,3 +1,6 @@
+/* Geist và Geist Mono (Vercel), giấy phép OFL 1.1, xem fonts/LICENSE.txt. Font biến thiên: một file cho mọi độ đậm. */
+@font-face{font-family:"Geist";src:url("./fonts/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url("./fonts/GeistMono-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 /* Giao diện Domisen (design system v0.1). Màu theo vai trò; chế độ tối theo máy hoặc theo lựa chọn.
    Bản mẫu: design/ui-preview.html. Cấu trúc token theo Xóm: trung tính trước, màu sau; thẻ đặt trong khay; thanh nổi. */
 :root {
@@ -376,7 +379,7 @@ a{color:inherit;text-decoration:none}
 .mk.warn circle.bg{fill:var(--warn);stroke:var(--warn)}.mk.warn .icon{color:#141417}
 .mk.unk circle.bg{stroke-dasharray:3 3}
 .mk.off{opacity:.45}
-.mk:focus-visible{outline:none}.mk:focus-visible circle.bg{stroke:var(--accent);stroke-width:2.5}
+.mk,.room{outline:none;-webkit-tap-highlight-color:transparent}.mk:focus-visible{outline:none}.mk:focus-visible circle.bg{stroke:var(--accent);stroke-width:2.5}
 .room:focus-visible{outline:none;stroke:var(--accent);stroke-width:2.5}
 .dev+.dev{border-top:1px solid var(--border)}
 .dev .row{border-top:0}
@@ -449,3 +452,9 @@ dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
   .stat b{font-size:20px;line-height:28px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.offnote{margin:-4px 0 4px;color:var(--warn-text)}
+.pill .aside{color:var(--subtle)}
+
+/* Kiểu chữ "Hệ thống" (Cài đặt, Kiểu chữ): chữ mặc định của máy thay cho Geist. */
+:root[data-font="system"]{--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+.chartnote{margin:-6px 0 6px}

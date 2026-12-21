@@ -79,8 +79,8 @@ export function App() {
           <div className="banner">
             <span className="pill warn" role="status">
               <i className="dot" aria-hidden />
-              {connection === "connecting" ? "Đang nối server..." : "Mất kết nối server, đang nối lại"}
-              {stale && <span className="mono">số liệu có thể đã cũ</span>}
+              {connection === "connecting" ? "Đang nối máy chủ..." : "Mất kết nối máy chủ, đang nối lại"}
+              {stale && <span className="aside">số liệu có thể đã cũ</span>}
             </span>
           </div>
         )}

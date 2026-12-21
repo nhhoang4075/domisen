@@ -31,8 +31,10 @@ export function stateText(device: DeviceInfo, state: Record<string, unknown> | u
       return state.alarm === true ? "CÓ GAS" : "bình thường";
     case "light-sensor":
       return state.dark === true ? "trời tối" : "trời sáng";
-    case "binary":
-      return binaryLabel(device.field, state[device.field ?? ""]);
+    case "binary": {
+      const label = binaryLabel(device.field, state[device.field ?? ""]);
+      return device.field === "raining" && typeof state.rain_raw === "number" ? `${label} (${state.rain_raw})` : label;
+    }
     case "display":
       return String(state.text ?? "").replace(/\n/g, " / ");
     case "card-reader":

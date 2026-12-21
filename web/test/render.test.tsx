@@ -21,7 +21,7 @@ describe("ô thiết bị", () => {
     const html = renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online />);
     expect(html).toContain(`aria-label="${device.label}"`);
     expect(renderToString(<DeviceCard device={device} snapshot={undefined} online />)).toContain("Chưa có dữ liệu");
-    expect(renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online={false} />)).toContain("board mất kết nối");
+    expect(renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online={false} />)).toContain("Không có tín hiệu");
   });
 
   test("cảm biến lỗi (null) hiện chữ lỗi, gas hiện cảnh báo", () => {
@@ -29,5 +29,23 @@ describe("ô thiết bị", () => {
     expect(renderToString(<DeviceCard device={climate} snapshot={{ state: SAMPLE.climate!, at: "t" }} online />)).toContain("lỗi cảm biến");
     const gas = DEVICES.find((d) => d.id === "kitchen/gas")!;
     expect(renderToString(<DeviceCard device={gas} snapshot={{ state: SAMPLE.gas!, at: "t" }} online />)).toContain("Có gas");
+  });
+});
+
+describe("cảm biến mưa", () => {
+  const rain = DEVICES.find((d) => d.id === "balcony/rain")!;
+
+  test("hiện số đo cùng nhãn mưa, không chỉ nhãn", () => {
+    const html = renderToString(<DeviceCard device={rain} snapshot={{ state: { rain_raw: 1999, raining: true }, at: "t" }} online />);
+    expect(html).toContain("1999");
+    expect(html).toContain("đang mưa");
+    const dry = renderToString(<DeviceCard device={rain} snapshot={{ state: { rain_raw: 4095, raining: false }, at: "t" }} online />);
+    expect(dry).toContain("4095");
+    expect(dry).toContain("không mưa");
+  });
+
+  test("board cũ chưa gửi số đo thì vẫn hiện nhãn", () => {
+    const html = renderToString(<DeviceCard device={rain} snapshot={{ state: { raining: false }, at: "t" }} online />);
+    expect(html).toContain("Không mưa");
   });
 });

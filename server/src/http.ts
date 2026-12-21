@@ -62,7 +62,7 @@ export function handle<R extends Request>(fn: (req: R, server: Server<undefined>
     } catch (e) {
       if (e instanceof HttpError) return errorResponse(e.status, e.message);
       console.error(`Lỗi ở ${req.method} ${new URL(req.url).pathname}`, e);
-      return errorResponse(500, "lỗi server");
+      return errorResponse(500, "lỗi máy chủ");
     }
   };
 }
@@ -135,7 +135,7 @@ export function userRuleRoutes(rules: UserRules) {
 /** Thông báo đẩy về điện thoại. Chưa cấu hình VAPID thì chỉ có `/api/push/key`, trả 404 để web biết mà ẩn nút. */
 export function pushRoutes(push: { notifier: PushNotifier; store: Store; publicKey: string } | undefined) {
   if (!push) {
-    return { "/api/push/key": { GET: () => errorResponse(404, "server chưa cấu hình thông báo đẩy (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT)") } };
+    return { "/api/push/key": { GET: () => errorResponse(404, "máy chủ chưa cấu hình thông báo đẩy (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT)") } };
   }
   return {
     "/api/push/key": { GET: () => json({ publicKey: push.publicKey }) },

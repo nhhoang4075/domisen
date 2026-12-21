@@ -6,6 +6,7 @@ import { wsQuery } from "./auth.ts";
 import { applyMessage, EMPTY_VIEW, mergeEvents, type HouseView } from "./houseState.ts";
 import { notify } from "./notify.ts";
 import { settlePending } from "./pending.ts";
+import { trackRain } from "./rain.ts";
 import type { HouseEvent, ServerMessage } from "./shared.ts";
 
 export type Connection = "connecting" | "open" | "closed";
@@ -22,6 +23,7 @@ function reducer(view: HouseView, action: Action): HouseView {
 
 /** Việc phụ khi có tin mới: gỡ lệnh đang chờ, hiện thông báo cho tin người dùng cần biết ngay. */
 export function reactTo(message: ServerMessage): void {
+  trackRain(message);
   if (message.type === "device") settlePending(message.deviceId);
   if (message.type !== "event") return;
   const event = message.event;

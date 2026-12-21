@@ -6,7 +6,7 @@ import { stateText, tapHint } from "../deviceText.ts";
 import { boardOnline, type HouseView } from "../houseState.ts";
 import { Icon } from "../icons.tsx";
 import { MARKERS, ROOM_LAYOUT, roomOf, shortName } from "../layout.ts";
-import { lookOf, type Look } from "../look.ts";
+import { lookIn, lookOf, type Look } from "../look.ts";
 import { DEVICES, isReadOnly, type DeviceInfo } from "../shared.ts";
 import { tipProps } from "../tip.tsx";
 import { send } from "./DeviceCard.tsx";
@@ -38,6 +38,9 @@ interface Pill {
   cx: number;
   cy: number;
 }
+
+/** Bấm chuột hay chạm không nhận tiêu điểm (trình duyệt sẽ vẽ vòng xanh mặc định quanh thiết bị); Tab bằng bàn phím thì vẫn có. */
+const noMouseFocus = (e: React.MouseEvent) => e.preventDefault();
 
 export function HouseMap({ view, selected = "living", onSelect = () => {} }: { view: HouseView; selected?: string; onSelect?: (room: string) => void }) {
   const labels = useRef<Record<string, SVGTextElement | null>>({});
@@ -79,6 +82,7 @@ export function HouseMap({ view, selected = "living", onSelect = () => {} }: { v
             tabIndex={0}
             aria-label={`Chọn ${r.name}`}
             aria-pressed={selected === r.id}
+            onMouseDown={noMouseFocus}
             onClick={() => onSelect(r.id)}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onSelect(r.id))}
           />
@@ -120,7 +124,7 @@ export function HouseMap({ view, selected = "living", onSelect = () => {} }: { v
         const pos = MARKERS[d.id];
         if (!pos) return null;
         const s = state(d.id);
-        const look = lookOf(d, s);
+        const look = lookIn(d, view.devices);
         const command = tapCommand(d, s);
         const offline = !boardOnline(view, d.board);
         const tap = () => {
@@ -136,12 +140,13 @@ export function HouseMap({ view, selected = "living", onSelect = () => {} }: { v
             role="button"
             tabIndex={0}
             aria-label={`${d.number}. ${d.label}: ${stateText(d, s)}`}
+            onMouseDown={noMouseFocus}
             onClick={tap}
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), tap())}
             {...tipProps(() => (
               <>
                 <b>{shortName(d.id, d.label)}</b>
-                <span>{offline ? "Board mất kết nối" : s ? stateText(d, s).replace(/^./, (c) => c.toUpperCase()) : "Chưa có dữ liệu"}</span>
+                <span>{offline ? "Bo mạch mất kết nối" : s ? stateText(d, s).replace(/^./, (c) => c.toUpperCase()) : "Chưa có dữ liệu"}</span>
                 <em>{offline ? "Không điều khiển được" : tapHint(d, s)}</em>
               </>
             ))}

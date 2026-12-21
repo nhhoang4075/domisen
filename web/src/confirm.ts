@@ -1,11 +1,13 @@
-// Hỏi lại trước những việc khó rút lại: mở cửa chính, tắt chống trộm.
+// Hỏi lại trước những việc khó rút lại hoặc dễ làm hỏng: mở cửa chính, tắt chống trộm, đưa giàn phơi ra lúc trời mưa.
 // Hàm thuần trả về câu hỏi (hoặc null nếu không cần hỏi) để test được; ask() mới hỏi người dùng qua popup.
 
 const DOOR = "entrance/door";
+const CLOTHESLINE = "balcony/clothesline";
 
-/** Câu hỏi trước khi gửi lệnh tới thiết bị, null nếu cứ gửi. */
-export function commandConfirm(deviceId: string, command: Record<string, unknown>): string | null {
+/** Câu hỏi trước khi gửi lệnh tới thiết bị, null nếu cứ gửi. `raining`: cảm biến mưa đang báo mưa. */
+export function commandConfirm(deviceId: string, command: Record<string, unknown>, raining = false): string | null {
   if (deviceId === DOOR && command.position === "open") return "Mở cửa chính? Cửa mở thì ai ở ngoài cũng vào được.";
+  if (deviceId === CLOTHESLINE && command.position === "out" && raining) return "Trời đang mưa, vẫn đưa giàn phơi ra? Đồ phơi sẽ bị ướt.";
   return null;
 }
 

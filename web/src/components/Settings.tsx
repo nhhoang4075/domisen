@@ -1,13 +1,19 @@
 // Tab Cài đặt: bo mạch, thẻ từ, giao diện, thông báo, bảo mật, thử nghiệm.
 
 import { getToken, lock } from "../auth.ts";
+import { chooseFont, FONT_LABELS, useFont, type FontChoice } from "../font.ts";
 import type { HouseView } from "../houseState.ts";
 import { Icon } from "../icons.tsx";
-import { PageHead, Panel, Row, Tag } from "../ui.tsx";
+import { PageHead, Panel, Row, Seg, Tag } from "../ui.tsx";
 import { BoardsPanel } from "./BoardsPanel.tsx";
 import { CardsPanel, ExperimentPanel } from "./Cards.tsx";
 import { PushPanel } from "./PushPanel.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
+
+function FontSwitch() {
+  const font = useFont();
+  return <Seg value={font} label="Kiểu chữ" options={(Object.keys(FONT_LABELS) as FontChoice[]).map((id) => ({ id, label: FONT_LABELS[id] }))} onChange={chooseFont} />;
+}
 
 export function Settings({ view }: { view: HouseView }) {
   const locked = getToken() !== "";
@@ -21,8 +27,11 @@ export function Settings({ view }: { view: HouseView }) {
         </div>
         <div className="stack">
           <Panel title="Giao diện">
-            <Row className="noline" name="Màu giao diện">
+            <Row name="Màu giao diện">
               <ThemeSwitch />
+            </Row>
+            <Row className="noline" name="Kiểu chữ">
+              <FontSwitch />
             </Row>
           </Panel>
           <PushPanel />
