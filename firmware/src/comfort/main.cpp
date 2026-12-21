@@ -37,8 +37,8 @@ static adapters::esp32::MqttTransport transport({
 });
 static adapters::esp32::ArduinoClock clock_;
 
-static adapters::esp32::Esp32Pwm ceilingPwm(25, 0);  // GPIO25, kênh LEDC 0
-static adapters::esp32::Esp32Pwm nightPwm(26, 1);    // GPIO26, kênh LEDC 1
+static adapters::esp32::Esp32Pwm ceilingPwm(15, 0);  // GPIO15 (đổi từ GPIO25 ngày 17/12/2026), kênh LEDC 0
+static adapters::esp32::Esp32Pwm nightPwm(13, 1);    // GPIO13, kênh LEDC 1 (chủ dự án đổi từ GPIO26 ngày 17/12/2026)
 
 static services::DimmableLight ceilingLight("living/ceiling-light", ceilingPwm);
 static services::DimmableLight nightLight("bedroom/night-light", nightPwm);
@@ -62,7 +62,7 @@ static const bool kWallButtonActiveLow = false;    // TTP223: HIGH là đang ch�
 static const int kRainWetBelowRaw = 3300;      // ướt: rain_raw dưới mức này
 static const int kRainDryAtOrAboveRaw = 3800;  // khô: rain_raw đạt mức này
 static adapters::esp32::Esp32AnalogIn rainInput(39);  // GPIO39 (VN), chỉ đọc, chân PIR cũ
-static adapters::esp32::Esp32DigitalIn wallButtonInput(27);  // GPIO27
+static adapters::esp32::Esp32DigitalIn wallButtonInput(19);  // GPIO19 (đổi từ GPIO27 ngày 17/12/2026 vì nhiễu)
 static services::RainSensorDevice rain("balcony/rain", rainInput,
                                        {.wetBelowRaw = kRainWetBelowRaw, .dryAtOrAboveRaw = kRainDryAtOrAboveRaw});
 static services::BinarySensorDevice wallButton("living/wall-button", "pressed", wallButtonInput,
@@ -83,12 +83,21 @@ static services::LightSensorDevice lightSensor("living/light-sensor", lightInput
                                                 .brightAtOrAboveRaw = kLightBrightAtOrAboveRaw,
                                                 .aoFallsWhenBright = kLightAoFallsWhenBright});
 
+// Servo SG90 giàn phơi (kênh LEDC 3; kênh 0 và 1 dùng cho đèn). Chủ dự án lắp lại servo (21/12/2026), nên khôi phục sau
+// khi #61 gỡ. Góc là hằng số, chỉnh khi lắp cơ khí.
+static adapters::esp32::Esp32Pwm clotheslinePwm(32, 3, 50, 16);  // GPIO32, kênh LEDC 3
+static const float kClotheslineInDeg = 90.0f;
+static const float kClotheslineOutDeg = 0.0f;
+static services::PositionDevice clothesline("balcony/clothesline", clotheslinePwm,
+                                            {{"in", kClotheslineInDeg}, {"out", kClotheslineOutDeg}});
+
 static services::Hub hub(NODE, transport, clock_);
 
 void setup() {
   Serial.begin(115200);
   ceilingPwm.begin();
   nightPwm.begin();
+  clotheslinePwm.begin();
   fanPwm.begin();
   dht.begin();
   rainInput.begin();
@@ -102,6 +111,7 @@ void setup() {
   hub.add(wallButton);
   wallTouch.begin();
   hub.add(lightSensor);
+  hub.add(clothesline);
   hub.begin();
   transport.begin();
 }

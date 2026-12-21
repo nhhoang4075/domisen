@@ -29,7 +29,7 @@ domisen/entrance/door/cmd           {"open":true}
 
 ## Đèn chỉnh độ sáng (đã làm: #1 đèn trần, #2 đèn ngủ)
 
-Áp dụng cho `living/ceiling-light` (GPIO25) và `bedroom/night-light` (GPIO26). Ví dụ `domisen/living/ceiling-light/cmd` (nhận) và `.../state` (gửi, retain). `level` từ 0 đến 100.
+Áp dụng cho `living/ceiling-light` (GPIO15) và `bedroom/night-light` (GPIO13). Ví dụ `domisen/living/ceiling-light/cmd` (nhận) và `.../state` (gửi, retain). `level` từ 0 đến 100.
 
 | Lệnh gửi | Kết quả |
 |---|---|
@@ -41,7 +41,7 @@ domisen/entrance/door/cmd           {"open":true}
 
 Board trả lời bằng `.../state`: `{"on":true,"level":80}`. Gửi lại mỗi lần board nối lại broker, nên người mới đăng ký thấy ngay trạng thái hiện tại.
 
-Đấu dây: GPIO25, điện trở 220 ohm, chân dài (anode) của LED, chân ngắn (cathode) về GND. PWM 5 kHz, 10 bit, có bù gamma 2,2.
+Đấu dây: GPIO15, điện trở 220 ohm, chân dài (anode) của LED, chân ngắn (cathode) về GND. PWM 5 kHz, 10 bit, có bù gamma 2,2.
 
 ## Nhiệt độ và độ ẩm (đã làm: #4 DHT22)
 
@@ -110,7 +110,7 @@ Cùng một kiểu thiết bị, chỉ khác id, chân, tên trường và mức
 | # | Id | Board, chân | Trường | Mức tín hiệu |
 |---|---|---|---|---|
 | 16 | `balcony/rain` (cảm biến mưa) | comfort, GPIO39 (chân AO) | `raining`, `rain_raw` | Đọc analog, xem mục "Cảm biến mưa đọc chân AO" bên dưới |
-| 19 | `living/wall-button` (TTP223) | comfort, GPIO27 | `pressed` | HIGH là đang chạm |
+| 19 | `living/wall-button` (TTP223) | comfort, GPIO19 | `pressed` | HIGH là đang chạm |
 | 12 | `bedroom/window` (công tắc từ MC-38) | guard, GPIO26 | `open` | HIGH là cửa sổ mở |
 
 Ví dụ `domisen/living/wall-button/state`: `{"pressed":true}`.
@@ -134,7 +134,7 @@ State: `{"rain_raw":4095,"raining":false}`. `rain_raw` là trung bình 8 mẫu A
 
 ## Nút cảm ứng điều khiển đèn trần (đã làm: #24)
 
-Chạm nút TTP223 (`living/wall-button`, GPIO27) thì đèn trần (`living/ceiling-light`) đổi bật tắt ngay trên board `comfort`, kể cả khi mất WiFi hoặc broker. Duyệt thiết kế: chủ dự án, 08/11/2026.
+Chạm nút TTP223 (`living/wall-button`, GPIO19) thì đèn trần (`living/ceiling-light`) đổi bật tắt ngay trên board `comfort`, kể cả khi mất WiFi hoặc broker. Duyệt thiết kế: chủ dự án, 08/11/2026.
 - **Chạm một lần thì đổi qua lại:** đèn tắt thì bật, đèn bật thì tắt. Bật dùng lại mức sáng đã nhớ, tắt giữ mức cũ, đúng như lệnh `{"on":true}` và `{"on":false}` ở mục "Đèn chỉnh độ sáng".
 - **Chỉ phản ứng khi bắt đầu chạm:** `pressed` đổi từ `false` sang `true` sau chống nhiễu 50 ms. Giữ tay không lặp lại, nhả tay không làm gì. Chạm ngắn hơn thời gian chống nhiễu thì không tính.
 - **Lần đọc đầu sau khi khởi động không tính là chạm:** tay đang đặt trên nút lúc cấp điện thì đèn không tự đổi. Phải nhả tay rồi chạm lần sau.
