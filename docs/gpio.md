@@ -24,7 +24,8 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 | 3 | Quạt phòng khách (MOSFET, PWM) | GPIO16 | Module MOSFET LR7843 cách ly opto EL817. Chân PWM của module vào GPIO16, quạt lấy điện 5V từ adapter qua module. Tần số và duty tối thiểu: `kFanPwmHz`, `kFanMinDuty` trong `comfort/main.cpp` (xem `docs/mqtt-topics.md`) |
 | 4 | DHT22 (module 3 chân) | GPIO14 | Nguồn 3,3V. Đọc chậm nhất 2 giây một lần, firmware đọc 10 giây một lần |
 | 5 | Quang trở (module LM393, chân AO) | GPIO34 | Cấp **3,3V**, AO nối thẳng GPIO34, chân DO không dùng. ADC1, đọc được khi WiFi bật (xem `docs/mqtt-topics.md`) |
-| 16 | Cảm biến mưa (DO) | GPIO35 | Chỉnh độ nhạy bằng núm trên module |
+| 16 | Cảm biến mưa (AO) | GPIO39 | Đọc chân AO, không dùng chân DO. Cấp **3,3V**. ADC1, chân chỉ đọc. Khô khoảng 4095, ướt khoảng 2100 đến 2400. Ngưỡng ướt dưới 3300, khô từ 3800 (đo ngày 21/12/2026). Đổi từ DO (GPIO35) ngày 21/12/2026 |
+| 17 | Servo giàn phơi SG90 | GPIO32 | Dây đỏ nối 5V adapter |
 | 19 | Nút cảm ứng TTP223 | GPIO27 | Nguồn 3,3V. Chạm thì board tự bật tắt đèn trần, mất mạng vẫn dùng được (xem `docs/mqtt-topics.md`) |
 
 ## Cần nhớ
@@ -56,3 +57,5 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 | Servo giàn phơi | comfort | GPIO33 | GPIO32 | Cạnh cảm biến mưa (cụm ban công) |
 | Cảm biến mưa | comfort | GPIO34 | GPIO35 | Cạnh servo giàn phơi |
 | Quang trở | comfort | GPIO35 | GPIO34 | Cảm biến phòng khách |
+
+**21/12/2026, chủ dự án quyết định.** Cảm biến mưa (comfort) đổi từ đọc chân DO (GPIO35) sang đọc chân AO (GPIO39, chân của PIR đã tắt). Núm chỉnh trên module chỉ có hai trạng thái luôn sáng hoặc luôn tối, không tìm được điểm đặt ngưỡng. Đọc AO thì ngưỡng nằm trong code. Cấp 3,3V cho module để AO không vượt 3,3V.

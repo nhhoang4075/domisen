@@ -5,6 +5,7 @@
 #include <shared/protocol/Display.h>
 #include <shared/protocol/Gas.h>
 #include <shared/protocol/LightSensor.h>
+#include <shared/protocol/RainSensor.h>
 
 #include <shared/protocol/Error.h>
 #include <shared/protocol/Light.h>
@@ -137,6 +138,12 @@ void test_gas_ma_hoa_trang_thai() {
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":null,\"alarm\":false}", encodeGasWarmup().c_str());
 }
 
+void test_cam_bien_mua_ma_hoa_trang_thai() {
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3920,\"raining\":false}", encodeRainSensorState(false, 3920).c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":1200,\"raining\":true}", encodeRainSensorState(true, 1200).c_str());
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":null,\"raining\":null}", encodeRainSensorUnavailable().c_str());
+}
+
 void test_cam_bien_anh_sang_ma_hoa_trang_thai() {
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":2310,\"dark\":false}", encodeLightSensorState(2310, false).c_str());
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":0,\"dark\":true}", encodeLightSensorState(0, true).c_str());
@@ -190,6 +197,7 @@ int main() {
   RUN_TEST(test_display_ma_hoa_state);
 
   RUN_TEST(test_gas_ma_hoa_trang_thai);
+  RUN_TEST(test_cam_bien_mua_ma_hoa_trang_thai);
   RUN_TEST(test_cam_bien_anh_sang_ma_hoa_trang_thai);
   RUN_TEST(test_giai_ma_vi_tri);
   RUN_TEST(test_vi_tri_sai_bao_loi_neu_danh_sach);

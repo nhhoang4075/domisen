@@ -109,16 +109,28 @@ Cùng một kiểu thiết bị, chỉ khác id, chân, tên trường và mức
 
 | # | Id | Board, chân | Trường | Mức tín hiệu |
 |---|---|---|---|---|
-| 16 | `balcony/rain` (cảm biến mưa, chân DO) | comfort, GPIO35 | `raining` | LOW là đang mưa (module kéo DO xuống khi ướt) |
+| 16 | `balcony/rain` (cảm biến mưa) | comfort, GPIO39 (chân AO) | `raining`, `rain_raw` | Đọc analog, xem mục "Cảm biến mưa đọc chân AO" bên dưới |
 | 19 | `living/wall-button` (TTP223) | comfort, GPIO27 | `pressed` | HIGH là đang chạm |
 | 12 | `bedroom/window` (công tắc từ MC-38) | guard, GPIO26 | `open` | HIGH là cửa sổ mở |
 
-Ví dụ `domisen/balcony/rain/state`: `{"raining":true}`.
-- Giá trị chỉ đổi khi tín hiệu đã **ổn định** một khoảng thời gian (chống nhiễu): mặc định **50 ms** (nút cảm ứng). Riêng cảm biến mưa là **1 giây** (`kRainDebounceMs` trong `comfort/main.cpp`): chip so sánh LM393 trên module không có độ trễ nên chân DO nhấp nháy khi nhỏ nước, mà mưa là hiện tượng chậm. Chủ dự án quyết định ngày 07/11/2026, sau khi thử trên module thật.
-- Gửi ngay khi đổi, và gửi lại khi nối lại broker. Lần đọc đầu tiên sau khi khởi động được nhận ngay (không chờ 50 ms) và gửi đi. Trước lần đọc đầu tiên, state là `{"raining":null}` (cùng cách với DHT22 khi chưa đo được).
-- GPIO35 chỉ đọc, không có điện trở kéo nội: module phải tự kéo mức (DO của cảm biến mưa tự kéo). Chân chưa nối module sẽ nhấp nháy khi có tay lại gần, đó không phải lỗi.
+Ví dụ `domisen/living/wall-button/state`: `{"pressed":true}`.
+- Giá trị chỉ đổi khi tín hiệu đã **ổn định** một khoảng thời gian (chống nhiễu): mặc định **50 ms** (nút cảm ứng, công tắc từ). Cảm biến mưa không dùng chống nhiễu này, xem mục "Cảm biến mưa đọc chân AO" bên dưới.
+- Gửi ngay khi đổi, và gửi lại khi nối lại broker. Lần đọc đầu tiên sau khi khởi động được nhận ngay (không chờ 50 ms) và gửi đi. Trước lần đọc đầu tiên, state là `{"pressed":null}` (cùng cách với DHT22 khi chưa đo được).
+- GPIO35 và 39 chỉ đọc, không có điện trở kéo nội: module phải tự kéo mức (cảm biến mưa nay đọc analog). Chân chưa nối module sẽ nhấp nháy khi có tay lại gần, đó không phải lỗi.
 - Mức tín hiệu (HIGH hay LOW là "bật") là hằng số của từng thiết bị trong `main.cpp`; chủ dự án kiểm tra trên module thật.
 - **Công tắc từ MC-38** (`bedroom/window`, duyệt 08/11/2026): công tắc lưỡi gà. Nam châm ở gần (cửa sổ đóng) thì tiếp điểm đóng, nối chân với GND, đọc LOW; nam châm xa thì tiếp điểm hở, chân được kéo lên HIGH, tức `{"open":true}`. Dây đứt hoặc rút ra cũng đọc HIGH, tức báo mở (không chắc thì báo mở). Đấu dây: một dây vào GPIO26, một dây vào GND, không phân cực, không cần điện trở ngoài vì firmware bật `INPUT_PULLUP` (`Esp32DigitalIn(26, true)`; GPIO26 có pull-up nội, khác GPIO34 đến 39). Chống nhiễu mặc định 50 ms. Chủ dự án đo trên module thật (08/11/2026): chuyển từ `open:false` sang `open:true` khi nam châm cách khoảng 1,5 đến 2 cm.
+
+## Cảm biến mưa đọc chân AO (đã làm: #16)
+
+`balcony/rain` (comfort, GPIO39, ADC1). Chỉ gửi `state` (retain), không có lệnh. Chủ dự án đổi từ chân DO sang AO ngày 21/12/2026 vì núm chỉnh trên module chỉ có hai trạng thái luôn sáng hoặc luôn tối.
+
+State: `{"rain_raw":4095,"raining":false}`. `rain_raw` là trung bình 8 mẫu ADC (0 đến 4095), giảm khi tấm ướt. Trước lần đọc đầu tiên cả hai trường là `null`.
+- Đo ngày 21/12/2026 (module và tấm mới, không điện trở phụ): khô khoảng 4095, nhỏ nước khoảng 2100 đến 2400.
+- `raining` bật khi `rain_raw` dưới 3300, tắt khi từ 3800 trở lên, ở giữa giữ nguyên (có trễ). Hai ngưỡng là `kRainWetBelowRaw` và `kRainDryAtOrAboveRaw` trong `comfort/main.cpp`. Màng nước còn sót sau mưa vẫn tính là đang mưa.
+- Thay đổi phải giữ ổn định **1 giây** mới đổi `raining`. Lần đọc đầu sau khi khởi động được nhận ngay.
+- Lấy mẫu mỗi 250 ms. Gửi ngay khi `raining` đổi, và lặp lại mỗi 10 giây kèm `rain_raw` mới.
+- Đấu dây: VCC của module vào **3,3V** (không dùng 5V để AO không vượt 3,3V), GND chung, AO vào GPIO39 (chân VN). Chân DO không dùng.
+- Server và web chỉ dùng trường `raining`; `rain_raw` là trường phụ để chỉnh ngưỡng.
 
 ## Nút cảm ứng điều khiển đèn trần (đã làm: #24)
 

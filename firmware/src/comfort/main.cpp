@@ -13,6 +13,8 @@
 #include <shared/services/DimmableLight.h>
 #include <shared/services/Hub.h>
 #include <shared/services/LightSensorDevice.h>
+#include <shared/services/PositionDevice.h>
+#include <shared/services/RainSensorDevice.h>
 #include <shared/services/SpeedFan.h>
 #include <shared/services/TouchToggle.h>
 
@@ -53,15 +55,16 @@ static adapters::esp32::Dht22Sensor dht(14);  // GPIO14
 static services::ClimateDevice climate("living/climate", dht);
 
 // Mức tín hiệu "bật" của từng cảm biến (chủ dự án chỉnh khi thử trên module thật):
-static const bool kRainSensorActiveLow = true;     // mưa (chân DO): LOW là đang mưa, module kéo DO xuống khi ướt
 static const bool kWallButtonActiveLow = false;    // TTP223: HIGH là đang chạm
-// Cảm biến mưa dùng chống nhiễu dài hơn (mặc định của nút là 50 ms): chip so sánh LM393 trên module không có
-// độ trễ nên DO nhấp nháy khi nhỏ nước, và mưa là hiện tượng chậm. Chủ dự án quyết định 07/11/2026.
-static const uint32_t kRainDebounceMs = 1000;
-static adapters::esp32::Esp32DigitalIn rainInput(35);        // GPIO35
+// Cảm biến mưa đọc chân AO (GPIO39, ADC1) thay vì DO: núm chỉnh trên module chỉ có hai trạng thái luôn sáng hoặc luôn tối.
+// AO giảm khi tấm ướt. Chủ dự án đo trên module và tấm mới (21/12/2026), không dùng điện trở phụ: khô 4095, nhỏ nước 2100 đến
+// 2400. Ngưỡng nằm giữa, có độ trễ rộng: màng nước còn sót sau mưa (khoảng 3300 đến 3800) vẫn tính là đang mưa.
+static const int kRainWetBelowRaw = 3300;      // ướt: rain_raw dưới mức này
+static const int kRainDryAtOrAboveRaw = 3800;  // khô: rain_raw đạt mức này
+static adapters::esp32::Esp32AnalogIn rainInput(39);  // GPIO39 (VN), chỉ đọc, chân PIR cũ
 static adapters::esp32::Esp32DigitalIn wallButtonInput(27);  // GPIO27
-static services::BinarySensorDevice rain("balcony/rain", "raining", rainInput,
-                                         kRainSensorActiveLow, kRainDebounceMs);
+static services::RainSensorDevice rain("balcony/rain", rainInput,
+                                       {.wetBelowRaw = kRainWetBelowRaw, .dryAtOrAboveRaw = kRainDryAtOrAboveRaw});
 static services::BinarySensorDevice wallButton("living/wall-button", "pressed", wallButtonInput,
                                                kWallButtonActiveLow);
 

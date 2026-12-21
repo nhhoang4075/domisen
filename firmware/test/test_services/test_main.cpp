@@ -14,6 +14,7 @@
 #include <shared/services/GasSafety.h>
 #include <shared/services/GasSensorDevice.h>
 #include <shared/services/LightSensorDevice.h>
+#include <shared/services/RainSensorDevice.h>
 #include <shared/services/DimmableLight.h>
 #include <shared/services/DisplayDevice.h>
 #include <shared/services/Hub.h>
@@ -39,6 +40,7 @@ using services::ClimateDevice;
 using services::GasSafety;
 using services::GasSensorDevice;
 using services::LightSensorDevice;
+using services::RainSensorDevice;
 using services::DimmableLight;
 using services::DisplayDevice;
 using services::Hub;
@@ -818,6 +820,108 @@ void test_gas_an_toan_chi_thiet_bi_an_toan_chay_khi_mat_ket_noi() {
   r.clock.advance(60000);
   r.hub.loop();
   TEST_ASSERT_EQUAL(8, r.input.reads);
+}
+
+// ---- cảm biến mưa đọc chân AO (docs/mqtt-topics.md, mục "Cảm biến hai trạng thái") ----
+static const char* RAIN_STATE = "domisen/balcony/rain/state";
+
+struct RainRig {
+  FakeTransport transport;
+  FakeClock clock;
+  FakeAnalogInput input;
+  RainSensorDevice sensor;
+  Hub hub{"comfort", transport, clock, 5000};
+
+  // Ướt khi dưới 2500, khô khi đạt 3000; lấy mẫu 250 ms, xác nhận 1 s, gửi 10 s, 8 mẫu (mặc định của Config).
+  RainRig() : sensor("balcony/rain", input, {.wetBelowRaw = 2500, .dryAtOrAboveRaw = 3000}) {
+    hub.add(sensor);
+    hub.begin();
+  }
+  void connectAndRead(uint16_t value) {
+    input.value = value;
+    transport.simulateConnect();
+    hub.loop();
+  }
+  void step(uint16_t value, uint32_t ms = 250) {
+    input.value = value;
+    clock.advance(ms);
+    hub.loop();
+  }
+};
+
+void test_mua_ao_chua_doc_state_null() {
+  RainRig r;
+  r.transport.simulateConnect();
+  const auto* state = r.transport.last(RAIN_STATE);
+  TEST_ASSERT_NOT_NULL(state);
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":null,\"raining\":null}", state->payload.c_str());
+  TEST_ASSERT_TRUE(state->retain);
+}
+
+void test_mua_ao_doc_ngay_khi_noi_khi_kho() {
+  RainRig r;
+  r.connectAndRead(3900);
+  TEST_ASSERT_EQUAL(8, r.input.reads);
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3900,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
+}
+
+void test_mua_ao_khoi_dong_khi_dang_uot_bao_mua_ngay() {
+  RainRig r;
+  r.connectAndRead(1500);  // lần đọc đầu là trạng thái hiện tại, không đợi xác nhận
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":1500,\"raining\":true}", r.transport.last(RAIN_STATE)->payload.c_str());
+}
+
+void test_mua_ao_uot_phai_giu_1_giay_moi_bao_mua() {
+  RainRig r;
+  r.connectAndRead(3900);
+  const int before = r.transport.count(RAIN_STATE);
+  for (int index = 0; index < 4; ++index) r.step(1500);  // 250, 500, 750, 1000 ms từ lúc bắt đầu ướt: mới giữ 750 ms
+  TEST_ASSERT_EQUAL(before, r.transport.count(RAIN_STATE));
+  r.step(1500);  // đủ 1 s
+  TEST_ASSERT_EQUAL(before + 1, r.transport.count(RAIN_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":1500,\"raining\":true}", r.transport.last(RAIN_STATE)->payload.c_str());
+}
+
+void test_mua_ao_nhieu_ngan_khong_bao_mua() {
+  RainRig r;
+  r.connectAndRead(3900);
+  const int before = r.transport.count(RAIN_STATE);
+  r.step(1500);  // một mẫu ướt thoáng qua
+  r.step(3900);
+  r.step(3900);
+  r.step(3900);
+  r.step(3900);
+  r.step(3900);
+  TEST_ASSERT_EQUAL(before, r.transport.count(RAIN_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3900,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
+}
+
+void test_mua_ao_vung_giua_giu_nguyen_va_tat_khi_dat_nguong_kho() {
+  RainRig r;
+  r.connectAndRead(1500);  // đang mưa
+  for (int index = 0; index < 8; ++index) r.step(2800);  // giữa hai ngưỡng: không đổi, không gửi thêm
+  r.step(2800, 10000);  // đủ chu kỳ gửi: vẫn mưa
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":2800,\"raining\":true}", r.transport.last(RAIN_STATE)->payload.c_str());
+  for (int index = 0; index < 5; ++index) r.step(3000);  // đúng ngưỡng khô, giữ đủ 1 s
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3000,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
+}
+
+void test_mua_ao_gui_dinh_ky_khi_khong_doi() {
+  RainRig r;
+  r.connectAndRead(3900);
+  const int before = r.transport.count(RAIN_STATE);
+  r.step(3900, 9000);
+  TEST_ASSERT_EQUAL(before, r.transport.count(RAIN_STATE));
+  r.step(3800, 1000);  // đủ 10 s: gửi lại kèm rain_raw mới
+  TEST_ASSERT_EQUAL(before + 1, r.transport.count(RAIN_STATE));
+  TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3800,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
+}
+
+void test_mua_ao_khong_nhan_lenh() {
+  RainRig r;
+  std::string error;
+  TEST_ASSERT_FALSE(r.sensor.onCommand("{}", error));
+  TEST_ASSERT_FALSE(error.empty());
 }
 
 // ---- cảm biến ánh sáng (docs/mqtt-topics.md, mục "Cảm biến ánh sáng") ----
@@ -1677,6 +1781,14 @@ int main() {
   RUN_TEST(test_anh_sang_light_raw_la_trung_binh_8_mau);
   RUN_TEST(test_anh_sang_chuan_hoa_chieu_khi_ao_giam_luc_sang);
   RUN_TEST(test_anh_sang_dark_bat_dung_nguong_va_gui_ngay);
+  RUN_TEST(test_mua_ao_chua_doc_state_null);
+  RUN_TEST(test_mua_ao_doc_ngay_khi_noi_khi_kho);
+  RUN_TEST(test_mua_ao_khoi_dong_khi_dang_uot_bao_mua_ngay);
+  RUN_TEST(test_mua_ao_uot_phai_giu_1_giay_moi_bao_mua);
+  RUN_TEST(test_mua_ao_nhieu_ngan_khong_bao_mua);
+  RUN_TEST(test_mua_ao_vung_giua_giu_nguyen_va_tat_khi_dat_nguong_kho);
+  RUN_TEST(test_mua_ao_gui_dinh_ky_khi_khong_doi);
+  RUN_TEST(test_mua_ao_khong_nhan_lenh);
   RUN_TEST(test_anh_sang_dark_co_tre_khong_nhap_nhay_quanh_nguong);
   RUN_TEST(test_anh_sang_dark_tat_khi_dat_nguong_sang_roi_khong_tu_bat_o_giua);
   RUN_TEST(test_anh_sang_lay_mau_moi_giay_va_gui_moi_10_giay_khi_dark_khong_doi);
