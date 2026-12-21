@@ -6,11 +6,14 @@ export interface FixedRuleSettings {
   autoLight: { enabled: boolean; level: number };
   /** Nóng thì bật quạt phòng khách, mát lại thì tắt (có trễ). */
   autoFan: { enabled: boolean; onAtOrAbove: number; offBelow: number; level: number };
+  /** Trời mưa thì thu giàn phơi vào. */
+  autoClothesline: { enabled: boolean };
 }
 
 export const DEFAULT_RULE_SETTINGS: FixedRuleSettings = {
   autoLight: { enabled: true, level: 80 },
   autoFan: { enabled: true, onAtOrAbove: 30, offBelow: 29, level: 100 },
+  autoClothesline: { enabled: true },
 };
 
 export type SettingsResult = { ok: true; settings: FixedRuleSettings } | { ok: false; error: string };

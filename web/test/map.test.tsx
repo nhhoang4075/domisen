@@ -13,11 +13,12 @@ describe("mặt bằng nhà", () => {
     expect(DEVICES.filter((d) => !MARKERS[d.id]).map((d) => d.id)).toEqual([]);
   });
 
-  test("bấm: đèn đảo bật tắt, cửa đổi vị trí, cảm biến không gửi gì", () => {
+  test("bấm: đèn đảo bật tắt, cửa và giàn phơi đổi vị trí, cảm biến không gửi gì", () => {
     expect(tapCommand(dev("living/ceiling-light"), { on: true, level: 80 })).toEqual({ on: false });
     expect(tapCommand(dev("living/fan"), undefined)).toEqual({ on: true });
     expect(tapCommand(dev("entrance/door"), { position: "closed" })).toEqual({ position: "open" });
     expect(tapCommand(dev("entrance/door"), { position: "open" })).toEqual({ position: "closed" });
+    expect(tapCommand(dev("balcony/clothesline"), { position: "out" })).toEqual({ position: "in" });
     expect(tapCommand(dev("kitchen/gas"), { alarm: true })).toBeNull();
     expect(tapCommand(dev("entrance/display"), { text: "" })).toBeNull();
   });

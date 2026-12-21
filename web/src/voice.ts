@@ -1,5 +1,5 @@
 // Hiểu câu lệnh nói tiếng Việt (chữ do Web Speech API nghe được) thành lệnh thiết bị hoặc đổi chế độ. Thuần, có test.
-// Ví dụ: "bật đèn trần", "đèn ngủ 30 phần trăm", "mở cửa", "chế độ đi ngủ".
+// Ví dụ: "bật đèn trần", "đèn ngủ 30 phần trăm", "mở cửa", "thu giàn phơi", "chế độ đi ngủ".
 
 import type { Mode } from "../../server/src/core/modes.ts";
 
@@ -16,6 +16,8 @@ const DEVICE_NAMES: [string, string][] = [
   ["đèn trần", "living/ceiling-light"],
   ["đèn phòng khách", "living/ceiling-light"],
   ["đèn", "living/ceiling-light"],
+  ["giàn phơi", "balcony/clothesline"],
+  ["dàn phơi", "balcony/clothesline"],
   ["cửa chính", "entrance/door"],
   ["cửa", "entrance/door"],
   ["còi", "house/alarm"],
@@ -59,6 +61,10 @@ export function parseVoice(raw: string): VoiceIntent | null {
     case "entrance/door":
       if (has(text, "đóng")) return { kind: "command", deviceId, command: { position: "closed" } };
       if (has(text, "mở")) return { kind: "command", deviceId, command: { position: "open" } };
+      return null;
+    case "balcony/clothesline":
+      if (has(text, "thu") || has(text, "cất")) return { kind: "command", deviceId, command: { position: "in" } };
+      if ((has(text, "đưa") || has(text, "kéo")) && has(text, "ra")) return { kind: "command", deviceId, command: { position: "out" } };
       return null;
     case "kitchen/exhaust-fan":
     case "house/alarm":

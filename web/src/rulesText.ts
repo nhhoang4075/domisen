@@ -106,6 +106,6 @@ export const RULE_TEMPLATES: RuleInput[] = [
       { type: "mode", mode: "away" },
       { type: "device", deviceId: "balcony/rain", field: "raining", op: "==", value: true },
     ],
-    actions: [{ type: "notify", message: "Trời đang mưa", severity: "info" }],
+    actions: [{ type: "notify", message: "Trời đang mưa, giàn phơi đã tự thu vào", severity: "info" }],
   },
 ];

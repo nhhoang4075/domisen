@@ -48,6 +48,12 @@ export function FixedRuleSettingsPanel() {
           <NumberField label="Tắt khi dưới (°C)" value={draft.autoFan.offBelow} min={0} max={60} step={0.5} onChange={(offBelow) => set("autoFan", { offBelow })} />
           <NumberField label="Tốc độ (%)" value={draft.autoFan.level} min={1} max={100} onChange={(level) => set("autoFan", { level })} />
         </fieldset>
+        <fieldset>
+          <legend>
+            <Check value={draft.autoClothesline.enabled} onChange={(enabled) => set("autoClothesline", { enabled })} />
+            Trời mưa thì thu giàn phơi
+          </legend>
+        </fieldset>
       </div>
       <div className="row">
         <button className="primary" disabled={!changed} onClick={save}>

@@ -6,6 +6,8 @@ import type { Command } from "./commands.ts";
 const POSITION_LABELS: Record<string, string> = {
   open: "mở",
   closed: "đóng",
+  in: "thu vào",
+  out: "đưa ra",
 };
 
 export function positionLabel(position: string): string {

@@ -23,6 +23,7 @@ describe("mặc định", () => {
     expect(DEFAULT_RULE_SETTINGS).toEqual({
       autoLight: { enabled: true, level: 80 },
       autoFan: { enabled: true, onAtOrAbove: 30, offBelow: 29, level: 100 },
+      autoClothesline: { enabled: true },
     });
   });
 });
@@ -128,11 +129,25 @@ describe("nóng thì bật quạt", () => {
   });
 });
 
+describe("giàn phơi", () => {
+  test("trời mưa thì thu giàn phơi vào; đã ở trong thì không gửi", async () => {
+    const { send, broker } = await setupRules();
+    await send("balcony/clothesline", { position: "out" });
+    await send("balcony/rain", { raining: true });
+    expect(broker.sentTo("domisen/balcony/clothesline/cmd")).toEqual([{ position: "in" }]);
+    await send("balcony/clothesline", { position: "in" });
+    await send("balcony/rain", { raining: false });
+    await send("balcony/rain", { raining: true });
+    expect(broker.sentTo("domisen/balcony/clothesline/cmd")).toHaveLength(1);
+  });
+});
+
 describe("bật tắt luật", () => {
   test("tắt luật thì không chạy", async () => {
     const { send, fan, broker, rules } = await setupRules();
-    await rules.updateSettings({ autoFan: { enabled: false } });
+    await rules.updateSettings({ autoFan: { enabled: false }, autoClothesline: { enabled: false } });
     await send("living/climate", { temp: 35, humidity: 60 });
+    await send("balcony/rain", { raining: true });
     expect(fan()).toEqual([]);
     expect(broker.published).toEqual([]);
   });
@@ -160,9 +175,9 @@ describe("kiểm tra cài đặt", () => {
   test("cài đặt đã lưu thiếu trường thì lấy mặc định cho trường thiếu", () => {
     expect(loadRuleSettings({ autoFan: { onAtOrAbove: 28, offBelow: 27 } }).autoFan).toEqual({ enabled: true, onAtOrAbove: 28, offBelow: 27, level: 100 });
     expect(loadRuleSettings("rác")).toEqual(base);
-    // Bản cũ từng lưu luật rèm và giàn phơi (đã bỏ thiết bị): bỏ qua, giữ phần còn lại.
+    // Bản cũ từng lưu luật rèm (đã bỏ thiết bị): bỏ qua, giữ phần còn lại.
     const old = loadRuleSettings({ autoCurtain: { enabled: false }, autoClothesline: { enabled: false }, autoFan: { enabled: false } });
-    expect(old).toEqual({ ...base, autoFan: { ...base.autoFan, enabled: false } });
-    expect(Object.keys(old).sort()).toEqual(["autoFan", "autoLight"]);
+    expect(old).toEqual({ ...base, autoFan: { ...base.autoFan, enabled: false }, autoClothesline: { enabled: false } });
+    expect(Object.keys(old).sort()).toEqual(["autoClothesline", "autoFan", "autoLight"]);
   });
 });

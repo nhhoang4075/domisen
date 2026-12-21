@@ -16,7 +16,7 @@ export function lookOf(device: DeviceInfo, state: Record<string, unknown> | unde
     case "dimmer":
       return state.on === true ? "active" : "idle";
     case "position":
-      return state.position === "open" ? "active" : "idle";
+      return state.position === "open" || state.position === "out" ? "active" : "idle";
     case "binary":
       if (state[device.field ?? ""] !== true) return "idle";
       // Cửa sổ đang mở là điều cần chú ý (Vắng nhà thì còn báo trộm), không phải "đang chạy".
