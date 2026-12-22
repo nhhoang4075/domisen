@@ -23,9 +23,9 @@ export function PinForm() {
   const save = async () => {
     setBusy(true);
     try {
-      const { token } = await post<{ token: string }>("/api/pin", { current: pins.current, next: pins.next });
+      const { token, complete } = await post<{ token: string; complete: boolean }>("/api/pin", { current: pins.current, next: pins.next });
       setToken(token);
-      notify("Đã đổi PIN. Các thiết bị khác đã bị đăng xuất.");
+      notify(complete ? "Đã đổi PIN. Các thiết bị khác đã bị đăng xuất." : "Đã đổi PIN nhưng chưa xoá hết thiết bị cũ. Đăng xuất lại trong danh sách thiết bị.");
       close();
     } catch (e) {
       reportError(e);

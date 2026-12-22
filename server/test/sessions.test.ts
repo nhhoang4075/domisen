@@ -170,6 +170,29 @@ describe("revoking", () => {
     expect(told).toHaveLength(3);
   });
 
+  test("a sign-in that is revoked while being saved leaves no session behind", async () => {
+    const { sessions, store } = start();
+    const save = store.saveSession.bind(store);
+    store.saveSession = async (session) => {
+      await sessions.revoke(session.id);
+      await save(session);
+    };
+    expect(await sessions.signIn(PHONE_KEY, IPHONE, "203.0.113.5")).toBeUndefined();
+    expect(store.sessions.size).toBe(0);
+    expect(sessions.list()).toEqual([]);
+  });
+
+  test("a PIN change says when an old device could not be removed", async () => {
+    const { signIn, call, sessions, store } = start();
+    const phone = await signIn(PHONE_KEY, IPHONE);
+    const laptop = await signIn(LAPTOP_KEY, MAC_CHROME);
+    store.removeSession = () => Promise.reject(new Error("database down"));
+    const changed = await call("/api/pin", { token: phone, body: { current: "1234", next: "567890" } });
+    expect(await changed.json()).toMatchObject({ complete: false });
+    expect((await call("/api/state", { token: laptop })).status).toBe(401);
+    expect(sessions.list()).toHaveLength(2);
+  });
+
   test("the list says which devices have the app open", async () => {
     const { signIn, call } = start();
     const token = await signIn(PHONE_KEY, IPHONE);

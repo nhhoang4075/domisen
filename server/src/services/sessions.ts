@@ -25,7 +25,7 @@ export class Sessions {
     for (const session of await this.deps.store.listSessions()) this.all.set(session.id, session);
   }
 
-  async signIn(deviceKey: unknown, userAgent: string | null, ip: string): Promise<{ session: Session; isNew: boolean }> {
+  async signIn(deviceKey: unknown, userAgent: string | null, ip: string): Promise<{ session: Session; isNew: boolean } | undefined> {
     const key = typeof deviceKey === "string" && DEVICE_KEY.test(deviceKey) ? deviceKey : randomUUID();
     const keyHash = createHash("sha256").update(key).digest("hex");
     const now = this.deps.clock.now().toISOString();
@@ -35,6 +35,10 @@ export class Sessions {
       : { id: randomUUID(), name: this.freeName(deviceName(userAgent)), ip, keyHash, createdAt: now, lastSeenAt: now };
     this.remember(session);
     await this.deps.store.saveSession(session);
+    if (!this.get(session.id)) {
+      await this.deps.store.removeSession(session.id);
+      return undefined;
+    }
     return { session, isNew: !known };
   }
 
@@ -95,11 +99,15 @@ export class Sessions {
     return session;
   }
 
-  async revokeOthers(keep: string | null): Promise<void> {
+  async revokeOthers(keep: string | null): Promise<boolean> {
     const others = [...this.all.keys()].filter((id) => id !== keep);
+    let complete = true;
     for (const result of await Promise.allSettled(others.map((id) => this.revoke(id)))) {
-      if (result.status === "rejected") this.deps.log.error("Could not remove a session", result.reason);
+      if (result.status === "fulfilled") continue;
+      complete = false;
+      this.deps.log.error("Could not remove a session", result.reason);
     }
+    return complete;
   }
 
   onRevoked(listener: (id: string) => void): void {

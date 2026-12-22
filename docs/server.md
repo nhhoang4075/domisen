@@ -232,8 +232,8 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 |---|---|
 | `GET /api/health` | `{"ok":true,"broker":true}` (`broker`: đang nối broker không). Không cần token |
 | `GET /api/auth` | `{"required":true}`: server có đòi PIN không. Không cần token |
-| `POST /api/login` | `{"pin":"...","device":"<32 ký tự hex>"}` → `{"token":"..."}`. `401` PIN sai; `429` bị khóa tạm, xem mục "Khóa truy cập". Không cần token |
-| `POST /api/pin` | `{"current","next"}` → `{"token"}`. `403` PIN hiện tại sai; `429` bị khóa tạm; `400` PIN mới không hợp lệ; `409` server không đặt `ACCESS_PIN` |
+| `POST /api/login` | `{"pin":"...","device":"<32 ký tự hex>"}` → `{"token":"..."}`. `401` PIN sai; `409` thiết bị vừa bị đăng xuất trong lúc đăng nhập; `429` bị khóa tạm, xem mục "Khóa truy cập". Không cần token |
+| `POST /api/pin` | `{"current","next"}` → `{"token","complete"}` (`complete` là `false` khi còn thiết bị cũ chưa xóa được). `403` PIN hiện tại sai; `429` bị khóa tạm; `400` PIN mới không hợp lệ; `409` server không đặt `ACCESS_PIN` |
 | `GET /api/sessions` | `{"sessions":[{"id","name","ip","createdAt","lastSeenAt","current","online"}]}` |
 | `PUT /api/sessions/<id>` | `{"name":"..."}` (1 đến 40 ký tự): đổi tên thiết bị. `404` nếu không có |
 | `DELETE /api/sessions/<id>` | Đăng xuất thiết bị đó. `404` nếu không có |

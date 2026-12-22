@@ -305,9 +305,10 @@ export function accessRoutes(access: Access, sessions: Sessions, trustProxy = fa
           return Response.json({ error: result.error }, { status: result.reason === "locked" ? 429 : 401, headers });
         }
         if (!access.required) return json({ token: "" });
-        const { session, isNew } = await sessions.signIn(body.device, req.headers.get("user-agent"), who);
-        if (isNew) onNewDevice?.(session);
-        return json({ token: access.issue(session.id) });
+        const signed = await sessions.signIn(body.device, req.headers.get("user-agent"), who);
+        if (!signed) return errorResponse(409, "thiết bị này vừa bị đăng xuất, thử lại");
+        if (signed.isNew) onNewDevice?.(signed.session);
+        return json({ token: access.issue(signed.session.id) });
       }),
     },
   };
@@ -330,10 +331,13 @@ export function pinRoutes(access: Access, sessions: Sessions, store: Store, trus
         await store.setSetting(PIN_SETTING, record);
         access.restore(record);
         const recipients = await store.listPushSubscriptions().catch(() => []);
-        await sessions.revokeOthers(actor.sessionId);
-        await store.removeUnownedPushSubscriptions().catch(() => {});
+        const removed = await sessions.revokeOthers(actor.sessionId);
+        const cleared = await store.removeUnownedPushSubscriptions().then(
+          () => true,
+          (e) => (consoleLogger.error("Could not remove unowned push subscriptions", e), false),
+        );
         await onChanged(actor, recipients);
-        return json({ token: access.issue(actor.sessionId ?? "") });
+        return json({ token: access.issue(actor.sessionId ?? ""), complete: removed && cleared });
       }),
     },
   };
