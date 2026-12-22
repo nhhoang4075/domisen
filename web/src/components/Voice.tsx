@@ -1,27 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { listen, type Recognition } from "../listen.ts";
 import { setMode } from "../mode.ts";
 import { modeLabel } from "../modes.ts";
 import { notify } from "../notify.ts";
 import { describeAction } from "../rulesText.ts";
 import { parseVoice, type VoiceIntent } from "../voice.ts";
 import { send } from "./DeviceCard.tsx";
-
-interface Alternative {
-  transcript: string;
-}
-
-interface Recognition {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  maxAlternatives: number;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<Alternative> & { isFinal: boolean }> }) => void) | null;
-  onerror: ((e: { error: string }) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
 
 type RecognitionCtor = new () => Recognition;
 
@@ -51,66 +35,49 @@ export function intentText(intent: VoiceIntent): string {
 
 export function useVoice(mode: string | undefined) {
   const [state, setState] = useState<VoiceState>(IDLE);
-  const rec = useRef<Recognition | null>(null);
+  const session = useRef<ReturnType<typeof listen> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(
     () => () => {
       clearTimeout(timer.current);
-      rec.current?.abort();
+      session.current?.cancel();
     },
     [],
   );
 
   const close = () => setState(IDLE);
 
+  const act = (candidates: string[]) => {
+    for (const text of candidates) {
+      const intent = parseVoice(text);
+      if (!intent) continue;
+      if (intent.kind === "mode") setMode(intent.mode, mode);
+      else send(intent.deviceId, intent.command);
+      setState({ listening: false, heard: text, interim: false, result: intentText(intent), unknown: false });
+      timer.current = setTimeout(close, RESULT_MS);
+      return;
+    }
+    setState({ listening: false, heard: candidates[0] ?? "", interim: false, result: null, unknown: true });
+    timer.current = setTimeout(close, RESULT_MS + 600);
+  };
+
   const start = () => {
     if (!Ctor) return;
     clearTimeout(timer.current);
-    const r = new Ctor();
-    r.lang = "vi-VN";
-    r.interimResults = true;
-    r.continuous = false;
-    r.maxAlternatives = 3;
-    let handled = false;
-    r.onresult = (e) => {
-      const last = e.results[e.results.length - 1];
-      if (!last) return;
-      const text = Array.from(e.results, (res) => res[0]?.transcript ?? "").join(" ").trim();
-      if (!last.isFinal) {
-        setState({ listening: true, heard: text, interim: true, result: null, unknown: false });
-        return;
-      }
-      handled = true;
-      const alternatives = Array.from(last, (a) => a.transcript);
-      for (const alt of alternatives) {
-        const intent = parseVoice(alt);
-        if (!intent) continue;
-        if (intent.kind === "mode") setMode(intent.mode, mode);
-        else send(intent.deviceId, intent.command);
-        setState({ listening: false, heard: alt, interim: false, result: intentText(intent), unknown: false });
-        timer.current = setTimeout(close, RESULT_MS);
-        return;
-      }
-      setState({ listening: false, heard: alternatives[0] ?? text, interim: false, result: null, unknown: true });
-      timer.current = setTimeout(close, RESULT_MS + 600);
-    };
-    r.onerror = (e) => {
-      if (e.error === "not-allowed") notify("Trình duyệt chưa cho dùng micro. Trang phải mở bằng localhost hoặc https.", "warning");
-      else if (e.error !== "no-speech" && e.error !== "aborted") notify(`Lỗi nhận giọng nói: ${e.error}`, "warning");
-    };
-    r.onend = () => {
-      if (!handled) close();
-    };
-    rec.current = r;
+    session.current?.cancel();
     setState({ ...IDLE, listening: true });
-    r.start();
+    session.current = listen(new Ctor(), {
+      hearing: (text) => setState({ listening: true, heard: text, interim: true, result: null, unknown: false }),
+      heard: act,
+      silent: close,
+      failed: (error) => {
+        if (error === "not-allowed") notify("Trình duyệt chưa cho dùng micro. Trang phải mở bằng localhost hoặc https.", "warning");
+        else notify(`Lỗi nhận giọng nói: ${error}`, "warning");
+      },
+    });
   };
 
-  const stop = () => {
-    rec.current?.abort();
-    clearTimeout(timer.current);
-    close();
-  };
+  const stop = () => session.current?.finish();
 
   return { state, start, stop };
 }

@@ -14,6 +14,7 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 | `confirm.ts`, `mode.ts`, `rain.ts` | Questions before risky actions. |
 | `pages.ts`, `route.ts` | Tab paths (also served by the server) and in-page navigation. Old `#` links are rewritten to paths. |
 | `modes.ts`, `shortcut.ts` | The four modes (must match `server/src/core/modes.ts`) and `?mode=` shortcuts. |
+| `listen.ts` | One speech recognition session. iOS often never marks a result final, so 1.5 s without a new word ends the sentence, and the stop button acts on what was heard. |
 | `voice.ts` | Vietnamese phrase to command. |
 | `rulesText.ts`, `schedule.ts` | Rule sentences, templates and schedules. |
 | `chart.ts`, `csv.ts`, `boards.ts`, `deviceText.ts`, `look.ts` | Chart maths, CSV, board and device wording, device appearance. |
