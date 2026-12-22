@@ -20,6 +20,7 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 | `voice.ts` | Vietnamese phrase to command. |
 | `rulesText.ts`, `schedule.ts` | Rule sentences, templates and schedules. |
 | `chart.ts`, `csv.ts`, `boards.ts`, `deviceText.ts`, `look.ts` | Chart maths, CSV, board and device wording, device appearance. |
+| `viewport.ts` | Puts the fixed bars back after the iPhone keyboard closes. |
 | `numberInput.ts` | Number field logic. |
 | `layout.ts` | Rooms and device positions, in the `45 55 470 322` view box of the plan in `docs/plan/plan.html`. |
 | `theme.ts`, `font.ts`, `motion.ts` | Theme, font and reduced motion, remembered per browser. |
