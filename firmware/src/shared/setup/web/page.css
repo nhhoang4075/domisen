@@ -1,0 +1,141 @@
+/* Giao diện chung của trang cấu hình và trang "Đã lưu". Màu theo web chính (xanh lá), tự theo chế độ sáng tối của điện thoại. */
+:root {
+  --bg: #f4f4f5;
+  --card: #fff;
+  --text: #16161a;
+  --sub: #6b6b76;
+  --line: #e2e2e6;
+  --accent: #188a49;
+  --lit: #f2ae22;
+  --soft: #e8f6ed;
+  --on: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e0e10;
+    --card: #1a1a1e;
+    --text: #f2f2f4;
+    --sub: #9a9aa5;
+    --line: #2c2c32;
+    --accent: #45bf76;
+    --lit: #ffc233;
+    --soft: #16301f;
+    --on: #0b1f12;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 12px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+/* margin:auto trong flex: căn giữa theo chiều dọc, còn nội dung cao hơn màn hình thì cuộn bình thường, không cắt phần đầu. */
+main { width: 100%; max-width: 400px; margin: auto; background: var(--card); border-radius: 18px; padding: 16px; }
+h1 { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 0 0 2px; }
+h1 span { color: var(--sub); font-weight: 400; }
+h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 500;
+  margin: 14px 0 6px;
+}
+h2 a { color: var(--accent); text-decoration: none; }
+
+label { display: block; min-width: 0; margin-top: 8px; font-size: 13px; color: var(--sub); }
+input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+}
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.row { display: flex; gap: 8px; }
+.row label:first-child { flex: 1; }
+.row .port { flex: 0 0 88px; }
+.row.two label { flex: 1; }
+
+/* Danh sách mạng: cao khoảng 4 hàng rưỡi rồi cuộn bên trong (hàng thứ năm bị cắt nửa chừng để gợi ý còn nữa),
+   nên nhiều mạng vẫn không đẩy các ô nhập và nút Lưu ra khỏi một màn hình điện thoại. */
+.nets {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-y: auto;
+  max-height: 168px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+.net {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.net:first-child { border-top: 0; }
+.net.on { background: var(--soft); }
+.net small { display: flex; align-items: center; gap: 8px; color: var(--sub); }
+.sig rect { fill: currentColor; }
+.sig rect.off { opacity: .25; }
+
+/* Đang quét: vòng xoay ở tiêu đề, sáu hàng khung mờ cắt đúng chiều cao tối đa của danh sách để quét xong trang không giật. */
+.spin {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 2px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: rot .8s linear infinite;
+}
+.nets[aria-busy] { overflow: hidden; }
+.sk { flex: none; position: relative; height: 37px; border-top: 1px solid var(--line); animation: pulse 1.2s ease-in-out infinite; }
+.sk:first-child { border-top: 0; }
+.sk:before, .sk:after { content: ""; position: absolute; top: 12px; height: 12px; border-radius: 6px; background: var(--line); }
+.sk:before { left: 12px; width: 96px; }
+.sk:after { right: 12px; width: 30px; }
+@keyframes rot { to { transform: rotate(360deg); } }
+@keyframes pulse { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .spin, .sk { animation: none; } }
+
+.hint { margin: 6px 0 0; font-size: 13px; color: var(--sub); }
+.err { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #fdecec; color: #a11; }
+button.save {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* Trang "Đang nối": một dòng trạng thái có vòng xoay, nối được thì thành dấu tích. */
+.stat { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.stat .spin { margin: 0; }
+.stat.ok .spin { display: none; }
+.stat.ok:before { content: "\2713"; color: var(--accent); font-weight: 700; }

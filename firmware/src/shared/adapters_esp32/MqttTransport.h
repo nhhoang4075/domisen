@@ -2,7 +2,11 @@
 #pragma once
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include <shared/adapters_esp32/NvsNetConfigStore.h>
+#include <shared/adapters_esp32/SetupPortal.h>
 #include <shared/core/Ports.h>
+#include <shared/setup/ApplyTracker.h>
+#include <shared/setup/SetupPortalPolicy.h>
 
 #include <string>
 #include <vector>
@@ -20,13 +24,16 @@ struct MqttConfig {
   std::string pass;
   std::string willTopic;   // broker tự gửi khi board mất kết nối
   std::string willPayload = "offline";
+  // Cấu hình mạng người dùng nhập qua WiFi cấu hình (lưu trong flash) được ưu tiên hơn wifi*, host, port, user, pass ở trên.
+  std::string setupApPass;     // mật khẩu WiFi cấu hình, từ 8 ký tự; ngắn hơn thì WiFi cấu hình mở
+  int setupButtonPin = 0;      // giữ nút này 3 giây để mở WiFi cấu hình (GPIO0 là nút BOOT của board), -1 là không dùng
 };
 
 class MqttTransport : public core::Transport {
  public:
   explicit MqttTransport(MqttConfig config);
 
-  // Thiếu WiFi hoặc broker thì báo lỗi và dừng, không chạy tiếp.
+  // Thiếu WiFi hoặc broker (cả trong flash lẫn mặc định) thì mở WiFi cấu hình ngay, không dừng.
   void begin();
   void loop();
 
@@ -39,8 +46,19 @@ class MqttTransport : public core::Transport {
  private:
   bool connectBroker();
   void recoverLink(unsigned long nowMs);
+  void applyConfig(const setup::NetConfig& config);
+  void startWifi();
+  void updatePortal(unsigned long nowMs, bool wifiUp);
+  bool resolveBroker();
 
   MqttConfig config_;
+  setup::NetConfig netCfg_;  // cấu hình mạng đang dùng
+  NvsNetConfigStore store_;
+  setup::SetupPortalPolicy policy_;
+  SetupPortal portal_;
+  setup::ApplyTracker apply_;    // kết quả nối WiFi và broker sau khi người dùng lưu cấu hình
+  bool mdnsStarted_ = false;
+  IPAddress brokerIp_;           // địa chỉ đã dò được khi broker là tên .local
   WiFiClient net_;
   mutable PubSubClient mqtt_;
   MessageHandler messageHandler_;

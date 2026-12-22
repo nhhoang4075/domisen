@@ -1,13 +1,16 @@
-// Sao chép file này thành domisen_config.h rồi điền thông tin của bạn.
-// domisen_config.h nằm trong .gitignore, không đưa lên git.
+// Copy this file to domisen_config.h and fill in your own values.
+// domisen_config.h is listed in .gitignore and is never committed.
 #pragma once
 
-#define WIFI_SSID "ten-wifi"
-#define WIFI_PASS "mat-khau-wifi"
+#define WIFI_SSID "your-wifi-name"
+#define WIFI_PASS "your-wifi-password"
 
-// IP máy chạy Mosquitto (macOS: ipconfig getifaddr en0, Windows: ipconfig)
+// IP of the machine running Mosquitto (macOS: ipconfig getifaddr en0, Windows: ipconfig)
 #define MQTT_HOST "192.168.1.239"
 #define MQTT_PORT 1883
-// Để trống nếu broker chưa bật mật khẩu
+// Leave empty if the broker has no password
 #define MQTT_USER ""
 #define MQTT_PASS ""
+
+// Password of the board's setup WiFi (Domisen-guard, Domisen-comfort), at least 8 characters.
+#define SETUP_AP_PASS "your-setup-password"

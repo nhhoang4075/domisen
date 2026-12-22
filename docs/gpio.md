@@ -31,7 +31,7 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 ## Cần nhớ
 
 - GPIO34, 35, 36, 39 chỉ **đọc**, không có pull-up/pull-down nội. Không dùng làm đầu ra.
-- Không dùng GPIO6 đến 11 (nối flash) và hạn chế GPIO0, 2, 12, 15 (ảnh hưởng lúc khởi động).
+- Không dùng GPIO6 đến 11 (nối flash) và hạn chế GPIO0, 2, 12, 15 (ảnh hưởng lúc khởi động). GPIO0 là nút BOOT của board, firmware dùng nó làm nút mở WiFi cấu hình (giữ 3 giây sau khi board đã chạy), không nối thêm gì vào chân này.
 - GPIO2 là LED có sẵn trên board, dùng cho bản thử đầu tiên.
 - Mọi servo, relay, quạt lấy nguồn 5V từ adapter, chung GND với ESP32.
 - GPIO16 và 17 (RX2, TX2) chỉ dùng được trên ESP32-WROOM. Bản WROVER dùng hai chân này cho PSRAM.
