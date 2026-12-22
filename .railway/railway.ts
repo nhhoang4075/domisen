@@ -29,7 +29,6 @@ export default defineRailway(() => {
       watchPatterns: ["broker/Dockerfile", "broker/railway.conf", "broker/start.sh"],
     },
     deploy: alwaysOn(0.5),
-    tcp: [MQTT_PORT],
     variables: {
       MQTT_USERNAME: "domisen",
       MQTT_PASSWORD: preserve(),

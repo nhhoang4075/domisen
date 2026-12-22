@@ -47,7 +47,7 @@ Trang web (`/`) và file app (`/sw.js`, `/icons/*`) vẫn mở để màn nhập
 
 - Đăng nhập: `POST /api/login` với `{"pin":"..."}` trả `{"token":"..."}`. Gửi token ở tiêu đề `Authorization: Bearer <token>`; WebSocket gửi `?token=<token>` vì trình duyệt không đặt được tiêu đề cho WebSocket.
 - Token có dạng `<hạn>.<chữ ký>`, sống 30 ngày, ký HMAC-SHA256 bằng khóa suy ra từ PIN. Server khởi động lại vẫn dùng được token cũ; đổi PIN thì mọi token cũ mất hiệu lực.
-- Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
+- Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Ngoài ra, 30 lần sai từ mọi địa chỉ trong 10 phút thì mọi lượt đăng nhập bị khóa cho tới khi hết cửa sổ đó (token đã cấp vẫn dùng được). Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
 - Token nằm trong địa chỉ WebSocket nên có thể lọt vào log của proxy. Dùng HTTPS (`TLS_*`) khi mở ra ngoài mạng nhà.
 - Không đặt PIN: không khóa, như trước.
 

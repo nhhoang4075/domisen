@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
 import { FakeClock } from "../src/adapters/memory.ts";
-import { Access, LOCK_MS, MAX_FAILURES, TOKEN_TTL_MS, pinProblem } from "../src/core/access.ts";
+import { Access, LOCK_MS, MAX_FAILURES, MAX_TOTAL_FAILURES, TOKEN_TTL_MS, TOTAL_WINDOW_MS, pinProblem } from "../src/core/access.ts";
 import { loadConfig } from "../src/config.ts";
 import { createHttpServer } from "../src/http.ts";
 import { setup } from "./helpers.ts";
@@ -208,4 +208,15 @@ describe("PIN lockout behind a proxy", () => {
     for (let i = 0; i < 5; i++) await attempt(url, `203.0.113.${i}`, "0000");
     expect((await attempt(url, "203.0.113.9", "1234")).status).toBe(429);
   });
+});
+
+test("guessing from many addresses locks every login for a while, but keeps existing tokens", () => {
+  const clock = new FakeClock();
+  const access = new Access("1234", clock);
+  const token = (access.login("1234", "owner") as { token: string }).token;
+  for (let i = 0; i < MAX_TOTAL_FAILURES; i++) access.login("0000", `ip-${i}`);
+  expect(access.login("1234", "fresh")).toMatchObject({ ok: false, reason: "locked" });
+  expect(access.check(token)).toBe(true);
+  clock.advance(TOTAL_WINDOW_MS + 1);
+  expect(access.login("1234", "fresh").ok).toBe(true);
 });

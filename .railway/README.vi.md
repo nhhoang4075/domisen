@@ -7,7 +7,7 @@ Bản Domisen trên mây ở <https://domisen.nguyenhuyhoang.work>, viết thàn
 | Dịch vụ | Build | Việc | Mở ra ngoài |
 | --- | --- | --- | --- |
 | `server` | `server/Dockerfile` (context là gốc repo) | API, WebSocket và dashboard | `domisen.nguyenhuyhoang.work`, health check `/api/health` |
-| `mosquitto` | `broker/Dockerfile` | Broker MQTT cho board | TCP proxy vào cổng 1883; `server` đi mạng nội bộ |
+| `mosquitto` | `broker/Dockerfile` | Broker MQTT cho board | chỉ mạng nội bộ cho tới khi có TLS |
 | `Postgres` | Template của Railway, không nằm trong `railway.ts` | Database; `server` tự chạy migration lúc khởi động | mạng nội bộ |
 
 Cả ba chạy ở Singapore (`asia-southeast1-eqsg3a`).
@@ -42,9 +42,9 @@ Chưa có `MQTT_PASSWORD` và `ACCESS_PIN` thì hai dịch vụ không khởi đ
 3. Đặt các biến ở trên rồi deploy.
 4. `railway domain status domisen.nguyenhuyhoang.work` cho biết bản ghi CNAME và TXT. Tạo cả hai trên Cloudflare, tắt proxy (DNS only).
 
-## Trỏ board vào broker trên mây
+## Board
 
-Lấy host và cổng của TCP proxy của `mosquitto` (dashboard, mục Networking), nhập vào trang cấu hình của từng board cùng user `domisen` và `MQTT_PASSWORD`. Kết nối là MQTT thường: mật khẩu đi không mã hóa, nên đừng dùng lại mật khẩu đó ở chỗ khác.
+Broker chưa có cổng ra Internet nên board chưa nối được bản trên mây. MQTT thường qua Internet sẽ gửi mật khẩu và lệnh mở cửa không mã hóa; TCP proxy sẽ thêm cùng lúc với listener TLS và hỗ trợ TLS trong firmware.
 
 ## Kiểm tra
 

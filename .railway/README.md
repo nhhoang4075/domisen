@@ -7,7 +7,7 @@ The cloud copy of Domisen at <https://domisen.nguyenhuyhoang.work>, written as c
 | Service | Build | Role | Exposure |
 | --- | --- | --- | --- |
 | `server` | `server/Dockerfile` (context: repo root) | API, WebSocket and dashboard | `domisen.nguyenhuyhoang.work`, health check `/api/health` |
-| `mosquitto` | `broker/Dockerfile` | MQTT broker for the boards | TCP proxy to port 1883; `server` uses the private network |
+| `mosquitto` | `broker/Dockerfile` | MQTT broker for the boards | private network only until it serves TLS |
 | `Postgres` | Railway template, not in `railway.ts` | Database; `server` runs its migrations on start | private network |
 
 All three run in Singapore (`asia-southeast1-eqsg3a`).
@@ -42,9 +42,9 @@ Until `MQTT_PASSWORD` and `ACCESS_PIN` exist, both services refuse to start.
 3. Set the variables above and deploy.
 4. `railway domain status domisen.nguyenhuyhoang.work` shows the CNAME and TXT records. Create both in Cloudflare with the proxy off (DNS only).
 
-## Pointing the boards at the cloud broker
+## Boards
 
-Take the host and port of the TCP proxy of `mosquitto` (dashboard, Networking) and enter them in the setup page of each board with user `domisen` and `MQTT_PASSWORD`. The connection is plain MQTT: the password travels unencrypted, so do not reuse it anywhere else.
+The broker has no public port yet, so boards cannot reach the cloud copy. Plain MQTT over the internet would send the password and the door commands unencrypted; a TCP proxy is added together with a TLS listener and TLS support in the firmware.
 
 ## Checking
 
