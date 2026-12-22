@@ -208,7 +208,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .row{display:flex;align-items:center;gap:12px;min-height:52px}
 .row+.row,.level+.row,.fixed-edit+.row{border-top:1px solid var(--border)}
 .row.noline{border-top:0!important}
-.chipic{width:32px;height:32px;border-radius:var(--r-sm);background:var(--tray);color:var(--muted);display:grid;place-items:center;flex:none}
+.chipic{width:32px;height:32px;border-radius:var(--r-sm);background:var(--tray);color:var(--muted);display:grid;place-items:center;flex:none;position:relative}
+.waitring{position:absolute;inset:-4px;width:40px;height:40px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-dasharray:28 72;animation:orbit 1s linear infinite}
+@keyframes orbit{to{stroke-dashoffset:-100}}
 .chipic.ok{background:var(--accent-soft);color:var(--accent-soft-text)}.chipic.bad{background:var(--danger);color:#fff}.chipic.warn{background:var(--warn-soft);color:var(--warn-text)}
 .row.on .chipic{background:var(--lit-soft);color:var(--lit-text)}.row.bad .chipic{background:var(--danger);color:#fff}
 .row .n{flex:1;min-width:0;font-weight:500}.row .n small{display:block;font-weight:400;color:var(--subtle);font-size:12px;line-height:18px}
@@ -451,7 +453,7 @@ dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .rain line{stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;opacity:.8;animation:fall .8s linear infinite}
 @keyframes fall{0%{opacity:0}20%{opacity:.8}100%{opacity:0;transform:translate(-10.2px,46px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.mk.act .blades,.row.run .blades{transform-origin:12px 12px;animation:spin var(--spin,.9s) linear infinite}
+.mk.act .blades{transform-origin:12px 12px;animation:spin var(--spin,.9s) linear infinite}
 .wave{fill:none;stroke:var(--danger);stroke-width:2;opacity:0;pointer-events:none}
 .mk.bad .wave{animation:wave 1.6s ease-out infinite}
 @keyframes wave{0%{opacity:.8;transform:scale(1)}70%,100%{opacity:0;transform:scale(2.2)}}
@@ -465,19 +467,20 @@ dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 @keyframes pop{0%{transform:scale(.8)}100%{transform:scale(1)}}
 .mk.fail .fx{animation:nudge .25s ease-in-out 2}
 @keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-.mk.bad .flame,.row.bad .flame{transform-origin:12px 21px;animation:flicker .45s ease-in-out infinite alternate}
+.mk.bad .flame{transform-origin:12px 21px;animation:flicker .45s ease-in-out infinite alternate}
 @keyframes flicker{from{transform:scale(1,.88)}to{transform:scale(.94,1.06) skewX(4deg)}}
-.mk.act .drops,.row.run .drops{animation:drip .9s linear infinite}
+.mk.act .drops{animation:drip .9s linear infinite}
 @keyframes drip{0%{opacity:0;transform:translate(.7px,-2px)}40%{opacity:1}100%{opacity:0;transform:translate(-.7px,2px)}}
-.mk.act .touch,.row.run .touch{animation:tap .6s ease-in-out infinite}
+.mk.act .touch{animation:tap .6s ease-in-out infinite}
 @keyframes tap{50%{transform:translateY(-2px)}}
-.mk.act .hanger,.mk.warn .hanger,.row.run .hanger,.row.warn .hanger{transform-origin:12px 5px;animation:sway 2.4s ease-in-out infinite}
+.mk.act .hanger,.mk.warn .hanger{transform-origin:12px 5px;animation:sway 2.4s ease-in-out infinite}
 @keyframes sway{25%{transform:rotate(8deg)}75%{transform:rotate(-8deg)}}
 .mk .ping{animation:pop .35s cubic-bezier(.34,1.56,.64,1)}
 .flash{fill:none;stroke:var(--accent);stroke-width:2;opacity:0;pointer-events:none;animation:wave 1.2s ease-out 2}
-.mk.off .blades,.mk.off .bell,.mk.off .wave,.mk.off .flame,.mk.off .drops,.mk.off .touch,.mk.off .hanger,.dev.offline .icon *{animation:none}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mk.off .blades,.mk.off .bell,.mk.off .wave,.mk.off .flame,.mk.off .drops,.mk.off .touch,.mk.off .hanger{animation:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.waitring{stroke-dasharray:none}}
 :root[data-motion="reduced"] *{animation:none!important;transition:none!important}
+:root[data-motion="reduced"] .waitring{stroke-dasharray:none}
 .offnote{margin:-4px 0 4px;color:var(--warn-text)}
 .pill .aside{color:var(--subtle)}
 
