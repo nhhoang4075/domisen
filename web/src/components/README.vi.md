@@ -9,7 +9,7 @@
 | `Happening`, `EventLog`, `Alerts` | Chuyện đang xảy ra, nhật ký, cảnh báo và thông báo ngắn. |
 | `ClimateChart` | Biểu đồ. |
 | `RulesEditor`, `FixedRules`, `ScheduleForm` | Tự động hóa. |
-| `Settings`, `BoardsPanel`, `Cards`, `PushPanel`, `ThemeSwitch` | Cài đặt. |
+| `Settings`, `BoardsPanel`, `Cards`, `PushPanel`, `ThemeSwitch`, `DevicesPanel`, `PinForm` | Cài đặt, máy đang đăng nhập và đổi PIN. |
 | `ConfirmDialog`, `Login` | Popup xác nhận và màn PIN. |
 
 ## Hành vi
@@ -25,5 +25,6 @@
 - Popup xác nhận dùng `<dialog>` (khóa tiêu điểm, Esc). Huỷ đứng trước để Enter không mở cửa; bấm nền mờ là Huỷ.
 - Menu chọn tự vẽ: Esc chỉ đóng menu (bắt ở pha capture), trong hộp thoại thì phải vẽ bên trong nó vì `showModal` ở lớp trên cùng.
 - Ngưỡng trên biểu đồ lặp lại hằng số của firmware (`kGasAlarmOnRaw`, `kGasAlarmOffRaw`, `kRainWetBelowRaw`, `kRainDryAtOrAboveRaw`). Đổi thì đổi cả hai.
-- Giọng nói chỉ chạy khi đã chốt câu để câu nói dở không bật nhầm. Trình duyệt không hỗ trợ thì ẩn.
+- Giọng nói chạy khi trình duyệt chốt câu, hoặc sau một quãng ngừng nếu trình duyệt không bao giờ chốt, để câu nói dở không bật nhầm. Trình duyệt không hỗ trợ thì ẩn.
+- Nhật ký chỉ hiện địa chỉ của thao tác người dùng khi bấm vào dòng đó.
 - Có gas thì chuyển khung nhìn sang bếp.

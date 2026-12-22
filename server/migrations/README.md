@@ -10,3 +10,4 @@ Plain SQL, run once each in order by `PostgresStore.migrate`. The number prefix 
 | `002_cards.sql` | Door cards. |
 | `003_user_rules.sql` | User rules. |
 | `004_push_notifications.sql` | Push subscriptions. |
+| `005_sessions.sql` | Signed-in devices; each push subscription belongs to one. |

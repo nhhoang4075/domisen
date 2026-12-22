@@ -49,3 +49,15 @@ export const testPayload = (at: Date): PushPayload => ({
   body: "Thông báo thử: thiết bị này đã nhận được thông báo.",
   tag: `test:${at.toISOString()}`,
 });
+
+export const loginPayload = (name: string, ip: string, at: Date): PushPayload => ({
+  title: "Domisen: đăng nhập mới",
+  body: `${name} vừa đăng nhập (IP ${ip}). Không phải bạn thì vào Cài đặt đăng xuất máy đó rồi đổi PIN.`,
+  tag: `login:${at.toISOString()}`,
+});
+
+export const pinChangedPayload = (name: string, ip: string, at: Date): PushPayload => ({
+  title: "Domisen: PIN vừa được đổi",
+  body: `${name} vừa đổi PIN (IP ${ip}). Không phải bạn thì đặt lại ACCESS_PIN trên máy chủ.`,
+  tag: `pin:${at.toISOString()}`,
+});

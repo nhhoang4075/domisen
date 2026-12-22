@@ -77,6 +77,12 @@ export async function enablePush(publicKey: string): Promise<EnableResult> {
   return "enabled";
 }
 
+export async function syncPush(): Promise<void> {
+  if (pushSupport(currentPushEnv()) !== "ok" || Notification.permission !== "granted") return;
+  const subscription = await currentSubscription();
+  if (subscription) await post("/api/push/subscribe", subscription.toJSON());
+}
+
 export async function disablePush(): Promise<void> {
   const subscription = await currentSubscription();
   if (!subscription) return;

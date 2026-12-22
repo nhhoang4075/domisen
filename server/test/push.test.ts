@@ -1,14 +1,13 @@
 import { alertPayload, testPayload } from "../src/core/push.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { createECDH, randomBytes } from "node:crypto";
-import type { Server } from "bun";
 import * as webpush from "web-push";
 import { FakePushSender } from "../src/adapters/memory.ts";
 import { WebPushSender } from "../src/adapters/webpush.ts";
 import { loadConfig } from "../src/config.ts";
 import { checkSubscription, isPushEndpoint } from "../src/core/push.ts";
 import type { PushSubscription } from "../src/core/types.ts";
-import { createHttpServer, pushRoutes } from "../src/http.ts";
+import { createHttpServer, pushRoutes, type HttpServer } from "../src/http.ts";
 import { PushNotifier } from "../src/services/pushNotifier.ts";
 import { flush, setup } from "./helpers.ts";
 
@@ -167,7 +166,7 @@ describe("VAPID settings", () => {
   });
 });
 
-let server: Server<undefined> | undefined;
+let server: HttpServer | undefined;
 afterEach(async () => {
   await server?.stop(true);
   server = undefined;

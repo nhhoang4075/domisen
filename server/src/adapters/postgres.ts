@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Store } from "../core/ports.ts";
 import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint, Severity } from "../core/types.ts";
 import type { Action, Condition, RuleInput, UserRule } from "../core/userRules.ts";
+import type { Session } from "../core/sessions.ts";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
 
@@ -123,15 +124,31 @@ export class PostgresStore implements Store {
     );
   }
 
-  async savePushSubscription(subscription: PushSubscription): Promise<void> {
+  async savePushSubscription(subscription: PushSubscription, sessionId?: string | null): Promise<void> {
     await this.sql`
-      INSERT INTO push_subscriptions (endpoint, p256dh, auth)
-      VALUES (${subscription.endpoint}, ${subscription.keys.p256dh}, ${subscription.keys.auth})
-      ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth`;
+      INSERT INTO push_subscriptions (endpoint, p256dh, auth, session_id)
+      VALUES (${subscription.endpoint}, ${subscription.keys.p256dh}, ${subscription.keys.auth}, ${sessionId ?? null})
+      ON CONFLICT (endpoint) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, session_id = EXCLUDED.session_id`;
   }
 
   async removePushSubscription(endpoint: string): Promise<boolean> {
     const rows = await this.sql`DELETE FROM push_subscriptions WHERE endpoint = ${endpoint} RETURNING endpoint`;
+    return rows.length > 0;
+  }
+
+  async listSessions(): Promise<Session[]> {
+    return (await this.sql`SELECT * FROM sessions ORDER BY created_at, id`).map(toSession);
+  }
+
+  async saveSession(session: Session): Promise<void> {
+    await this.sql`
+      INSERT INTO sessions (id, name, ip, key_hash, created_at, last_seen_at)
+      VALUES (${session.id}, ${session.name}, ${session.ip}, ${session.keyHash}, ${new Date(session.createdAt)}, ${new Date(session.lastSeenAt)})
+      ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, ip = EXCLUDED.ip, last_seen_at = EXCLUDED.last_seen_at`;
+  }
+
+  async removeSession(id: string): Promise<boolean> {
+    const rows = await this.sql`DELETE FROM sessions WHERE id = ${id} RETURNING id`;
     return rows.length > 0;
   }
 
@@ -195,6 +212,17 @@ function toEvent(row: EventRow): HouseEvent {
     deviceId: row.device_id,
     message: row.message,
     data: row.data ?? null,
+  };
+}
+
+function toSession(row: { id: string; name: string; ip: string; key_hash: string; created_at: Date; last_seen_at: Date }): Session {
+  return {
+    id: row.id,
+    name: row.name,
+    ip: row.ip,
+    keyHash: row.key_hash,
+    createdAt: row.created_at.toISOString(),
+    lastSeenAt: row.last_seen_at.toISOString(),
   };
 }
 

@@ -9,7 +9,7 @@
 | `Happening`, `EventLog`, `Alerts` | What is going on, the log, alerts and toasts. |
 | `ClimateChart` | Charts. |
 | `RulesEditor`, `FixedRules`, `ScheduleForm` | Automation. |
-| `Settings`, `BoardsPanel`, `Cards`, `PushPanel`, `ThemeSwitch` | Settings. |
+| `Settings`, `BoardsPanel`, `Cards`, `PushPanel`, `ThemeSwitch`, `DevicesPanel`, `PinForm` | Settings, signed-in devices and changing the PIN. |
 | `ConfirmDialog`, `Login` | Confirmation popup and PIN screen. |
 
 ## Behaviour
@@ -25,5 +25,6 @@
 - The confirm dialog uses `<dialog>` (focus trap, Esc). Cancel comes first so Enter does not open the door; clicking the backdrop cancels.
 - Custom select: Esc closes only the menu (capture phase), and inside a dialog it must render in that dialog because `showModal` is on the top layer.
 - The chart thresholds repeat the firmware constants (`kGasAlarmOnRaw`, `kGasAlarmOffRaw`, `kRainWetBelowRaw`, `kRainDryAtOrAboveRaw`). Change both together.
-- Voice only acts on the final result so a half sentence never switches a device. It is hidden where unsupported.
+- Voice acts on a final result, or after a pause when the browser never sends one, so a half sentence does not switch a device. It is hidden where unsupported.
+- The log shows the address of a user action only when the line is tapped.
 - Gas moves the view to the kitchen.

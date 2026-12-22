@@ -11,3 +11,4 @@ export type {
   Severity,
   Snapshot,
 } from "../../server/src/core/types.ts";
+export type { SessionView } from "../../server/src/core/sessions.ts";

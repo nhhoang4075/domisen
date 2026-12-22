@@ -1,9 +1,10 @@
 import { AlertBook } from "../core/alerts.ts";
 import { checkCommand, type Command } from "../core/commands.ts";
 import { describeCommand, positionLabel } from "../core/describe.ts";
-import { findDevice } from "../core/devices.ts";
+import { findDevice, type DeviceInfo } from "../core/devices.ts";
 import { House } from "../core/house.ts";
 import type { Broker, Clock, Logger, Store } from "../core/ports.ts";
+import { actorLabel, type Actor } from "../core/sessions.ts";
 import * as topics from "../core/topics.ts";
 import type { HouseEvent, NewEvent, ServerMessage, Snapshot } from "../core/types.ts";
 
@@ -43,12 +44,14 @@ export interface DomisenDeps {
 }
 
 export const BROKER_ALERT = "broker";
+export const ECHO_WINDOW_MS = 30_000;
 
 export class Domisen {
   readonly house = new House();
   readonly alerts = new AlertBook();
   private readonly listeners = new Set<(message: ServerMessage) => void>();
   private readonly automations: Automation[] = [];
+  private sent: { topic: string; payload: string; at: number }[] = [];
 
   constructor(private readonly deps: DomisenDeps) {}
 
@@ -79,13 +82,16 @@ export class Domisen {
     return this.house.snapshot(this.alerts.list());
   }
 
-  async sendCommand(deviceId: string, body: unknown, source: CommandSource, note?: string): Promise<SendResult> {
+  async sendCommand(deviceId: string, body: unknown, source: CommandSource, note?: string, actor?: Actor): Promise<SendResult> {
     const checked = checkCommand(deviceId, body);
     if (!checked.ok) return { ...checked, reason: "invalid" };
     if (!this.deps.broker.connected()) {
       return { ok: false, error: "máy chủ chưa nối được broker MQTT", reason: "offline" };
     }
-    this.deps.broker.publish(topics.cmdTopic(deviceId), JSON.stringify(checked.command), { retain: false });
+    const topic = topics.cmdTopic(deviceId);
+    const payload = JSON.stringify(checked.command);
+    this.sent.push({ topic, payload, at: this.deps.clock.now().getTime() });
+    this.deps.broker.publish(topic, payload, { retain: false });
     const device = findDevice(deviceId)!;
     for (const automation of this.automations) {
       try {
@@ -94,13 +100,13 @@ export class Domisen {
         this.deps.log.error(`Automation failed on command to ${deviceId}`, e);
       }
     }
-    const who = note ? `${SOURCE_LABELS[source]} (${note})` : SOURCE_LABELS[source];
+    const who = actor ? actorLabel(actor) : note ? `${SOURCE_LABELS[source]} (${note})` : SOURCE_LABELS[source];
     await this.record({
       kind: "command",
       severity: "info",
       deviceId,
       message: `${who}: ${describeCommand(device, checked.command)}`,
-      data: { source, command: checked.command, ...(note ? { note } : {}) },
+      data: { source, command: checked.command, ...(note ? { note } : {}), ...(actor ? { actor } : {}) },
     });
     return checked;
   }
@@ -175,6 +181,11 @@ export class Domisen {
       return;
     }
 
+    if (parsed.channel === "cmd") {
+      if (!retained) await this.noteOutsideCommand(topic, device, payload);
+      return;
+    }
+
     if (parsed.channel !== "state") return;
     const state = parseObject(payload);
     if (!state) {
@@ -203,6 +214,24 @@ export class Domisen {
         this.deps.log.error(`Automation failed when ${device.id} changed`, e);
       }
     }
+  }
+
+  private async noteOutsideCommand(topic: string, device: DeviceInfo, payload: string): Promise<void> {
+    const oldest = this.deps.clock.now().getTime() - ECHO_WINDOW_MS;
+    this.sent = this.sent.filter((s) => s.at >= oldest);
+    const own = this.sent.findIndex((s) => s.topic === topic && s.payload === payload);
+    if (own >= 0) {
+      this.sent.splice(own, 1);
+      return;
+    }
+    const checked = checkCommand(device.id, parseObject(payload));
+    await this.record({
+      kind: "command",
+      severity: "warning",
+      deviceId: device.id,
+      message: `Nguồn ngoài (MQTT): ${checked.ok ? describeCommand(device, checked.command) : `lệnh lạ tới ${device.label}`}`,
+      data: { source: "mqtt", payload: payload.slice(0, 500) },
+    });
   }
 
   private async handleNodeStatus(board: string, payload: string, retained: boolean, at: Date): Promise<void> {
@@ -261,6 +290,9 @@ export class Domisen {
         deviceId,
         message: next.open ? "Cửa sổ phòng ngủ mở" : "Cửa sổ phòng ngủ đóng",
       });
+    }
+    if (deviceId === "living/wall-button" && changed("pressed") && next.pressed === true && prev !== undefined) {
+      await this.record({ at, kind: "device", severity: "info", deviceId, message: "Chạm nút trên tường ở phòng khách" });
     }
     if (deviceId === "entrance/door" && changed("position") && prev !== undefined) {
       await this.record({

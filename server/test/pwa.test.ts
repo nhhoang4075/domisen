@@ -1,13 +1,12 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
-import type { Server } from "bun";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createHttpServer } from "../src/http.ts";
+import { createHttpServer, type HttpServer } from "../src/http.ts";
 import { ICON_FILES, pageRoutes, PUBLIC_DIR, pwaRoutes } from "../src/pwa.ts";
 import { setup } from "./helpers.ts";
 
-let server: Server<undefined> | undefined;
+let server: HttpServer | undefined;
 afterEach(async () => {
   await server?.stop(true);
   server = undefined;

@@ -17,6 +17,7 @@ import { go, useTab } from "./route.ts";
 import { runShortcut } from "./shortcut.ts";
 import { TipLayer } from "./tip.tsx";
 import { IconButton } from "./ui.tsx";
+import { syncPush } from "./push.ts";
 import { useHouse, type Connection } from "./useHouse.ts";
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
@@ -32,6 +33,9 @@ export function App() {
   const stale = connection !== "open" && Object.keys(view.devices).length > 0;
   const tab = useTab();
   useEffect(runShortcut, []);
+  useEffect(() => {
+    syncPush().catch(() => {});
+  }, []);
   return (
     <>
       <header className="top">

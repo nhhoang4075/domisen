@@ -30,4 +30,8 @@ export const post = <T>(path: string, body: unknown) => api<T>(path, { method: "
 export const put = <T>(path: string, body: unknown) => api<T>(path, { method: "PUT", body });
 export const del = <T>(path: string) => api<T>(path, { method: "DELETE" });
 
-export const sendCommand = (deviceId: string, command: unknown) => post(`/api/devices/${deviceId}/cmd`, command);
+export type Via = "voice";
+
+export const viaQuery = (via: Via | undefined) => (via ? `?via=${via}` : "");
+
+export const sendCommand = (deviceId: string, command: unknown, via?: Via) => post(`/api/devices/${deviceId}/cmd${viaQuery(via)}`, command);

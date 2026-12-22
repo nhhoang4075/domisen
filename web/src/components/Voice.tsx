@@ -51,8 +51,8 @@ export function useVoice(mode: string | undefined) {
     for (const text of candidates) {
       const intent = parseVoice(text);
       if (!intent) continue;
-      if (intent.kind === "mode") setMode(intent.mode, mode);
-      else send(intent.deviceId, intent.command);
+      if (intent.kind === "mode") setMode(intent.mode, mode, "voice");
+      else send(intent.deviceId, intent.command, "voice");
       setState({ listening: false, heard: text, interim: false, result: intentText(intent), unknown: false });
       timer.current = setTimeout(close, RESULT_MS);
       return;

@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 import { api } from "./api.ts";
-import { wsQuery } from "./auth.ts";
+import { getToken, wsQuery } from "./auth.ts";
 import { applyMessage, EMPTY_VIEW, mergeEvents, type HouseView } from "./houseState.ts";
 import { notify } from "./notify.ts";
 import { settlePending } from "./pending.ts";
@@ -59,6 +59,7 @@ export function useHouse(): { view: HouseView; connection: Connection } {
       socket.onclose = () => {
         if (stopped) return;
         setConnection("closed");
+        if (getToken()) api("/api/sessions").catch(() => {});
         timer = setTimeout(connect, reconnectDelay(attempt++));
       };
     };

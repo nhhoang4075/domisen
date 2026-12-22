@@ -1,3 +1,4 @@
+import type { Session } from "./sessions.ts";
 import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint } from "./types.ts";
 import type { RuleInput, UserRule } from "./userRules.ts";
 
@@ -23,8 +24,12 @@ export interface Store {
   removeCard(uid: string): Promise<boolean>;
 
   listPushSubscriptions(): Promise<PushSubscription[]>;
-  savePushSubscription(subscription: PushSubscription): Promise<void>;
+  savePushSubscription(subscription: PushSubscription, sessionId?: string | null): Promise<void>;
   removePushSubscription(endpoint: string): Promise<boolean>;
+
+  listSessions(): Promise<Session[]>;
+  saveSession(session: Session): Promise<void>;
+  removeSession(id: string): Promise<boolean>;
 
   listRules(): Promise<UserRule[]>;
   addRule(rule: RuleInput): Promise<UserRule>;

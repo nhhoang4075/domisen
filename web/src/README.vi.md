@@ -7,7 +7,8 @@ Logic nằm trong hàm thuần để test không cần DOM; thành phần chỉ 
 | File | Việc |
 | --- | --- |
 | `main.tsx`, `Root.tsx`, `App.tsx` | Điểm vào, cổng PIN, khung trang với các tab. |
-| `api.ts`, `auth.ts` | Gọi REST và token PIN. |
+| `api.ts`, `auth.ts` | Gọi REST, token PIN và mã ngẫu nhiên nhận ra trình duyệt này. |
+| `pin.ts`, `sessions.ts` | Kiểm tra PIN mới và câu chữ "lần dùng cuối". |
 | `useHouse.ts`, `houseState.ts` | WebSocket `/ws` và trạng thái dựng từ đó. |
 | `shared.ts` | Dùng lại danh sách thiết bị, kiểm tra lệnh và kiểu của server (một nguồn, không chép). Các file đó là TypeScript thuần. |
 | `pending.ts` | Lệnh đang chờ board trả lời. |

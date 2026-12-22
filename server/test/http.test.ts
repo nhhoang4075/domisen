@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { Server } from "bun";
-import { bucketSecondsFor, createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes } from "../src/http.ts";
+import { bucketSecondsFor, createHttpServer, fixedRuleRoutes, modeRoutes, userRuleRoutes, type HttpServer } from "../src/http.ts";
 import { UserRules } from "../src/services/userRules.ts";
 import { HomeModes } from "../src/services/modes.ts";
 import { FixedRules } from "../src/services/fixedRules.ts";
 import type { ServerMessage } from "../src/core/types.ts";
 import { flush, setup } from "./helpers.ts";
 
-let server: Server<undefined> | undefined;
+let server: HttpServer | undefined;
 afterEach(async () => {
   await server?.stop(true);
   server = undefined;

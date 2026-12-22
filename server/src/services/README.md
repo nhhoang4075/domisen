@@ -11,6 +11,7 @@ Behaviour on top of the ports.
 | `fixedRules.ts` | Built-in comfort rules (not safety rules). |
 | `modes.ts` | One-touch modes, door cards and the away alarm. |
 | `userRules.ts` | Runs user rules. |
+| `sessions.ts` | Signed-in devices: create, reuse, rename, sign out. Kept in memory, written to the store. |
 | `pushNotifier.ts` | Sends danger alerts to phones. |
 
 ## Rules
@@ -21,3 +22,5 @@ Behaviour on top of the ports.
 - **modes:** choosing the current mode runs it again. Manual door use cancels the auto-close. The "invalid card" text is shown briefly, then the old text returns. The gas simulation is for demos where a real lighter is not allowed. Disarming clears the intrusion alert and stops the buzzer unless there is gas.
 - **userRules:** a rule fires on the change from false to true, not while it stays true, at most once per cooldown so two rules cannot toggle forever. Time conditions are re-checked periodically. Saved rules, retained messages and new rules only record whether the condition holds; they run next time. Editing or deleting a rule cancels its delayed commands.
 - **pushNotifier:** each danger alert is sent once while active; alerts already active at start count as sent. Unsubscribed devices (`gone`) are removed.
+- **domisen, outside commands:** the broker echoes our own `cmd` messages back. Each sent one is remembered for 30 seconds; a `cmd` that matches none was published by someone else and is logged as a warning.
+- **sessions:** "last seen" is written at most once a minute unless the address changes.

@@ -1,30 +1,29 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import type { Server } from "bun";
 import { FakeClock } from "../src/adapters/memory.ts";
 import { Access, LOCK_MS, MAX_FAILURES, MAX_TOTAL_FAILURES, TOKEN_TTL_MS, TOTAL_WINDOW_MS, pinProblem } from "../src/core/access.ts";
 import { loadConfig } from "../src/config.ts";
-import { createHttpServer } from "../src/http.ts";
+import { createHttpServer, type HttpServer } from "../src/http.ts";
 import { setup } from "./helpers.ts";
 
 describe("Access (core)", () => {
   test("no PIN means no lock and any token passes", () => {
     const access = new Access(undefined, new FakeClock());
     expect(access.required).toBe(false);
-    expect(access.check(undefined)).toBe(true);
-    expect(access.login("bất kỳ", "ip")).toEqual({ ok: true, token: "" });
+    expect(access.login("bất kỳ", "ip")).toEqual({ ok: true });
+    expect(access.issue("s1")).toBe("");
   });
 
-  test("the right PIN gives a token that passes; missing or wrong tokens do not", () => {
+  test("a token names its session; missing or altered tokens name none", () => {
     const access = new Access("1234", new FakeClock());
-    const result = access.login("1234", "ip");
-    expect(result.ok).toBe(true);
-    const token = result.ok ? result.token : "";
-    expect(access.check(token)).toBe(true);
-    expect(access.check(undefined)).toBe(false);
-    expect(access.check("")).toBe(false);
-    expect(access.check("abc")).toBe(false);
-    expect(access.check(`${token}0`)).toBe(false);
-    expect(access.check(token.replace(/^\d+/, (n) => String(Number(n) + 1)))).toBe(false);
+    expect(access.login("1234", "ip")).toEqual({ ok: true });
+    const token = access.issue("s1");
+    expect(access.sessionOf(token)).toBe("s1");
+    expect(access.sessionOf(undefined)).toBeUndefined();
+    expect(access.sessionOf("")).toBeUndefined();
+    expect(access.sessionOf("abc")).toBeUndefined();
+    expect(access.sessionOf(`${token}0`)).toBeUndefined();
+    expect(access.sessionOf(token.replace(".s1.", ".s2."))).toBeUndefined();
+    expect(access.sessionOf(token.replace(/^\d+/, (n) => String(Number(n) + 1)))).toBeUndefined();
   });
 
   test("wrong or non-string PIN: rejected, no token", () => {
@@ -37,18 +36,18 @@ describe("Access (core)", () => {
   test("tokens expire after 30 days", () => {
     const clock = new FakeClock();
     const access = new Access("1234", clock);
-    const token = (access.login("1234", "ip") as { token: string }).token;
+    const token = access.issue("s1");
     clock.advance(TOKEN_TTL_MS - 1000);
-    expect(access.check(token)).toBe(true);
+    expect(access.sessionOf(token)).toBe("s1");
     clock.advance(2000);
-    expect(access.check(token)).toBe(false);
+    expect(access.sessionOf(token)).toBeUndefined();
   });
 
   test("a token of another PIN fails (changing the PIN signs everyone out)", () => {
     const clock = new FakeClock();
-    const old = (new Access("1234", clock).login("1234", "ip") as { token: string }).token;
-    expect(new Access("1234", clock).check(old)).toBe(true);
-    expect(new Access("9999", clock).check(old)).toBe(false);
+    const old = new Access("1234", clock).issue("s1");
+    expect(new Access("1234", clock).sessionOf(old)).toBe("s1");
+    expect(new Access("9999", clock).sessionOf(old)).toBeUndefined();
   });
 
   test(`locked after ${MAX_FAILURES} wrong tries even with the right PIN, open again after the lockout`, () => {
@@ -94,7 +93,7 @@ describe("ACCESS_PIN setting", () => {
   });
 });
 
-let server: Server<undefined> | undefined;
+let server: HttpServer | undefined;
 afterEach(async () => {
   await server?.stop(true);
   server = undefined;
@@ -213,10 +212,10 @@ describe("PIN lockout behind a proxy", () => {
 test("guessing from many addresses locks every login for a while, but keeps existing tokens", () => {
   const clock = new FakeClock();
   const access = new Access("1234", clock);
-  const token = (access.login("1234", "owner") as { token: string }).token;
+  const token = access.issue("owner");
   for (let i = 0; i < MAX_TOTAL_FAILURES; i++) access.login("0000", `ip-${i}`);
   expect(access.login("1234", "fresh")).toMatchObject({ ok: false, reason: "locked" });
-  expect(access.check(token)).toBe(true);
+  expect(access.sessionOf(token)).toBe("owner");
   clock.advance(TOTAL_WINDOW_MS + 1);
   expect(access.login("1234", "fresh").ok).toBe(true);
 });
