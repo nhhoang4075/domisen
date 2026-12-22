@@ -14,12 +14,12 @@ jobs:
         with:
           bun-version: "1.4.4"
       - run: bun install --frozen-lockfile
-      - name: Kiểm tra kiểu
+      - name: Type check
         working-directory: web
         run: bun run typecheck
       - name: Test
         working-directory: web
         run: bun test
-      - name: Gói thử
+      - name: Trial bundle
         working-directory: web
         run: bun run build
