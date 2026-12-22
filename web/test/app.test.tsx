@@ -15,11 +15,17 @@ describe("cả trang", () => {
   for (const [hash, expected] of [
     ["", "Phòng khách"],
     ["#dieu-khien", "Mặt bằng"],
+    ["#charts", "Nhiệt độ"],
+    ["#automation", "Thêm luật"],
+    ["#log", "Nhật ký"],
+    ["#settings", "Thẻ từ"],
+    ["#khong-co", "Phòng khách"],
+    // đường dẫn cũ bằng tiếng Việt vẫn mở đúng mục
     ["#bieu-do", "Nhiệt độ"],
     ["#tu-dong", "Thêm luật"],
     ["#nhat-ky", "Nhật ký"],
     ["#cai-dat", "Thẻ từ"],
-    ["#khong-co", "Phòng khách"],
+    ["#nha", "Phòng khách"],
   ] as const) {
     test(`thẻ ${hash || "mặc định"} vẽ được`, () => {
       g.location = { hash, protocol: "http:", host: "localhost:3000" };

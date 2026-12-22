@@ -21,19 +21,23 @@ import { IconButton } from "./ui.tsx";
 import { useHouse, type Connection } from "./useHouse.ts";
 
 const TABS = [
-  { id: "nha", label: "Nhà", icon: "home" },
-  { id: "bieu-do", label: "Biểu đồ", icon: "chart" },
-  { id: "tu-dong", label: "Tự động", icon: "rules" },
-  { id: "nhat-ky", label: "Nhật ký", icon: "clock" },
-  { id: "cai-dat", label: "Cài đặt", icon: "sliders" },
+  { id: "home", label: "Nhà", icon: "home" },
+  { id: "charts", label: "Biểu đồ", icon: "chart" },
+  { id: "automation", label: "Tự động", icon: "rules" },
+  { id: "log", label: "Nhật ký", icon: "clock" },
+  { id: "settings", label: "Cài đặt", icon: "sliders" },
 ] as const;
 
 type TabId = (typeof TABS)[number]["id"];
 
+/** Đường dẫn cũ bằng tiếng Việt (liên kết đã lưu, lối tắt đã cài) vẫn mở đúng mục. */
+const LEGACY_HASH: Record<string, TabId> = { nha: "home", "bieu-do": "charts", "tu-dong": "automation", "nhat-ky": "log", "cai-dat": "settings" };
+
 function useTab(): TabId {
   const read = (): TabId => {
     const id = location.hash.slice(1);
-    return TABS.some((t) => t.id === id) ? (id as TabId) : "nha";
+    if (id in LEGACY_HASH) return LEGACY_HASH[id]!;
+    return TABS.some((t) => t.id === id) ? (id as TabId) : "home";
   };
   const [tab, setTab] = useState(read);
   useEffect(() => {
@@ -56,7 +60,7 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#nha" aria-label="Domisen, về trang Nhà">
+        <a className="brand" href="#home" aria-label="Domisen, về trang Nhà">
           <Logo />
           <span>Domisen</span>
         </a>
@@ -84,13 +88,13 @@ export function App() {
             </span>
           </div>
         )}
-        {tab !== "nha" && <AlertBanner alerts={view.alerts} />}
+        {tab !== "home" && <AlertBanner alerts={view.alerts} />}
         <div className={stale ? "stale" : ""}>
-          {tab === "nha" && <Home view={view} />}
-          {tab === "bieu-do" && <ClimateChart />}
-          {tab === "tu-dong" && <RulesEditor />}
-          {tab === "nhat-ky" && <EventLog live={view.events} />}
-          {tab === "cai-dat" && <Settings view={view} />}
+          {tab === "home" && <Home view={view} />}
+          {tab === "charts" && <ClimateChart />}
+          {tab === "automation" && <RulesEditor />}
+          {tab === "log" && <EventLog live={view.events} />}
+          {tab === "settings" && <Settings view={view} />}
         </div>
       </main>
       <Toasts />

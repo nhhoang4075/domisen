@@ -31,7 +31,7 @@ describe("ô Đang xảy ra", () => {
     expect(html.match(/<li/g)?.length).toBe(RECENT_EVENTS);
     expect(html).toContain("Sự kiện 6");
     expect(html).not.toContain("Sự kiện 1<");
-    expect(html).toContain('href="#nhat-ky"');
+    expect(html).toContain('href="#log"');
   });
 });
 

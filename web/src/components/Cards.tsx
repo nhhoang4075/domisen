@@ -36,11 +36,10 @@ export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
       if (ok) del(`/api/cards/${card.uid}`).then(load).catch(reportError);
     });
   };
-  const unknown = data?.lastUnknown;
+  const unknown = data?.lastUnknown && !data.cards.some((c) => c.uid === data.lastUnknown?.uid) ? data.lastUnknown : null;
 
   return (
     <Panel title="Thẻ từ mở cửa">
-      <p className="sub">Quẹt đúng thẻ thì nhà về chế độ Về nhà.</p>
       {unknown && (
         <div className="row">
           <span className="n">

@@ -178,7 +178,13 @@ export function modeRoutes(modes: HomeModes, store: Store) {
     },
 
     "/api/cards": {
-      GET: handle(async () => json({ cards: await store.listCards(), lastUnknown: modes.unknownCard() ?? null })),
+      GET: handle(async () => {
+        const cards = await store.listCards();
+        // Thẻ lạ vừa quẹt mà đã được đăng ký rồi thì không còn là thẻ lạ nữa.
+        const unknown = modes.unknownCard();
+        const lastUnknown = unknown && !cards.some((c) => c.uid === unknown.uid) ? unknown : null;
+        return json({ cards, lastUnknown });
+      }),
       POST: handle(async (req) => {
         const body = (await readJson(req)) as { uid?: unknown; name?: unknown };
         const uid = typeof body?.uid === "string" ? body.uid.trim().toUpperCase() : "";

@@ -42,9 +42,9 @@ export function Switch({ on, label, disabled, onChange }: { on: boolean; label: 
   return <button type="button" className="sw" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
-export function IconButton({ icon, label, on, size = 18, ...rest }: { icon: string; label: string; on?: boolean; size?: number } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
+export function IconButton({ icon, label, on, danger, size = 18, ...rest }: { icon: string; label: string; on?: boolean; danger?: boolean; size?: number } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
   return (
-    <button type="button" className={`iconbtn ${on ? "on" : ""}`} aria-label={label} title={label} {...rest}>
+    <button type="button" className={`iconbtn ${on ? "on" : ""} ${danger ? "danger" : ""}`} aria-label={label} title={label} {...rest}>
       <Icon name={icon} size={size} />
     </button>
   );

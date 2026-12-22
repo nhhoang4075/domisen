@@ -62,6 +62,7 @@ export function DeviceCard({ device, snapshot, online, warning }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
   const look = warning && online ? "warning" : lookOf(device, state);
   const tone = look === "active" ? (device.id.endsWith("-light") ? "on" : "run") : look === "alarm" ? "bad" : look === "warning" ? "warn" : "";
   // Board mất kết nối thì không hiện giá trị cũ như thể còn đúng (hướng dẫn của Apple Home): nói rõ là không có tín hiệu.
@@ -69,7 +70,7 @@ export function DeviceCard({ device, snapshot, online, warning }: Props) {
     ? { control: <span className="muted">Chưa có dữ liệu</span>, extra: null }
     : !online
       ? { control: <span className="muted">Không có tín hiệu</span>, extra: null }
-      : parts(device, state, { editing, setEditing });
+      : parts(device, state, { editing, setEditing, draft, setDraft });
   // Mất kết nối thì dòng chữ nói một lần ở đầu bảng phòng (RoomPanel), từng thiết bị chỉ ghi "Không có tín hiệu".
   const note = !online ? "" : pending ? PENDING_LABEL[pending] : (warning ?? "");
   return (
@@ -89,7 +90,7 @@ export function DeviceCard({ device, snapshot, online, warning }: Props) {
   );
 }
 
-function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing: boolean; setEditing: (v: boolean) => void }): { control: ReactNode; extra: ReactNode } {
+function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing: boolean; setEditing: (v: boolean) => void; draft: string; setDraft: (v: string) => void }): { control: ReactNode; extra: ReactNode } {
   const id = device.id;
   const only = (control: ReactNode) => ({ control, extra: null });
   const toggle = <Switch on={state.on === true} label={device.label} onChange={(on) => send(id, { on })} />;
@@ -103,14 +104,22 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
       return only(<Seg value={String(state.position)} label={device.label} options={(device.positions ?? []).map((p) => ({ id: p, label: capitalize(positionLabel(p)) }))} onChange={(position) => send(id, { position })} />);
     case "display": {
       const text = typeof state.text === "string" ? state.text : "";
+      const close = () => ui.setEditing(false);
       return {
         control: (
           <>
             <DisplayValue text={text} />
-            <IconButton icon={ui.editing ? "check" : "sliders"} label={ui.editing ? "Xong" : "Đổi chữ"} on={ui.editing} aria-expanded={ui.editing} onClick={() => ui.setEditing(!ui.editing)} />
+            {ui.editing ? (
+              <>
+                <IconButton icon="x" label="Đóng" danger onClick={close} />
+                <IconButton icon="check" label="Gửi" on disabled={displayTextTooLong(ui.draft)} onClick={() => (send(id, { text: ui.draft }), close())} />
+              </>
+            ) : (
+              <IconButton icon="sliders" label="Đổi chữ" aria-expanded={false} onClick={() => (ui.setDraft(text), ui.setEditing(true))} />
+            )}
           </>
         ),
-        extra: ui.editing ? <DisplayEditor text={text} disabled={false} onSend={(t) => (send(id, { text: t }), ui.setEditing(false))} /> : null,
+        extra: ui.editing ? <DisplayEditor draft={ui.draft} onChange={ui.setDraft} /> : null,
       };
     }
     case "climate":
@@ -190,29 +199,25 @@ function LevelSlider({ label, value, onCommit }: { label: string; value: number;
 const DISPLAY_LINES = 4;
 const DISPLAY_CHARS = 16;
 
-/** Chữ đang hiện ở màn hình cửa. Đổi chữ ở ô riêng của DisplayEditor, mở bằng nút bút. */
+/** Chữ đang hiện ở màn hình cửa. Đổi chữ ở ô riêng của DisplayEditor, mở bằng nút ở đầu hàng. */
 function DisplayValue({ text }: { text: string }) {
   return <span className="v oled">{text ? `“${text.replace(/\n/g, " / ")}”` : "Trống"}</span>;
 }
 
-/** Ô đổi chữ cho màn hình cửa (OLED 4 dòng, mỗi dòng 16 ký tự). Mở bằng nút ở đầu bảng Lối vào. */
-export function DisplayEditor({ text, disabled, onSend }: { text: string; disabled: boolean; onSend: (text: string) => void }) {
-  const [draft, setDraft] = useState(text);
-  const lines = draft.split("\n");
-  const tooLong = lines.length > DISPLAY_LINES || lines.some((l) => [...l.normalize("NFC")].length > DISPLAY_CHARS);
+export const displayTextTooLong = (text: string) => {
+  const lines = text.split("\n");
+  return lines.length > DISPLAY_LINES || lines.some((l) => [...l.normalize("NFC")].length > DISPLAY_CHARS);
+};
+
+/** Ô đổi chữ cho màn hình cửa (OLED 4 dòng, mỗi dòng 16 ký tự). Mở bằng nút ở đầu hàng, hai nút X và tích ở đó đóng hoặc gửi. */
+export function DisplayEditor({ draft, onChange }: { draft: string; onChange: (text: string) => void }) {
+  const tooLong = displayTextTooLong(draft);
   return (
     <div className="fixed-edit display-editor">
-      <textarea className="input" rows={DISPLAY_LINES} value={draft} disabled={disabled} aria-label="Chữ mới" onChange={(e) => setDraft(e.target.value)} />
-      <div className="row noline">
-        <span className={`n ${tooLong ? "danger" : ""}`}>
-          <small>
-            Tối đa {DISPLAY_LINES} dòng, mỗi dòng {DISPLAY_CHARS} ký tự
-          </small>
-        </span>
-        <button type="button" className="btn ink sm" disabled={disabled || tooLong} onClick={() => onSend(draft)}>
-          Gửi
-        </button>
-      </div>
+      <textarea className="input" rows={DISPLAY_LINES} value={draft} aria-label="Chữ mới" onChange={(e) => onChange(e.target.value)} />
+      <p className={`sub ${tooLong ? "danger" : ""}`}>
+        Tối đa {DISPLAY_LINES} dòng, mỗi dòng {DISPLAY_CHARS} ký tự
+      </p>
     </div>
   );
 }

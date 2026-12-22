@@ -1,5 +1,5 @@
 // Tab Tự động: luật có sẵn của server, luật do người dùng tạo ("Nếu ... thì ...", hẹn giờ).
-// Mô tả API: docs/server.md, "Luật người dùng tạo". Luật chạy một lần khi mọi điều kiện vừa đúng.
+// Mô tả API: docs/server.md, "Luật người dùng tạo". Luật chạy một lần khi mọi điều kiện chuyển từ sai sang đúng.
 
 import { useEffect, useState } from "react";
 import { api, del, post, put } from "../api.ts";
@@ -102,7 +102,7 @@ export function RulesEditor() {
   const enabled = rules?.filter((r) => r.enabled).length ?? 0;
   return (
     <>
-      <PageHead title="Tự động" sub="Chạy một lần mỗi khi điều kiện vừa đúng.">
+      <PageHead title="Tự động" sub="Chạy một lần mỗi khi đúng điều kiện.">
         <button type="button" className="btn ink" onClick={() => setEditing({ rule: structuredClone(EMPTY_RULE) })}>
           <Icon name="plus" size={16} />
           Thêm luật
