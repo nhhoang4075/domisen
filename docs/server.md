@@ -38,6 +38,7 @@ Biến môi trường, Bun tự đọc file `server/.env` (sao từ `server/.env
 | `ACCESS_PIN` | không | PIN dùng chung, 4 đến 32 ký tự. Đặt thì web và API đòi nhập PIN (mục "Khóa truy cập"); để trống là không khóa và server ghi cảnh báo lúc khởi động. Đặt PIN quá ngắn thì server dừng |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | không | Điền cả ba để bật thông báo đẩy (mục "Thông báo đẩy"); điền một hoặc hai thì dừng và nói thiếu gì. Tạo cặp khóa bằng `bunx web-push generate-vapid-keys`. `VAPID_SUBJECT` là `mailto:<email liên hệ>` hoặc một địa chỉ `https:`. Khóa riêng không đưa lên git |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | không | Đường dẫn chứng chỉ và khóa (PEM). Điền cả hai thì server chạy HTTPS và WebSocket `wss` ở cùng cổng; điền một thì dừng. Cần khi cài dashboard lên điện thoại (`web/README.md`) |
+| `TRUST_PROXY`, `REQUIRE_ACCESS_PIN` | không | Chỉ dùng khi deploy sau proxy (`.railway/README.vi.md`). `TRUST_PROXY=1` lấy IP khách từ `X-Real-IP` để khóa PIN đúng người; `REQUIRE_ACCESS_PIN=1` thì không có `ACCESS_PIN` server dừng |
 
 ## Khóa truy cập
 
@@ -46,7 +47,7 @@ Trang web (`/`) và file app (`/sw.js`, `/icons/*`) vẫn mở để màn nhập
 
 - Đăng nhập: `POST /api/login` với `{"pin":"..."}` trả `{"token":"..."}`. Gửi token ở tiêu đề `Authorization: Bearer <token>`; WebSocket gửi `?token=<token>` vì trình duyệt không đặt được tiêu đề cho WebSocket.
 - Token có dạng `<hạn>.<chữ ký>`, sống 30 ngày, ký HMAC-SHA256 bằng khóa suy ra từ PIN. Server khởi động lại vẫn dùng được token cũ; đổi PIN thì mọi token cũ mất hiệu lực.
-- Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
+- Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Ngoài ra, 30 lần sai từ mọi địa chỉ trong 10 phút thì mọi lượt đăng nhập bị khóa cho tới khi hết cửa sổ đó (token đã cấp vẫn dùng được). Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
 - Token nằm trong địa chỉ WebSocket nên có thể lọt vào log của proxy. Dùng HTTPS (`TLS_*`) khi mở ra ngoài mạng nhà.
 - Không đặt PIN: không khóa, như trước.
 

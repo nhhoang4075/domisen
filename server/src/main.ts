@@ -87,6 +87,7 @@ async function main(): Promise<void> {
     store,
     broker,
     port: config.port,
+    trustProxy: config.trustProxy,
     development: process.env.NODE_ENV !== "production",
     tls,
     routes: {

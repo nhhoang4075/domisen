@@ -25,7 +25,7 @@ Pure rules and types: no sockets, no database. `web` imports `types.ts` for type
 
 - **Commands:** the board only accepts precomposed (NFC) Vietnamese, and macOS often types decomposed text, so it is normalised here.
 - **House:** losing a board clears its uptime. "offline" is sent by the broker (last will), so it does not count as hearing from the board. Uptime is only sent while connected, so it means online even if the server started later.
-- **Access:** a token is `<expiry>.<HMAC-SHA256 of the expiry>` with a key derived from the PIN, so tokens survive restarts and die when the PIN changes. Tokens last 30 days; too many wrong tries (counted per IP) lock for a while. No PIN means no lock.
+- **Access:** a token is `<expiry>.<HMAC-SHA256 of the expiry>` with a key derived from the PIN, so tokens survive restarts and die when the PIN changes. Tokens last 30 days; too many wrong tries (counted per IP) lock for a while, and 30 wrong tries from all addresses in 10 minutes lock every login, in case the address can be faked. No PIN means no lock.
 - **Modes:** `domisen/mode/set` accepts `{"mode":"away"}` or plain `away` (easy in MQTTX). Devices not listed keep their state. The door opened by "home" closes by itself; "away" waits before arming so people can leave.
 - **Rule settings:** a patch is merged and validated; unknown keys or bad values change nothing. Saved settings are merged over the defaults so older records still work.
 - **User rules:** a time window `[from, to)` with `to < from` crosses midnight and uses the server's clock. A missing or failed reading makes a condition false. Card swipes are events, not states.

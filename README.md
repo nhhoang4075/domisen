@@ -15,6 +15,7 @@ Full diagram, the path of commands and alerts, and how to run everything: [`docs
 | Folder | Content |
 | --- | --- |
 | `firmware/` | PlatformIO, boards `guard` and `comfort`. Core and adapters, see [`docs/architecture.md`](docs/architecture.md). |
+| `.railway/` | Cloud deployment on Railway, see [`.railway/README.md`](.railway/README.md). |
 | `broker/` | Mosquitto configuration with a password, see [`broker/README.md`](broker/README.md). |
 | `server/` | Bun + PostgreSQL: MQTT in, readings and log, API and WebSocket, see [`server/README.md`](server/README.md). |
 | `web/` | React dashboard served by the server at <http://localhost:3000>, see [`web/README.md`](web/README.md). |

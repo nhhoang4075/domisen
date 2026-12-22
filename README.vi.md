@@ -17,6 +17,7 @@ Chuẩn bị và kịch bản demo: [`docs/demo.md`](docs/demo.md).
 | Thư mục | Nội dung |
 |---|---|
 | `firmware/` | PlatformIO, 2 board `guard` và `comfort`. Kiến trúc lõi và adapter, xem [`docs/architecture.md`](docs/architecture.md) |
+| `.railway/` | Deploy lên Railway, xem [`.railway/README.vi.md`](.railway/README.vi.md). |
 | `broker/` | Cấu hình Mosquitto (có mật khẩu), chạy giống nhau trên Mac và Windows |
 | `server/` | Bun + PostgreSQL: nhận MQTT, lưu số đo và nhật ký, API và WebSocket cho web. Cách chạy: [`server/README.vi.md`](server/README.vi.md) |
 | `web/` | Dashboard React, server phục vụ ở <http://localhost:3000>. Xem [`web/README.vi.md`](web/README.vi.md) |

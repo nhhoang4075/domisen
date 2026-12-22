@@ -15,3 +15,5 @@ mosquitto -c mosquitto.conf           # giữ cửa sổ này mở; Ctrl+C để
 - Chỉ mở broker ở WiFi tin cậy (mạng riêng, hotspot điện thoại).
 - Windows: cài Mosquitto từ https://mosquitto.org/download/, thêm thư mục cài đặt vào PATH, rồi chạy cùng các lệnh trên.
 - Nếu đã bật Mosquitto qua `brew services`, tắt trước để khỏi trùng cổng 1883: `brew services stop mosquitto`.
+
+`Dockerfile`, `start.sh` và `railway.conf` là broker trên mây (`.railway/`): tài khoản lấy từ `MQTT_USERNAME` và `MQTT_PASSWORD`, thiếu thì không khởi động.

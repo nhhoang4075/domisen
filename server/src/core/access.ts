@@ -4,6 +4,8 @@ import type { Clock } from "./ports.ts";
 export const TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 export const MAX_FAILURES = 5;
 export const LOCK_MS = 60_000;
+export const MAX_TOTAL_FAILURES = 30;
+export const TOTAL_WINDOW_MS = 10 * 60_000;
 
 export const PIN_MIN_LENGTH = 4;
 export const PIN_MAX_LENGTH = 32;
@@ -23,6 +25,8 @@ export class Access {
   private readonly key: string;
   private readonly failures = new Map<string, { count: number; lockedUntil: number }>();
 
+  private recent: number[] = [];
+
   constructor(
     private readonly pin: string | undefined,
     private readonly clock: Clock,
@@ -39,12 +43,15 @@ export class Access {
     const now = this.clock.now().getTime();
     const state = this.failures.get(who);
     if (state && state.lockedUntil > now) return this.locked(state.lockedUntil, now);
+    this.recent = this.recent.filter((at) => at > now - TOTAL_WINDOW_MS);
+    if (this.recent.length >= MAX_TOTAL_FAILURES) return this.locked(this.recent[0]! + TOTAL_WINDOW_MS, now);
 
     if (typeof pin === "string" && sameText(pin, this.pin)) {
       this.failures.delete(who);
       return { ok: true, token: this.sign(now + TOKEN_TTL_MS) };
     }
 
+    this.recent.push(now);
     const count = (state?.count ?? 0) + 1;
     if (count >= MAX_FAILURES) {
       const lockedUntil = now + LOCK_MS;
