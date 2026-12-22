@@ -40,7 +40,7 @@ Chưa có `MQTT_PASSWORD` và `ACCESS_PIN` thì hai dịch vụ không khởi đ
 1. `railway init` (project `domisen`), rồi `railway add --database postgres`. Giữ tên dịch vụ là `Postgres`.
 2. `railway config plan`, rồi `railway config apply`.
 3. Đặt các biến ở trên rồi deploy.
-4. `railway domain status domisen.nguyenhuyhoang.work` cho biết bản ghi CNAME và TXT. Tạo cả hai trên Cloudflare, tắt proxy (DNS only).
+4. Domain không nằm trong `railway.ts` (Railway IaC không đăng ký được): `railway domain domisen.nguyenhuyhoang.work --service server --port 3000` in ra bản ghi CNAME và TXT `_railway-verify`. Tạo cả hai trên Cloudflare, tắt proxy (DNS only).
 
 ## Board
 
@@ -48,4 +48,4 @@ Broker chưa có cổng ra Internet nên board chưa nối được bản trên 
 
 ## Kiểm tra
 
-`railway config plan` cho xem thay đổi mà chưa áp dụng. `bunx tsc -p ../.railway/tsconfig.json`, chạy trong `server/`, kiểm tra kiểu của file.
+`railway config plan` cho xem thay đổi mà chưa áp dụng. Sau khi apply nó vẫn báo chính sách restart và `sleepApplication` là `null → giá trị`, vì CLI đọc lại ra `null`. `bunx tsc -p ../.railway/tsconfig.json`, chạy trong `server/`, kiểm tra kiểu của file.

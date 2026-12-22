@@ -4,7 +4,6 @@ export const partial = "domisen";
 
 const REPOSITORY = "nhhoang4075/domisen";
 const REGION = "asia-southeast1-eqsg3a";
-const DOMAIN = "domisen.nguyenhuyhoang.work";
 const WEB_PORT = 3000;
 const MQTT_PORT = 1883;
 
@@ -57,7 +56,6 @@ export default defineRailway(() => {
       healthcheckTimeout: 120,
       drainingSeconds: 10,
     },
-    domains: [{ domain: DOMAIN, port: WEB_PORT }],
     variables: {
       PORT: String(WEB_PORT),
       TZ: "Asia/Ho_Chi_Minh",
