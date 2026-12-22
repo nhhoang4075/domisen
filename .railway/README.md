@@ -40,7 +40,7 @@ Until `MQTT_PASSWORD` and `ACCESS_PIN` exist, both services refuse to start.
 1. `railway init` (project `domisen`), then `railway add --database postgres`. Keep the service name `Postgres`.
 2. `railway config plan`, then `railway config apply`.
 3. Set the variables above and deploy.
-4. `railway domain status domisen.nguyenhuyhoang.work` shows the CNAME and TXT records. Create both in Cloudflare with the proxy off (DNS only).
+4. The domain is not part of `railway.ts` (Railway IaC cannot register one): `railway domain domisen.nguyenhuyhoang.work --service server --port 3000` prints the CNAME and the `_railway-verify` TXT record. Create both in Cloudflare with the proxy off (DNS only).
 
 ## Boards
 

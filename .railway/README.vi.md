@@ -40,7 +40,7 @@ Chưa có `MQTT_PASSWORD` và `ACCESS_PIN` thì hai dịch vụ không khởi đ
 1. `railway init` (project `domisen`), rồi `railway add --database postgres`. Giữ tên dịch vụ là `Postgres`.
 2. `railway config plan`, rồi `railway config apply`.
 3. Đặt các biến ở trên rồi deploy.
-4. `railway domain status domisen.nguyenhuyhoang.work` cho biết bản ghi CNAME và TXT. Tạo cả hai trên Cloudflare, tắt proxy (DNS only).
+4. Domain không nằm trong `railway.ts` (Railway IaC không đăng ký được): `railway domain domisen.nguyenhuyhoang.work --service server --port 3000` in ra bản ghi CNAME và TXT `_railway-verify`. Tạo cả hai trên Cloudflare, tắt proxy (DNS only).
 
 ## Board
 
