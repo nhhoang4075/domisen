@@ -50,12 +50,10 @@ void Hub::handleMessage(const std::string& topic, const std::string& payload) {
 
 void Hub::loop() {
   uint32_t now = clock_.nowMs();
-  // Phép trừ 32 bit vẫn đúng khi đồng hồ quay về 0, nên cộng dồn vào số 64 bit thì uptime không bị đặt lại.
   uptimeMs_ += now - lastTick_;
   lastTick_ = now;
   const bool connected = transport_.connected();
   for (Device* device : devices_) {
-    // Mất kết nối thì chỉ thiết bị an toàn (runsOffline) được tick; state của chúng gửi lại khi nối lại (handleConnect).
     if (!connected && !device->runsOffline()) continue;
     if (device->tick(now) && connected) publishState(*device);
   }
@@ -65,4 +63,4 @@ void Hub::loop() {
   transport_.publish(protocol::nodeUptimeTopic(node_), std::to_string(uptimeMs_ / 1000), false);
 }
 
-}  // namespace domisen::services
+}

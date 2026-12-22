@@ -1,4 +1,3 @@
-// Màn hình nhận lệnh văn bản; lệnh sai không đổi state hay nội dung hiển thị.
 #pragma once
 #include <shared/core/Ports.h>
 #include <shared/services/Device.h>
@@ -23,4 +22,4 @@ class DisplayDevice : public Device {
   std::vector<std::string> lines_;
 };
 
-}  // namespace domisen::services
+}

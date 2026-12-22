@@ -14,4 +14,4 @@ class FakeAnalogInput : public core::AnalogInput {
   int reads = 0;
 };
 
-}  // namespace domisen::adapters::fake
+}

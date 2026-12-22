@@ -9,4 +9,4 @@ class ArduinoClock : public core::Clock {
   uint32_t nowMs() const override { return millis(); }
 };
 
-}  // namespace domisen::adapters::esp32
+}

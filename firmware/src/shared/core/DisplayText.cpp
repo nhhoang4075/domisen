@@ -9,8 +9,6 @@ namespace {
 constexpr size_t kMaxLines = 4;
 constexpr size_t kMaxLineChars = 16;
 
-// Chữ cái tiếng Việt dạng dựng sẵn (NFC) ngoài ASCII: a ă â e ê i o ô ơ u ư y và đ, chữ thường và chữ hoa, đủ năm dấu thanh.
-// Xếp tăng dần để tìm nhị phân. Danh sách này khớp với phông u8g2_font_unifont_t_vietnamese2 (xem docs/mqtt-topics.md).
 constexpr char32_t kVietnameseLetters[] = {
     0x00C0, 0x00C1, 0x00C2, 0x00C3, 0x00C8, 0x00C9, 0x00CA, 0x00CC, 0x00CD, 0x00D2, 0x00D3, 0x00D4, 0x00D5,
     0x00D9, 0x00DA, 0x00DD, 0x00E0, 0x00E1, 0x00E2, 0x00E3, 0x00E8, 0x00E9, 0x00EA, 0x00EC, 0x00ED, 0x00F2,
@@ -30,7 +28,6 @@ bool isDisplayable(char32_t codePoint) {
   return std::binary_search(std::begin(kVietnameseLetters), std::end(kVietnameseLetters), codePoint);
 }
 
-// Giải mã một ký tự UTF-8 ở vị trí pos. Trả số byte đã dùng, hoặc 0 nếu chuỗi byte sai (thiếu byte, mã quá dài, ký tự 4 byte).
 size_t decodeUtf8(const std::string& text, size_t pos, char32_t& codePoint) {
   const unsigned char lead = static_cast<unsigned char>(text[pos]);
   if (lead < 0x80) {
@@ -59,7 +56,7 @@ size_t decodeUtf8(const std::string& text, size_t pos, char32_t& codePoint) {
   return length;
 }
 
-}  // namespace
+}
 
 bool splitDisplayText(const std::string& text, std::vector<std::string>& lines, std::string& error) {
   lines.clear();
@@ -101,4 +98,4 @@ bool splitDisplayText(const std::string& text, std::vector<std::string>& lines, 
   return true;
 }
 
-}  // namespace domisen::core
+}

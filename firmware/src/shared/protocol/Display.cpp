@@ -29,4 +29,4 @@ std::string encodeDisplayState(const std::string& text) {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

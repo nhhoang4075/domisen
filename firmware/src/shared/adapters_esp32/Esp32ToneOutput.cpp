@@ -4,7 +4,7 @@
 namespace domisen::adapters::esp32 {
 
 static const int kResolutionBits = 8;
-static const uint32_t kHalfDuty = 1u << (kResolutionBits - 1);  // 50 %
+static const uint32_t kHalfDuty = 1u << (kResolutionBits - 1);
 
 Esp32ToneOutput::Esp32ToneOutput(int pin, int channel, int toneHz)
     : pin_(pin), channel_(channel), toneHz_(toneHz) {}
@@ -27,8 +27,8 @@ void Esp32ToneOutput::write(bool on) {
 
 void Esp32ToneOutput::silence() {
   ledcDetachPin(pin_);
-  pinMode(pin_, INPUT);  // thả chân: điện trở kéo lên của module đưa I/O lên 5 V, transistor tắt hẳn
+  pinMode(pin_, INPUT);
   sounding_ = false;
 }
 
-}  // namespace domisen::adapters::esp32
+}

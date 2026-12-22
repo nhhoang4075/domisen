@@ -9,7 +9,7 @@ ClimateDevice::ClimateDevice(std::string id, core::ClimateSensor& sensor, uint32
 bool ClimateDevice::tick(uint32_t nowMs) {
   if (lastReadMs_ && nowMs - *lastReadMs_ < intervalMs_) return false;
   lastReadMs_ = nowMs;
-  reading_ = sensor_.read();  // lỗi thì reading_ rỗng, state báo null chứ không giữ số cũ
+  reading_ = sensor_.read();
   return true;
 }
 
@@ -23,4 +23,4 @@ std::string ClimateDevice::stateJson() const {
   return protocol::encodeClimateState(reading_->temp, reading_->humidity);
 }
 
-}  // namespace domisen::services
+}

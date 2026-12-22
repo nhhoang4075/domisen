@@ -8,7 +8,6 @@ bool SetupPortalPolicy::update(const Input& in) {
     started_ = true;
     offlineSince_ = now;
   }
-  // Phép trừ không dấu nên vẫn đúng khi millis() quay vòng.
   if (in.wifiUp && !wasUp_) upSince_ = now;
   if (!in.wifiUp && wasUp_) offlineSince_ = now;
   wasUp_ = in.wifiUp;
@@ -22,7 +21,6 @@ bool SetupPortalPolicy::update(const Input& in) {
       manual_ = true;
       openedAt_ = now;
     }
-    // Chưa có cấu hình dùng được thì giữ mở: đóng lại cũng chẳng để làm gì.
     const bool timedOut = in.hasConfig && now - openedAt_ >= kPortalMaxOpenMs;
     const bool recovered = !manual_ && in.hasConfig && in.wifiUp && now - upSince_ >= kCloseAfterWifiUpMs;
     if (timedOut || recovered) {
@@ -42,7 +40,6 @@ bool SetupPortalPolicy::update(const Input& in) {
 }
 
 void SetupPortalPolicy::markSaved(uint32_t nowMs) {
-  // Giữ mở (như mở thủ công) để trang còn báo được kết quả nối. Đóng bằng close(), hoặc hết giờ nếu không ai làm gì.
   open_ = true;
   manual_ = true;
   openedAt_ = nowMs;
@@ -55,4 +52,4 @@ void SetupPortalPolicy::close(uint32_t nowMs) {
   offlineSince_ = nowMs;
 }
 
-}  // namespace domisen::setup
+}

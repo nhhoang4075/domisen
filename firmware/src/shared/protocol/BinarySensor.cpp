@@ -19,4 +19,4 @@ std::string encodeBinarySensorUnknown(const std::string& key) {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

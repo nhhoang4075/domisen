@@ -7,7 +7,6 @@ namespace domisen::services {
 
 RainSensorDevice::RainSensorDevice(std::string id, core::AnalogInput& input, Config config)
     : id_(std::move(id)), input_(input), config_(config) {
-  // Ngưỡng tắt thấp hơn ngưỡng bật thì mất độ trễ và raining có thể kẹt bật: ép về bằng ngưỡng bật.
   config_.dryAtOrAboveRaw = std::max(config_.dryAtOrAboveRaw, config_.wetBelowRaw);
   config_.samples = std::max(config_.samples, 1);
 }
@@ -24,7 +23,7 @@ bool RainSensorDevice::tick(uint32_t nowMs) {
   const bool previous = raining_;
   const bool wanted = core::hysteresisBelow(raining_, *rainRaw_, config_.wetBelowRaw, config_.dryAtOrAboveRaw);
   if (firstReading) {
-    raining_ = wanted;  // lần đọc đầu là trạng thái hiện tại, không phải một thay đổi cần xác nhận
+    raining_ = wanted;
     pendingSinceMs_.reset();
   } else if (wanted == raining_) {
     pendingSinceMs_.reset();
@@ -53,4 +52,4 @@ std::string RainSensorDevice::stateJson() const {
   return protocol::encodeRainSensorState(raining_, *rainRaw_);
 }
 
-}  // namespace domisen::services
+}

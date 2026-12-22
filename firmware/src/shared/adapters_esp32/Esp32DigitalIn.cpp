@@ -9,4 +9,4 @@ void Esp32DigitalIn::begin() { pinMode(pin_, pullup_ ? INPUT_PULLUP : INPUT); }
 
 bool Esp32DigitalIn::read() { return digitalRead(pin_) == HIGH; }
 
-}  // namespace domisen::adapters::esp32
+}

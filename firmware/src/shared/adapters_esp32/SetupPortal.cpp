@@ -18,12 +18,11 @@ SetupPortal::SetupPortal(std::string nodeName, std::string apPass, setup::NetCon
 
 void SetupPortal::start() {
   if (running_) return;
-  // AP + STA: vẫn thử nối WiFi của router trong lúc phát WiFi cấu hình, nên router tự về thì board nối lại được ngay.
   WiFi.mode(WIFI_AP_STA);
   const std::string ssid = "Domisen-" + nodeName_;
   const bool secured = apPass_.size() >= 8;
   WiFi.softAP(ssid.c_str(), secured ? apPass_.c_str() : nullptr);
-  WiFi.scanNetworks(true);  // quét không chặn, trang đọc kết quả khi có
+  WiFi.scanNetworks(true);
 
   dns_ = std::make_unique<DNSServer>();
   dns_->start(kDnsPort, "*", WiFi.softAPIP());
@@ -34,7 +33,6 @@ void SetupPortal::start() {
   server_->on("/scan", HTTP_GET, [this] { guarded(&SetupPortal::handleScan); });
   server_->on("/save", HTTP_POST, [this] { guarded(&SetupPortal::handleSave); });
   server_->on("/status", HTTP_GET, [this] { guarded(&SetupPortal::handleStatus); });
-  // Điện thoại và máy tính dò "có internet không" bằng vài địa chỉ riêng; trả chuyển hướng về trang cấu hình thì chúng tự mở trang.
   server_->onNotFound([this] { guarded(&SetupPortal::redirectToRoot); });
   server_->begin();
   running_ = true;
@@ -60,14 +58,9 @@ void SetupPortal::loop() {
   server_->handleClient();
 }
 
-// Máy chủ web nghe cả trên WiFi nhà (STA) lẫn WiFi cấu hình (AP). Chỉ phục vụ yêu cầu đến qua WiFi cấu hình: người đang ở
-// cùng WiFi nhà, hay một trang web lạ trên máy trong WiFi nhà, không đổi được cấu hình lúc WiFi cấu hình đang mở.
-// Nếu trình duyệt gửi Origin (mọi POST từ form đều có) thì phải đúng là trang của chính board, chặn kiểu gửi chéo từ trang khác.
 bool SetupPortal::allowed() {
   const IPAddress ap = WiFi.softAPIP();
   if (server_->client().localIP() != ap) return false;
-  // Thêm một lớp nữa, không dựa vào việc thư viện mạng có nhận gói gửi tới địa chỉ của giao diện khác hay không:
-  // người gửi phải nằm trong dải mạng của WiFi cấu hình (192.168.4.x), tức là máy đã nối vào WiFi đó.
   const uint32_t mask = static_cast<uint32_t>(WiFi.softAPSubnetMask());
   if ((static_cast<uint32_t>(server_->client().remoteIP()) & mask) != (static_cast<uint32_t>(ap) & mask)) return false;
   const String origin = server_->header("Origin");
@@ -105,15 +98,12 @@ void SetupPortal::sendPage(const setup::NetConfig& form, const std::string& erro
 }
 
 void SetupPortal::handleRoot() {
-  // Không đưa mật khẩu đã lưu ra trang: ai vào được WiFi cấu hình cũng đọc được.
   setup::NetConfig form = current_();
   form.wifiPass.clear();
   form.pass.clear();
-  // Nối thất bại thì trang "Đang nối" chuyển về đây với ?r=wifi hoặc ?r=broker. Chỉ nhận hai mã đó, không lặp lại chữ người ngoài gửi.
   sendPage(form, setup::applyFailureText(std::string(server_->arg("r").c_str())));
 }
 
-// Trang "Đang nối" hỏi mỗi giây để biết board đã nối được WiFi và broker mới chưa.
 void SetupPortal::handleStatus() {
   server_->sendHeader("Cache-Control", "no-store");
   server_->send(200, "text/plain", setup::applyStateCode(status_()));
@@ -159,4 +149,4 @@ void SetupPortal::handleSave() {
   onSaved_(merged);
 }
 
-}  // namespace domisen::adapters::esp32
+}

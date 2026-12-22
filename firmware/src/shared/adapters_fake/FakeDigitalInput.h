@@ -10,4 +10,4 @@ class FakeDigitalInput : public core::DigitalInput {
   bool value = false;
 };
 
-}  // namespace domisen::adapters::fake
+}

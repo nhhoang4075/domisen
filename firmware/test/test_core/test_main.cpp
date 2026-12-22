@@ -1,4 +1,3 @@
-// Luật thuần của đèn và servo: không cần phần cứng, không cần JSON.
 #include <shared/core/Fan.h>
 #include <shared/core/Gas.h>
 #include <shared/core/Hysteresis.h>
@@ -15,51 +14,51 @@ using namespace domisen::core;
 void setUp() {}
 void tearDown() {}
 
-void test_mac_dinh_tat_muc_100() {
+void test_defaults_to_off_at_level_100() {
   LightState s;
   TEST_ASSERT_FALSE(s.on);
   TEST_ASSERT_EQUAL(100, s.level);
 }
 
-void test_bat_dung_muc_da_nho() {
-  LightState s = applyLightCommand({}, std::nullopt, 40);   // đặt 40, tự bật
-  s = applyLightCommand(s, false, std::nullopt);            // tắt
-  s = applyLightCommand(s, true, std::nullopt);             // bật lại
+void test_turning_on_uses_remembered_level() {
+  LightState s = applyLightCommand({}, std::nullopt, 40);
+  s = applyLightCommand(s, false, std::nullopt);
+  s = applyLightCommand(s, true, std::nullopt);
   TEST_ASSERT_TRUE(s.on);
   TEST_ASSERT_EQUAL(40, s.level);
 }
 
-void test_chi_gui_level_thi_bat() {
+void test_level_only_turns_on() {
   LightState s = applyLightCommand({}, std::nullopt, 70);
   TEST_ASSERT_TRUE(s.on);
   TEST_ASSERT_EQUAL(70, s.level);
 }
 
-void test_level_0_tat_nhung_giu_muc_cu() {
+void test_level_0_turns_off_and_keeps_level() {
   LightState s = applyLightCommand({}, true, 60);
   s = applyLightCommand(s, std::nullopt, 0);
   TEST_ASSERT_FALSE(s.on);
   TEST_ASSERT_EQUAL(60, s.level);
 }
 
-void test_on_ghi_ro_thang_level() {
-  LightState s = applyLightCommand({}, false, 80);  // đặt 80 nhưng nói rõ tắt
+void test_explicit_on_wins_over_level() {
+  LightState s = applyLightCommand({}, false, 80);
   TEST_ASSERT_FALSE(s.on);
   TEST_ASSERT_EQUAL(80, s.level);
 }
 
-void test_level_ngoai_khoang_bi_cat() {
+void test_level_is_clamped() {
   TEST_ASSERT_EQUAL(100, applyLightCommand({}, std::nullopt, 500).level);
   TEST_ASSERT_FALSE(applyLightCommand({}, std::nullopt, -5).on);
 }
 
-void test_duty_gamma() {
+void test_gamma_duty() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, lightDuty({false, 100}));
   TEST_ASSERT_EQUAL_FLOAT(1.0f, lightDuty({true, 100}));
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2176f, lightDuty({true, 50}));  // 0,5 mũ 2,2
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2176f, lightDuty({true, 50}));
 }
 
-void test_display_text_chap_nhan_mot_dong_va_bon_dong() {
+void test_display_text_accepts_one_and_four_lines() {
   std::vector<std::string> lines;
   std::string error;
   TEST_ASSERT_TRUE(splitDisplayText("Xin chao", lines, error));
@@ -70,7 +69,7 @@ void test_display_text_chap_nhan_mot_dong_va_bon_dong() {
   TEST_ASSERT_EQUAL_STRING("Dong 4", lines[3].c_str());
 }
 
-void test_display_text_gioi_han_16_ky_tu() {
+void test_display_text_limits_16_characters() {
   std::vector<std::string> lines;
   std::string error;
   TEST_ASSERT_TRUE(splitDisplayText("1234567890123456", lines, error));
@@ -80,14 +79,14 @@ void test_display_text_gioi_han_16_ky_tu() {
   TEST_ASSERT_EQUAL(0, lines.size());
 }
 
-void test_display_text_tu_choi_qua_bon_dong() {
+void test_display_text_rejects_more_than_four_lines() {
   std::vector<std::string> lines;
   std::string error;
   TEST_ASSERT_FALSE(splitDisplayText("1\n2\n3\n4\n5", lines, error));
   TEST_ASSERT_TRUE(error.find("4") != std::string::npos);
 }
 
-void test_display_text_chap_nhan_chuoi_rong_va_chi_ascii_in_duoc() {
+void test_display_text_accepts_empty_and_printable_ascii() {
   std::vector<std::string> lines{"old"};
   std::string error;
   TEST_ASSERT_TRUE(splitDisplayText("", lines, error));
@@ -98,8 +97,7 @@ void test_display_text_chap_nhan_chuoi_rong_va_chi_ascii_in_duoc() {
   TEST_ASSERT_FALSE(splitDisplayText("A\x7f", lines, error));
 }
 
-// Đếm theo ký tự, không theo byte: 16 chữ có dấu (3 byte mỗi chữ) vẫn vừa một dòng, 17 chữ thì không.
-void test_display_text_chap_nhan_tieng_viet_co_dau_va_dem_theo_ky_tu() {
+void test_display_text_accepts_vietnamese_and_counts_characters() {
   std::vector<std::string> lines;
   std::string error;
   TEST_ASSERT_TRUE(splitDisplayText("Xin chào", lines, error));
@@ -112,8 +110,7 @@ void test_display_text_chap_nhan_tieng_viet_co_dau_va_dem_theo_ky_tu() {
   TEST_ASSERT_TRUE(error.find("16") != std::string::npos);
 }
 
-// Đủ 146 chữ cái tiếng Việt (12 chữ gốc x 2 kiểu chữ, đủ năm dấu thanh, và đ Đ): mỗi dòng dưới đây có 16 chữ hoặc ít hơn.
-void test_display_text_chap_nhan_du_chu_cai_tieng_viet() {
+void test_display_text_accepts_every_vietnamese_letter() {
   static const char* const kLetterRows[] = {
     "aàáảãạăằắẳẵặâầấẩ",
     "ẫậeèéẻẽẹêềếểễệiì",
@@ -134,165 +131,159 @@ void test_display_text_chap_nhan_du_chu_cai_tieng_viet() {
   }
 }
 
-void test_display_text_tu_choi_ky_tu_ngoai_tap_cho_phep_va_utf8_sai() {
+void test_display_text_rejects_unsupported_characters_and_bad_utf8() {
   std::vector<std::string> lines;
   std::string error;
-  TEST_ASSERT_FALSE(splitDisplayText("a\xCC\x81", lines, error));      // chữ a cộng dấu sắc rời (tổ hợp)
+  TEST_ASSERT_FALSE(splitDisplayText("a\xCC\x81", lines, error));
   TEST_ASSERT_TRUE(error.find("ASCII") != std::string::npos);
   TEST_ASSERT_FALSE(splitDisplayText("ñ", lines, error));
   TEST_ASSERT_FALSE(splitDisplayText("€", lines, error));
-  TEST_ASSERT_FALSE(splitDisplayText("\xF0\x9F\x98\x80", lines, error));  // biểu tượng cảm xúc 4 byte
-  TEST_ASSERT_FALSE(splitDisplayText("\xC3", lines, error));          // thiếu byte
-  TEST_ASSERT_FALSE(splitDisplayText("\xC0\xA0", lines, error));      // mã quá dài
-  TEST_ASSERT_FALSE(splitDisplayText("\xE0\x80\xA0", lines, error)); // mã quá dài 3 byte
+  TEST_ASSERT_FALSE(splitDisplayText("\xF0\x9F\x98\x80", lines, error));
+  TEST_ASSERT_FALSE(splitDisplayText("\xC3", lines, error));
+  TEST_ASSERT_FALSE(splitDisplayText("\xC0\xA0", lines, error));
+  TEST_ASSERT_FALSE(splitDisplayText("\xE0\x80\xA0", lines, error));
   TEST_ASSERT_FALSE(splitDisplayText("\xFF", lines, error));
 }
 
-// ---- báo động gas có trễ (docs/mqtt-topics.md, mục "Cảm biến gas MQ-2") ----
-void test_gas_alarm_bat_khi_dat_nguong_bat() {
+void test_gas_alarm_turns_on_at_on_threshold() {
   TEST_ASSERT_FALSE(gasAlarm(false, 1999, 2000, 1800));
   TEST_ASSERT_TRUE(gasAlarm(false, 2000, 2000, 1800));
   TEST_ASSERT_TRUE(gasAlarm(false, 4095, 2000, 1800));
 }
 
-void test_gas_alarm_chi_tat_khi_xuong_duoi_nguong_tat() {
+void test_gas_alarm_turns_off_only_below_off_threshold() {
   TEST_ASSERT_TRUE(gasAlarm(true, 1800, 2000, 1800));
   TEST_ASSERT_FALSE(gasAlarm(true, 1799, 2000, 1800));
   TEST_ASSERT_FALSE(gasAlarm(true, 0, 2000, 1800));
 }
 
-void test_gas_alarm_giu_nguyen_o_giua_hai_nguong() {
-  TEST_ASSERT_FALSE(gasAlarm(false, 1900, 2000, 1800));  // chưa báo động thì không tự bật ở giữa
-  TEST_ASSERT_TRUE(gasAlarm(true, 1900, 2000, 1800));    // đang báo động thì không tự tắt ở giữa
+void test_gas_alarm_holds_between_thresholds() {
+  TEST_ASSERT_FALSE(gasAlarm(false, 1900, 2000, 1800));
+  TEST_ASSERT_TRUE(gasAlarm(true, 1900, 2000, 1800));
 }
 
-// ---- cờ có trễ tổng quát và cảm biến ánh sáng (docs/mqtt-topics.md, mục "Cảm biến ánh sáng") ----
-void test_hysteresis_above_bat_khi_dat_nguong_bat_va_chi_tat_khi_xuong_duoi_nguong_tat() {
+void test_hysteresis_above_turns_on_at_on_and_off_below_off() {
   TEST_ASSERT_FALSE(hysteresisAbove(false, 99, 100, 80));
   TEST_ASSERT_TRUE(hysteresisAbove(false, 100, 100, 80));
   TEST_ASSERT_TRUE(hysteresisAbove(true, 80, 100, 80));
   TEST_ASSERT_FALSE(hysteresisAbove(true, 79, 100, 80));
-  TEST_ASSERT_TRUE(hysteresisAbove(true, 90, 100, 80));    // giữa hai ngưỡng: giữ nguyên
+  TEST_ASSERT_TRUE(hysteresisAbove(true, 90, 100, 80));
   TEST_ASSERT_FALSE(hysteresisAbove(false, 90, 100, 80));
 }
 
-void test_hysteresis_below_bat_khi_xuong_duoi_nguong_bat_va_chi_tat_khi_len_toi_nguong_tat() {
+void test_hysteresis_below_turns_on_below_on_and_off_at_off() {
   TEST_ASSERT_TRUE(hysteresisBelow(false, 799, 800, 1200));
   TEST_ASSERT_FALSE(hysteresisBelow(false, 800, 800, 1200));
   TEST_ASSERT_TRUE(hysteresisBelow(true, 1199, 800, 1200));
   TEST_ASSERT_FALSE(hysteresisBelow(true, 1200, 800, 1200));
-  TEST_ASSERT_TRUE(hysteresisBelow(true, 1000, 800, 1200));    // giữa hai ngưỡng: giữ nguyên
+  TEST_ASSERT_TRUE(hysteresisBelow(true, 1000, 800, 1200));
   TEST_ASSERT_FALSE(hysteresisBelow(false, 1000, 800, 1200));
 }
 
-void test_anh_sang_chuan_hoa_chieu_cua_ao() {
+void test_light_sensor_normalizes_ao_direction() {
   TEST_ASSERT_EQUAL(1000, normalizeLight(1000, false));
   TEST_ASSERT_EQUAL(3095, normalizeLight(1000, true));
   TEST_ASSERT_EQUAL(4095, normalizeLight(0, true));
   TEST_ASSERT_EQUAL(0, normalizeLight(4095, true));
-  TEST_ASSERT_EQUAL(4095, normalizeLight(5000, false));  // ngoài thang thì kẹp lại
+  TEST_ASSERT_EQUAL(4095, normalizeLight(5000, false));
   TEST_ASSERT_EQUAL(0, normalizeLight(-5, false));
 }
 
-void test_anh_sang_dark_co_tre() {
+void test_light_sensor_dark_has_hysteresis() {
   TEST_ASSERT_TRUE(lightIsDark(false, 799, 800, 1200));
   TEST_ASSERT_FALSE(lightIsDark(false, 800, 800, 1200));
   TEST_ASSERT_TRUE(lightIsDark(true, 1100, 800, 1200));
   TEST_ASSERT_FALSE(lightIsDark(true, 1200, 800, 1200));
 }
 
-// Giá trị mong đợi lấy từ docs/mqtt-topics.md: xung 0,5 ms đến 2,4 ms trong chu kỳ 20 ms.
-void test_servo_duty_ba_goc() {
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, servoDuty(0.0f));    // 0,5 / 20
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, servoDuty(90.0f));  // 1,45 / 20
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.12f, servoDuty(180.0f));   // 2,4 / 20
+void test_servo_duty_at_three_angles() {
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, servoDuty(0.0f));
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, servoDuty(90.0f));
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.12f, servoDuty(180.0f));
 }
 
-void test_servo_goc_ngoai_khoang_bi_cat() {
+void test_servo_angle_is_clamped() {
   TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, servoDuty(-30.0f));
   TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.12f, servoDuty(200.0f));
 }
 
-// Giá trị mong đợi tính tay theo docs/mqtt-topics.md: duty = min + (1 - min) * level / 100, min = 0,3.
-void test_quat_duty_tat_la_0() {
+void test_fan_duty_off_is_0() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, fanDuty({}, 0.3f));
   LightState s = applyLightCommand({}, true, 40);
   s = applyLightCommand(s, false, std::nullopt);
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, fanDuty(s, 0.3f));  // tắt thì 0, dù đang nhớ mức 40
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, fanDuty(s, 0.3f));
 }
 
-void test_quat_duty_tuyen_tinh_tu_min_den_1() {
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 1.0f, fanDuty(applyLightCommand({}, true, std::nullopt), 0.3f));   // mức 100
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.65f, fanDuty(applyLightCommand({}, true, 50), 0.3f));            // 0,3 + 0,7 * 0,5
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.307f, fanDuty(applyLightCommand({}, true, 1), 0.3f));            // 0,3 + 0,7 * 0,01
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.5f, fanDuty(applyLightCommand({}, true, 50), 0.0f));             // min 0: đúng tỉ lệ
+void test_fan_duty_is_linear_from_min_to_1() {
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 1.0f, fanDuty(applyLightCommand({}, true, std::nullopt), 0.3f));
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.65f, fanDuty(applyLightCommand({}, true, 50), 0.3f));
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.307f, fanDuty(applyLightCommand({}, true, 1), 0.3f));
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.5f, fanDuty(applyLightCommand({}, true, 50), 0.0f));
 }
 
-void test_quat_kick_start_chi_khi_dung_yen_len_duty_thap() {
-  TEST_ASSERT_TRUE(fanNeedsKick(0.0f, 0.307f));   // đứng yên lên mức thấp
-  TEST_ASSERT_FALSE(fanNeedsKick(0.5f, 0.307f));  // đang quay hạ xuống: không kick
-  TEST_ASSERT_FALSE(fanNeedsKick(0.0f, 1.0f));    // đã hết ga rồi
-  TEST_ASSERT_FALSE(fanNeedsKick(0.0f, 0.0f));    // vẫn tắt
+void test_fan_kick_start_only_from_stopped_to_low_duty() {
+  TEST_ASSERT_TRUE(fanNeedsKick(0.0f, 0.307f));
+  TEST_ASSERT_FALSE(fanNeedsKick(0.5f, 0.307f));
+  TEST_ASSERT_FALSE(fanNeedsKick(0.0f, 1.0f));
+  TEST_ASSERT_FALSE(fanNeedsKick(0.0f, 0.0f));
 }
 
-void test_hoi_phuc_mang_chua_du_thoi_gian_thi_chua_lam() {
+void test_link_recovery_waits_until_due() {
   TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(29999, 0, 0, 30000));
 }
 
-void test_hoi_phuc_mang_du_thoi_gian_thi_lam() {
+void test_link_recovery_runs_when_due() {
   TEST_ASSERT_TRUE(domisen::core::shouldRecoverLink(30000, 0, 0, 30000));
 }
 
-void test_hoi_phuc_mang_khong_lam_don_dap_sau_lan_truoc() {
-  // Mất kết nối từ 0, đã hồi phục lúc 30000: tới 59999 chưa làm lại, 60000 mới làm.
+void test_link_recovery_does_not_repeat_too_soon() {
   TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(59999, 0, 30000, 30000));
   TEST_ASSERT_TRUE(domisen::core::shouldRecoverLink(60000, 0, 30000, 30000));
 }
 
-void test_hoi_phuc_mang_noi_lai_duoc_thi_tinh_lai_tu_dau() {
-  // Vừa nối được lúc 100000: 20 giây sau chưa hồi phục dù lần hồi phục trước đã lâu.
+void test_link_recovery_restarts_after_reconnect() {
   TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(120000, 100000, 30000, 30000));
 }
 
-void test_hoi_phuc_mang_dung_khi_millis_quay_vong() {
-  const unsigned long nearWrap = 0xFFFFFFFFul - 5000;  // 5 giây trước khi quay vòng
+void test_link_recovery_survives_millis_wrap() {
+  const unsigned long nearWrap = 0xFFFFFFFFul - 5000;
   TEST_ASSERT_FALSE(domisen::core::shouldRecoverLink(nearWrap + 20000, nearWrap, nearWrap, 30000));
   TEST_ASSERT_TRUE(domisen::core::shouldRecoverLink(nearWrap + 30000, nearWrap, nearWrap, 30000));
 }
 
 int main() {
   UNITY_BEGIN();
-  RUN_TEST(test_mac_dinh_tat_muc_100);
-  RUN_TEST(test_bat_dung_muc_da_nho);
-  RUN_TEST(test_chi_gui_level_thi_bat);
-  RUN_TEST(test_level_0_tat_nhung_giu_muc_cu);
-  RUN_TEST(test_on_ghi_ro_thang_level);
-  RUN_TEST(test_level_ngoai_khoang_bi_cat);
-  RUN_TEST(test_duty_gamma);
-  RUN_TEST(test_display_text_chap_nhan_mot_dong_va_bon_dong);
-  RUN_TEST(test_hysteresis_above_bat_khi_dat_nguong_bat_va_chi_tat_khi_xuong_duoi_nguong_tat);
-  RUN_TEST(test_hysteresis_below_bat_khi_xuong_duoi_nguong_bat_va_chi_tat_khi_len_toi_nguong_tat);
-  RUN_TEST(test_anh_sang_chuan_hoa_chieu_cua_ao);
-  RUN_TEST(test_anh_sang_dark_co_tre);
-  RUN_TEST(test_gas_alarm_bat_khi_dat_nguong_bat);
-  RUN_TEST(test_gas_alarm_chi_tat_khi_xuong_duoi_nguong_tat);
-  RUN_TEST(test_gas_alarm_giu_nguyen_o_giua_hai_nguong);
-  RUN_TEST(test_display_text_gioi_han_16_ky_tu);
-  RUN_TEST(test_display_text_tu_choi_qua_bon_dong);
-  RUN_TEST(test_display_text_chap_nhan_chuoi_rong_va_chi_ascii_in_duoc);
-  RUN_TEST(test_display_text_chap_nhan_tieng_viet_co_dau_va_dem_theo_ky_tu);
-  RUN_TEST(test_display_text_chap_nhan_du_chu_cai_tieng_viet);
-  RUN_TEST(test_display_text_tu_choi_ky_tu_ngoai_tap_cho_phep_va_utf8_sai);
+  RUN_TEST(test_defaults_to_off_at_level_100);
+  RUN_TEST(test_turning_on_uses_remembered_level);
+  RUN_TEST(test_level_only_turns_on);
+  RUN_TEST(test_level_0_turns_off_and_keeps_level);
+  RUN_TEST(test_explicit_on_wins_over_level);
+  RUN_TEST(test_level_is_clamped);
+  RUN_TEST(test_gamma_duty);
+  RUN_TEST(test_display_text_accepts_one_and_four_lines);
+  RUN_TEST(test_hysteresis_above_turns_on_at_on_and_off_below_off);
+  RUN_TEST(test_hysteresis_below_turns_on_below_on_and_off_at_off);
+  RUN_TEST(test_light_sensor_normalizes_ao_direction);
+  RUN_TEST(test_light_sensor_dark_has_hysteresis);
+  RUN_TEST(test_gas_alarm_turns_on_at_on_threshold);
+  RUN_TEST(test_gas_alarm_turns_off_only_below_off_threshold);
+  RUN_TEST(test_gas_alarm_holds_between_thresholds);
+  RUN_TEST(test_display_text_limits_16_characters);
+  RUN_TEST(test_display_text_rejects_more_than_four_lines);
+  RUN_TEST(test_display_text_accepts_empty_and_printable_ascii);
+  RUN_TEST(test_display_text_accepts_vietnamese_and_counts_characters);
+  RUN_TEST(test_display_text_accepts_every_vietnamese_letter);
+  RUN_TEST(test_display_text_rejects_unsupported_characters_and_bad_utf8);
 
-  RUN_TEST(test_quat_duty_tat_la_0);
-  RUN_TEST(test_quat_duty_tuyen_tinh_tu_min_den_1);
-  RUN_TEST(test_quat_kick_start_chi_khi_dung_yen_len_duty_thap);
-  RUN_TEST(test_servo_duty_ba_goc);
-  RUN_TEST(test_servo_goc_ngoai_khoang_bi_cat);
-  RUN_TEST(test_hoi_phuc_mang_chua_du_thoi_gian_thi_chua_lam);
-  RUN_TEST(test_hoi_phuc_mang_du_thoi_gian_thi_lam);
-  RUN_TEST(test_hoi_phuc_mang_khong_lam_don_dap_sau_lan_truoc);
-  RUN_TEST(test_hoi_phuc_mang_noi_lai_duoc_thi_tinh_lai_tu_dau);
-  RUN_TEST(test_hoi_phuc_mang_dung_khi_millis_quay_vong);
+  RUN_TEST(test_fan_duty_off_is_0);
+  RUN_TEST(test_fan_duty_is_linear_from_min_to_1);
+  RUN_TEST(test_fan_kick_start_only_from_stopped_to_low_duty);
+  RUN_TEST(test_servo_duty_at_three_angles);
+  RUN_TEST(test_servo_angle_is_clamped);
+  RUN_TEST(test_link_recovery_waits_until_due);
+  RUN_TEST(test_link_recovery_runs_when_due);
+  RUN_TEST(test_link_recovery_does_not_repeat_too_soon);
+  RUN_TEST(test_link_recovery_restarts_after_reconnect);
+  RUN_TEST(test_link_recovery_survives_millis_wrap);
   return UNITY_END();
 }

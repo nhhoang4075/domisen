@@ -1,6 +1,3 @@
-// Quạt chỉnh tốc độ bằng PWM: lệnh on và level 0..100 như đèn (xem docs/mqtt-topics.md).
-// Khác đèn ở hai điểm: duty đi tuyến tính từ minDuty (fanDuty), và có "kick-start" (fanNeedsKick):
-// quạt đứng yên cần duty cao hơn lúc đã quay, nên khi đi từ đứng yên lên duty thấp thì chạy hết ga kickMs trước.
 #pragma once
 #include <shared/core/Fan.h>
 #include <shared/core/Light.h>
@@ -29,9 +26,9 @@ class SpeedFan : public Device {
   float minDuty_;
   uint32_t kickMs_;
   core::LightState state_;
-  float written_ = 0.0f;   // duty đang ra đầu ra
+  float written_ = 0.0f;
   bool kicking_ = false;
   uint32_t kickEnd_ = 0;
 };
 
-}  // namespace domisen::services
+}

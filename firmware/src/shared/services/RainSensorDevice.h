@@ -1,5 +1,3 @@
-// Cảm biến mưa đọc chân AO: lấy mẫu trung bình, cờ raining có trễ hai ngưỡng và phải giữ ổn định một lúc mới đổi.
-// AO giảm khi tấm ướt hơn. Không nhận lệnh. Hub gửi state khi tick() trả true: lúc raining đổi và theo chu kỳ.
 #pragma once
 #include <shared/core/Ports.h>
 #include <shared/services/Device.h>
@@ -11,12 +9,12 @@ namespace domisen::services {
 class RainSensorDevice : public Device {
  public:
   struct Config {
-    int wetBelowRaw;          // raining bật khi rain_raw < wetBelowRaw
-    int dryAtOrAboveRaw;      // raining tắt khi rain_raw >= dryAtOrAboveRaw (phải >= wetBelowRaw)
-    uint32_t sampleMs = 250;  // chu kỳ lấy mẫu
-    uint32_t confirmMs = 1000;  // thay đổi phải giữ ổn định chừng này mới đổi raining
-    uint32_t publishMs = 10000;  // chu kỳ gửi state khi raining không đổi
-    int samples = 8;          // số mẫu đọc liên tiếp lấy trung bình
+    int wetBelowRaw;
+    int dryAtOrAboveRaw;
+    uint32_t sampleMs = 250;
+    uint32_t confirmMs = 1000;
+    uint32_t publishMs = 10000;
+    int samples = 8;
   };
 
   RainSensorDevice(std::string id, core::AnalogInput& input, Config config);
@@ -32,9 +30,9 @@ class RainSensorDevice : public Device {
   Config config_;
   std::optional<uint32_t> lastSampleMs_;
   uint32_t lastPublishMs_ = 0;
-  std::optional<int> rainRaw_;  // chưa có: chưa đọc lần nào
+  std::optional<int> rainRaw_;
   bool raining_ = false;
-  std::optional<uint32_t> pendingSinceMs_;  // đang chờ xác nhận một thay đổi của raining
+  std::optional<uint32_t> pendingSinceMs_;
 };
 
-}  // namespace domisen::services
+}

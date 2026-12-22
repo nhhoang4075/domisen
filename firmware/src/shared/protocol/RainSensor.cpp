@@ -21,4 +21,4 @@ std::string encodeRainSensorUnavailable() {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

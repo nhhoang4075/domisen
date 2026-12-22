@@ -13,4 +13,4 @@ void Esp32AnalogIn::begin() {
 
 uint16_t Esp32AnalogIn::read() { return static_cast<uint16_t>(analogRead(pin_)); }
 
-}  // namespace domisen::adapters::esp32
+}

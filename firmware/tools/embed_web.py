@@ -1,11 +1,3 @@
-# Biến các file trong src/shared/setup/web/ thành chuỗi C++ để trang cấu hình đi cùng firmware trong một lần nạp.
-# PlatformIO chạy script này trước mỗi lần build (extra_scripts = pre:tools/embed_web.py), cho cả board lẫn test trên laptop.
-#
-#   setup.html, saved.html  ->  kSetupHtml, kSavedHtml  (tên: k + tên file viết hoa chữ đầu + Html)
-#   <link rel="stylesheet" href="page.css">  ->  <style>...</style>   (CSS được gộp thẳng vào trang)
-#   <link rel="icon" href="favicon.svg">     ->  biểu tượng nhúng thẳng dạng data:
-#
-# Kết quả ghi vào <thư mục build>/generated/domisen_web.h, không nằm trong git.
 import os
 import re
 import sys
@@ -51,13 +43,13 @@ def const_name(filename):
 
 def build(project_dir):
     web_dir = os.path.join(project_dir, WEB_DIR_REL)
-    out = ["// Sinh tự động bởi tools/embed_web.py từ src/shared/setup/web/. Không sửa tay, không đưa vào git.\n#pragma once\n\n"]
+    out = ["#pragma once\n\n"]
     for name in sorted(os.listdir(web_dir)):
         if not name.endswith(".html"):
             continue
         html = minify_html(inline_assets(read(os.path.join(web_dir, name)), web_dir))
         if ")" + DELIM + '"' in html:
-            raise SystemExit("embed_web: " + name + " chứa chuỗi kết thúc của raw string, đổi DELIM")
+            raise SystemExit("embed_web: " + name + " contains the raw string terminator, change DELIM")
         out.append("inline constexpr char %s[] = R\"%s(%s)%s\";\n" % (const_name(name), DELIM, html, DELIM))
     return "".join(out)
 
@@ -70,10 +62,10 @@ def write_if_changed(path, text):
         f.write(text)
 
 
-try:  # chạy dưới PlatformIO (SCons)
-    Import("env")  # noqa: F821
-    gen_dir = os.path.join(env.subst("$BUILD_DIR"), "generated")  # noqa: F821
-    write_if_changed(os.path.join(gen_dir, "domisen_web.h"), build(env.subst("$PROJECT_DIR")))  # noqa: F821
-    env.Append(CPPPATH=[gen_dir])  # noqa: F821
-except NameError:  # chạy tay để xem kết quả: python3 tools/embed_web.py
+try:
+    Import("env")
+    gen_dir = os.path.join(env.subst("$BUILD_DIR"), "generated")
+    write_if_changed(os.path.join(gen_dir, "domisen_web.h"), build(env.subst("$PROJECT_DIR")))
+    env.Append(CPPPATH=[gen_dir])
+except NameError:
     sys.stdout.write(build(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))

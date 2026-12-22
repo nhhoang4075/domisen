@@ -8,7 +8,7 @@ SpeedFan::SpeedFan(std::string id, core::PwmOutput& pwm, core::Clock& clock, flo
 
 void SpeedFan::begin() {
   kicking_ = false;
-  write(0.0f);  // khởi động luôn ở trạng thái tắt, dù đầu ra đang ở đâu
+  write(0.0f);
   apply();
 }
 
@@ -23,7 +23,7 @@ void SpeedFan::apply() {
     kicking_ = false;
     write(0.0f);
   } else if (kicking_) {
-    write(1.0f);  // đang kick: lệnh mới chỉ đổi mức đích, hết thời gian kick mới hạ xuống
+    write(1.0f);
   } else if (core::fanNeedsKick(written_, target)) {
     kicking_ = true;
     kickEnd_ = clock_.nowMs() + kickMs_;
@@ -34,12 +34,11 @@ void SpeedFan::apply() {
 }
 
 bool SpeedFan::tick(uint32_t nowMs) {
-  // Phép trừ 32 bit vẫn đúng khi đồng hồ quay về 0.
   if (kicking_ && static_cast<int32_t>(nowMs - kickEnd_) >= 0) {
     kicking_ = false;
     write(core::fanDuty(state_, minDuty_));
   }
-  return false;  // kick-start không đổi state, không cần gửi lại
+  return false;
 }
 
 bool SpeedFan::onCommand(const std::string& payload, std::string& error) {
@@ -52,4 +51,4 @@ bool SpeedFan::onCommand(const std::string& payload, std::string& error) {
 
 std::string SpeedFan::stateJson() const { return protocol::encodeLightState(state_.on, state_.level); }
 
-}  // namespace domisen::services
+}

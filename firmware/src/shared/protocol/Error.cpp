@@ -11,4 +11,4 @@ std::string encodeError(const std::string& message) {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

@@ -87,7 +87,6 @@ FormResult parseNetForm(const FormField& field) {
   if (!portOk || value == 0 || value > 65535) {
     c.port = 0;
     result.error = NetConfigError::PortInvalid;
-    // Báo các lỗi đứng trước cổng trên trang (WiFi, broker) trước khi báo lỗi cổng.
     const NetConfigError other = validateNetConfig({c.wifiSsid, c.wifiPass, c.host, 1883, c.user, c.pass});
     if (other != NetConfigError::None) result.error = other;
     return result;
@@ -97,19 +96,15 @@ FormResult parseNetForm(const FormField& field) {
   return result;
 }
 
-// Cùng một broker: cùng địa chỉ, cổng và tên đăng nhập.
 static bool sameBroker(const NetConfig& a, const NetConfig& b) { return a.host == b.host && a.port == b.port && a.user == b.user; }
 
 NetConfig mergeKeptSecrets(NetConfig submitted, const NetConfig& current) {
   if (submitted.wifiPass.empty() && submitted.wifiSsid == current.wifiSsid) submitted.wifiPass = current.wifiPass;
-  // Mật khẩu MQTT chỉ được giữ khi broker không đổi: nếu không, ai vào được WiFi cấu hình chỉ cần trỏ broker sang máy của họ
-  // và để trống ô mật khẩu là board tự gửi mật khẩu đã lưu cho họ.
   if (submitted.pass.empty() && !submitted.user.empty() && sameBroker(submitted, current)) submitted.pass = current.pass;
   return submitted;
 }
 
 NetConfigError checkKeptSecrets(const NetConfig& submitted, const NetConfig& current) {
-  // Người dùng để trống ô mật khẩu MQTT và giữ nguyên tên đăng nhập, tức muốn giữ mật khẩu cũ, nhưng broker đã đổi nên không giữ được.
   if (submitted.pass.empty() && !current.pass.empty() && !submitted.user.empty() && submitted.user == current.user &&
       !sameBroker(submitted, current)) {
     return NetConfigError::MqttPassNeedsRetype;
@@ -117,4 +112,4 @@ NetConfigError checkKeptSecrets(const NetConfig& submitted, const NetConfig& cur
   return NetConfigError::None;
 }
 
-}  // namespace domisen::setup
+}

@@ -4,7 +4,6 @@
 
 namespace domisen::adapters::esp32 {
 
-// Đầu đọc thẻ RC522 qua SPI, dùng thư viện MFRC522. Nguồn 3,3V, không cắm 5V.
 class Rc522Reader : public core::CardReader {
  public:
   Rc522Reader(int ssPin, int rstPin, int sckPin, int misoPin, int mosiPin);
@@ -16,4 +15,4 @@ class Rc522Reader : public core::CardReader {
   MFRC522 mfrc_;
 };
 
-}  // namespace domisen::adapters::esp32
+}

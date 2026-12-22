@@ -1,6 +1,6 @@
 #include <shared/setup/SetupPage.h>
 
-#include <domisen_web.h>  // sinh từ src/shared/setup/web/ bởi tools/embed_web.py
+#include <domisen_web.h>
 
 #include <algorithm>
 #include <map>
@@ -23,9 +23,6 @@ std::string htmlEscape(const std::string& text) {
   return out;
 }
 
-// Điền chỗ trống {{tên}} trong mẫu HTML. Quét một lượt từ đầu đến cuối và không quét lại phần vừa điền,
-// nên tên WiFi kiểu "{{host}}" do người lạ đặt chỉ hiện nguyên chữ, không bị thay nữa. Chỗ trống không có giá trị thì bỏ trống.
-// Giá trị truyền vào phải là HTML an toàn: dữ liệu từ ngoài đã qua htmlEscape.
 static std::string fill(const char* tmpl, const std::map<std::string, std::string>& values) {
   const std::string t = tmpl;
   std::string out;
@@ -46,7 +43,6 @@ static std::string fill(const char* tmpl, const std::map<std::string, std::strin
   return out;
 }
 
-// Biểu tượng sóng bốn vạch, vạch nào chưa tới mức thì mờ đi. Mạng có mật khẩu thêm ổ khóa nhỏ, mạng mở thì không có.
 static std::string signalIcon(int rssi) {
   const int level = rssi >= -55 ? 4 : rssi >= -67 ? 3 : rssi >= -80 ? 2 : 1;
   std::string svg = "<svg class=\"sig\" viewBox=\"0 0 18 14\" width=\"18\" height=\"14\" aria-hidden=\"true\">";
@@ -63,12 +59,9 @@ static const char* kLock =
     "<rect x=\"1\" y=\"6\" width=\"10\" height=\"8\" rx=\"2\" fill=\"currentColor\"/>"
     "<path d=\"M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg>";
 
-// Danh sách cao khoảng 4 hàng rưỡi rồi cuộn bên trong (hàng thứ năm bị cắt nửa chừng để gợi ý còn nữa), nên nhiều mạng
-// vẫn không đẩy các ô nhập và nút Lưu ra khỏi một màn hình điện thoại.
 static const size_t kMaxListed = 20;
 
 std::string renderSetupPage(const SetupPageData& d) {
-  // Mạng mạnh nhất lên đầu, bỏ mạng ẩn (không có tên) và trùng tên (nhiều bộ phát cùng một WiFi), lấy tối đa kMaxListed.
   std::vector<ScannedNetwork> nets = d.networks;
   std::sort(nets.begin(), nets.end(), [](const ScannedNetwork& a, const ScannedNetwork& b) { return a.rssi > b.rssi; });
   std::vector<ScannedNetwork> unique;
@@ -80,7 +73,6 @@ std::string renderSetupPage(const SetupPageData& d) {
 
   std::string networks;
   if (d.scanning) {
-    // Sáu hàng khung, cắt ở đúng chiều cao tối đa của danh sách: quét xong trang không giật dài ra.
     networks = "<div class=\"nets\" aria-busy=\"true\">";
     for (int i = 0; i < 6; ++i) networks += "<div class=\"sk\"></div>";
     networks += "</div>";
@@ -98,7 +90,6 @@ std::string renderSetupPage(const SetupPageData& d) {
 
   return fill(kSetupHtml,
               {
-                  // Đang quét thì tự tải lại để danh sách hiện ra, khỏi phải bấm.
                   {"refresh", d.scanning ? "<meta http-equiv=\"refresh\" content=\"3\">" : ""},
                   {"node", htmlEscape(d.nodeName)},
                   {"error", d.error.empty() ? "" : "<div class=\"err\" role=\"alert\">" + htmlEscape(d.error) + "</div>"},
@@ -117,4 +108,4 @@ std::string renderApplyPage(const std::string& nodeName) {
   return fill(kApplyHtml, {{"node", htmlEscape(nodeName)}});
 }
 
-}  // namespace domisen::setup
+}

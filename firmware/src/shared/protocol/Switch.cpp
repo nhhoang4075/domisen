@@ -29,4 +29,4 @@ std::string encodeSwitchState(bool on) {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

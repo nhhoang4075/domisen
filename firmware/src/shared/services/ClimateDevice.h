@@ -1,4 +1,3 @@
-// Cảm biến nhiệt độ, độ ẩm. Đo theo chu kỳ, Hub gửi kết quả lên state. Không nhận lệnh.
 #pragma once
 #include <shared/core/Ports.h>
 #include <shared/services/Device.h>
@@ -20,8 +19,8 @@ class ClimateDevice : public Device {
   std::string id_;
   core::ClimateSensor& sensor_;
   uint32_t intervalMs_;
-  std::optional<uint32_t> lastReadMs_;  // chưa có: đo ngay ở lần tick đầu
+  std::optional<uint32_t> lastReadMs_;
   std::optional<core::ClimateReading> reading_;
 };
 
-}  // namespace domisen::services
+}

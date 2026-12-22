@@ -28,4 +28,4 @@ bool DisplayDevice::onCommand(const std::string& payload, std::string& error) {
 
 std::string DisplayDevice::stateJson() const { return protocol::encodeDisplayState(text_); }
 
-}  // namespace domisen::services
+}

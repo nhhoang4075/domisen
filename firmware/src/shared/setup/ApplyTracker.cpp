@@ -28,7 +28,7 @@ ApplyState ApplyTracker::update(uint32_t nowMs, bool wifiUp, bool brokerUp) {
   if (wifiUp && brokerUp) {
     state_ = ApplyState::Connected;
     finishedAt_ = nowMs;
-  } else if (nowMs - startedAt_ >= kApplyTimeoutMs) {  // phép trừ không dấu nên vẫn đúng khi millis() quay vòng
+  } else if (nowMs - startedAt_ >= kApplyTimeoutMs) {
     state_ = wifiUp ? ApplyState::BrokerFailed : ApplyState::WifiFailed;
   }
   return state_;
@@ -38,4 +38,4 @@ bool ApplyTracker::closeDue(uint32_t nowMs) const {
   return state_ == ApplyState::Connected && nowMs - finishedAt_ >= kCloseAfterConnectedMs;
 }
 
-}  // namespace domisen::setup
+}

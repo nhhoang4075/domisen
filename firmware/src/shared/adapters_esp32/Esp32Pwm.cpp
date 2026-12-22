@@ -19,4 +19,4 @@ void Esp32Pwm::write(float duty) {
   ledcWrite(channel_, static_cast<uint32_t>(std::clamp(duty, 0.0f, 1.0f) * maxDuty + 0.5f));
 }
 
-}  // namespace domisen::adapters::esp32
+}

@@ -1,4 +1,3 @@
-// Hub, đèn, cảm biến, quạt, servo và đầu đọc thẻ, chạy với bản giả: không cần board, không cần mạng.
 #include <shared/adapters_fake/FakeCardReader.h>
 #include <shared/adapters_fake/FakeAnalogInput.h>
 #include <shared/adapters_fake/FakeClimateSensor.h>
@@ -52,7 +51,6 @@ using services::TouchToggle;
 static const char* CEILING_CMD = "domisen/living/ceiling-light/cmd";
 static const char* CEILING_STATE = "domisen/living/ceiling-light/state";
 
-// Mỗi test dựng một board mới: hai đèn dùng chung một lớp, khác id và PWM.
 struct Rig {
   FakeTransport transport;
   FakeClock clock;
@@ -71,7 +69,7 @@ struct Rig {
 void setUp() {}
 void tearDown() {}
 
-void test_begin_dang_ky_topic_lenh_va_ping() {
+void test_begin_subscribes_command_and_ping() {
   Rig r;
   TEST_ASSERT_EQUAL(3, r.transport.subscriptions.size());
   TEST_ASSERT_EQUAL_STRING("domisen/node/comfort/ping", r.transport.subscriptions[0].c_str());
@@ -79,13 +77,13 @@ void test_begin_dang_ky_topic_lenh_va_ping() {
   TEST_ASSERT_EQUAL_STRING("domisen/bedroom/night-light/cmd", r.transport.subscriptions[2].c_str());
 }
 
-void test_den_tat_luc_khoi_dong() {
+void test_light_is_off_at_boot() {
   Rig r;
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.ceilingPwm.last);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.nightPwm.last);
 }
 
-void test_noi_broker_bao_online_va_trang_thai_retain() {
+void test_connect_publishes_online_and_retained_state() {
   Rig r;
   r.transport.simulateConnect();
   const auto* status = r.transport.last("domisen/node/comfort/status");
@@ -98,7 +96,7 @@ void test_noi_broker_bao_online_va_trang_thai_retain() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_lenh_dieu_khien_pwm_va_bao_lai_trang_thai() {
+void test_command_drives_pwm_and_reports() {
   Rig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(CEILING_CMD, "{\"on\":true,\"level\":50}");
@@ -106,11 +104,10 @@ void test_lenh_dieu_khien_pwm_va_bao_lai_trang_thai() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"level\":50}", r.transport.last(CEILING_STATE)->payload.c_str());
   r.transport.simulateMessage(CEILING_CMD, "{\"on\":false}");
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.ceilingPwm.last);
-  r.transport.simulateMessage(CEILING_CMD, "{\"on\":true}");  // bật lại đúng mức 50
+  r.transport.simulateMessage(CEILING_CMD, "{\"on\":true}");
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2176f, r.ceilingPwm.last);
 }
 
-// ---- quạt phòng khách chỉnh tốc độ (SpeedFan: duty tối thiểu 0,3, kick-start 300 ms) ----
 static const char* LIVING_FAN_CMD = "domisen/living/fan/cmd";
 static const char* LIVING_FAN_STATE = "domisen/living/fan/state";
 static const uint32_t kKickMs = 300;
@@ -123,18 +120,17 @@ struct SpeedFanRig {
   Hub hub{"comfort", transport, clock, 5000};
 
   SpeedFanRig() {
-    pwm.last = 0.9f;  // giả sử đầu ra đang chạy, begin() phải đưa về tắt
+    pwm.last = 0.9f;
     hub.add(fan);
     hub.begin();
   }
-  // Cho hết thời gian kick-start rồi để Hub gọi tick.
   void settle() {
     clock.advance(kKickMs);
     hub.loop();
   }
 };
 
-void test_quat_toc_do_tat_luc_khoi_dong() {
+void test_speed_fan_is_off_at_boot() {
   SpeedFanRig r;
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
   r.transport.simulateConnect();
@@ -144,79 +140,79 @@ void test_quat_toc_do_tat_luc_khoi_dong() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_quat_toc_do_lenh_cu_on_van_chay() {
+void test_speed_fan_accepts_on_only_command() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"on\":true}");
-  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, r.pwm.last);  // mặc định mức 100
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 1.0f, r.pwm.last);
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"on\":false}");
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
 }
 
-void test_quat_toc_do_level_ra_duty_tuyen_tinh_tu_min() {
+void test_speed_fan_level_maps_linearly_from_min() {
   SpeedFanRig r;
   r.transport.simulateConnect();
-  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":50}");  // đặt mức và tự bật
+  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":50}");
   r.settle();
   TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.65f, r.pwm.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"level\":50}", r.transport.last(LIVING_FAN_STATE)->payload.c_str());
-  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":1}");  // đang quay: hạ ngay, không kick
+  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":1}");
   TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.307f, r.pwm.last);
-  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":0}");  // tắt, giữ mức cũ
+  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":0}");
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
 }
 
-void test_quat_toc_do_dung_yen_len_muc_thap_thi_kick_start() {
+void test_speed_fan_kick_starts_from_stopped() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":1}");
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);  // kick: hết ga
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
   r.clock.advance(kKickMs - 1);
   r.hub.loop();
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);  // chưa đủ thời gian
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
   r.clock.advance(1);
   r.hub.loop();
-  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.307f, r.pwm.last);  // hạ về mức đã đặt
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.307f, r.pwm.last);
   r.hub.loop();
-  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.307f, r.pwm.last);  // và giữ nguyên
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.307f, r.pwm.last);
 }
 
-void test_quat_toc_do_bat_lai_sau_khi_tat_thi_lai_kick() {
+void test_speed_fan_kicks_again_after_off() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":10}");
   r.settle();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"on\":false}");
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
-  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"on\":true}");  // đứng yên rồi bật lại đúng mức 10
+  r.transport.simulateMessage(LIVING_FAN_CMD, "{\"on\":true}");
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
   r.settle();
-  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.37f, r.pwm.last);  // 0,3 + 0,7 * 0,1
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.37f, r.pwm.last);
 }
 
-void test_quat_toc_do_doi_muc_trong_luc_da_thi_doi_muc_dich() {
+void test_speed_fan_level_change_during_kick_moves_target() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":1}");
   r.clock.advance(100);
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":50}");
-  TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);  // vẫn đang kick
-  r.clock.advance(kKickMs - 100);             // hết kick tính từ lúc lệnh đầu, không kéo dài thêm
+  TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
+  r.clock.advance(kKickMs - 100);
   r.hub.loop();
   TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.65f, r.pwm.last);
 }
 
-void test_quat_toc_do_tat_trong_luc_da_thi_dung_han_va_khong_chay_lai() {
+void test_speed_fan_off_during_kick_stays_off() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":1}");
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"on\":false}");
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
   r.settle();
-  TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);  // hết thời gian kick cũng không tự bật lại
+  TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
 }
 
-void test_quat_toc_do_len_het_ga_thi_khong_can_kick() {
+void test_speed_fan_full_power_needs_no_kick() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":100}");
@@ -225,7 +221,7 @@ void test_quat_toc_do_len_het_ga_thi_khong_can_kick() {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
 }
 
-void test_quat_toc_do_lenh_sai_bao_loi_va_giu_nguyen() {
+void test_speed_fan_bad_command_errors_and_holds() {
   SpeedFanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":50}");
@@ -233,11 +229,11 @@ void test_quat_toc_do_lenh_sai_bao_loi_va_giu_nguyen() {
   int stateCount = r.transport.count(LIVING_FAN_STATE);
   r.transport.simulateMessage(LIVING_FAN_CMD, "{\"level\":\"nhanh\"}");
   TEST_ASSERT_NOT_NULL(r.transport.last("domisen/living/fan/error"));
-  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.65f, r.pwm.last);  // vẫn chạy như cũ
+  TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.65f, r.pwm.last);
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(LIVING_FAN_STATE));
 }
 
-void test_hai_den_doc_lap() {
+void test_two_lights_are_independent() {
   Rig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage("domisen/bedroom/night-light/cmd", "{\"on\":true,\"level\":100}");
@@ -245,7 +241,7 @@ void test_hai_den_doc_lap() {
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.ceilingPwm.last);
 }
 
-void test_lenh_sai_bao_loi_va_khong_doi_trang_thai() {
+void test_bad_command_errors_without_changing_state() {
   Rig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(CEILING_CMD, "{\"on\":true,\"level\":50}");
@@ -254,11 +250,11 @@ void test_lenh_sai_bao_loi_va_khong_doi_trang_thai() {
   const auto* err = r.transport.last("domisen/living/ceiling-light/error");
   TEST_ASSERT_NOT_NULL(err);
   TEST_ASSERT_FALSE(err->retain);
-  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2176f, r.ceilingPwm.last);  // vẫn như cũ
+  TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.2176f, r.ceilingPwm.last);
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(CEILING_STATE));
 }
 
-void test_noi_lai_gui_lai_trang_thai_hien_tai() {
+void test_reconnect_resends_current_state() {
   Rig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(CEILING_CMD, "{\"on\":true,\"level\":30}");
@@ -267,7 +263,7 @@ void test_noi_lai_gui_lai_trang_thai_hien_tai() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"level\":30}", r.transport.last(CEILING_STATE)->payload.c_str());
 }
 
-void test_ping_tra_pong() {
+void test_ping_answers_pong() {
   Rig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage("domisen/node/comfort/ping", "xin chao");
@@ -276,19 +272,19 @@ void test_ping_tra_pong() {
   TEST_ASSERT_EQUAL_STRING("xin chao", pong->payload.c_str());
 }
 
-void test_topic_la_bi_bo_qua() {
+void test_unknown_topic_is_ignored() {
   Rig r;
   r.transport.simulateConnect();
   size_t before = r.transport.published.size();
-  r.transport.simulateMessage("domisen/kitchen/gas/cmd", "{\"on\":true}");  // chưa đăng ký nên không tới
+  r.transport.simulateMessage("domisen/kitchen/gas/cmd", "{\"on\":true}");
   TEST_ASSERT_EQUAL(before, r.transport.published.size());
 }
 
-void test_nhip_uptime() {
+void test_uptime_heartbeat() {
   Rig r;
   r.transport.simulateConnect();
   r.hub.loop();
-  TEST_ASSERT_EQUAL(0, r.transport.count("domisen/node/comfort/uptime"));  // chưa tới 5 giây
+  TEST_ASSERT_EQUAL(0, r.transport.count("domisen/node/comfort/uptime"));
   r.clock.advance(5000);
   r.hub.loop();
   TEST_ASSERT_EQUAL_STRING("5", r.transport.last("domisen/node/comfort/uptime")->payload.c_str());
@@ -300,19 +296,18 @@ void test_nhip_uptime() {
   TEST_ASSERT_EQUAL_STRING("10", r.transport.last("domisen/node/comfort/uptime")->payload.c_str());
 }
 
-// millis() quay về 0 sau khoảng 49,7 ngày, nhưng uptime gửi lên không được bị đặt lại.
-void test_uptime_khong_bi_dat_lai_khi_dong_ho_quay_vong() {
+void test_uptime_survives_clock_wrap() {
   Rig r;
   r.transport.simulateConnect();
-  r.clock.set(4294965295u);  // 2000 ms nữa là quay vòng
+  r.clock.set(4294965295u);
   r.hub.loop();
   TEST_ASSERT_EQUAL_STRING("4294965", r.transport.last("domisen/node/comfort/uptime")->payload.c_str());
-  r.clock.advance(10000);    // đồng hồ đã quay về giá trị nhỏ
+  r.clock.advance(10000);
   r.hub.loop();
   TEST_ASSERT_EQUAL_STRING("4294975", r.transport.last("domisen/node/comfort/uptime")->payload.c_str());
 }
 
-void test_mat_ket_noi_thi_khong_gui_uptime() {
+void test_no_uptime_while_disconnected() {
   Rig r;
   r.transport.simulateConnect();
   r.transport.simulateDisconnect();
@@ -321,7 +316,6 @@ void test_mat_ket_noi_thi_khong_gui_uptime() {
   TEST_ASSERT_EQUAL(0, r.transport.count("domisen/node/comfort/uptime"));
 }
 
-// ---- cảm biến nhiệt độ, độ ẩm ----
 static const char* CLIMATE_STATE = "domisen/living/climate/state";
 
 struct ClimateRig {
@@ -338,10 +332,10 @@ struct ClimateRig {
   }
 };
 
-void test_khi_hau_do_ngay_khi_noi_va_gui_state_retain() {
+void test_climate_reads_on_connect_and_retains() {
   ClimateRig r;
   r.transport.simulateConnect();
-  r.hub.loop();  // lần tick đầu đo ngay, không đợi hết chu kỳ
+  r.hub.loop();
   TEST_ASSERT_EQUAL(1, r.sensor.reads);
   const auto* state = r.transport.last(CLIMATE_STATE);
   TEST_ASSERT_NOT_NULL(state);
@@ -349,7 +343,7 @@ void test_khi_hau_do_ngay_khi_noi_va_gui_state_retain() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_khi_hau_do_moi_10_giay() {
+void test_climate_reads_every_10s() {
   ClimateRig r;
   r.transport.simulateConnect();
   r.hub.loop();
@@ -365,7 +359,7 @@ void test_khi_hau_do_moi_10_giay() {
   TEST_ASSERT_EQUAL_STRING("{\"temp\":28.1,\"humidity\":60}", r.transport.last(CLIMATE_STATE)->payload.c_str());
 }
 
-void test_khi_hau_doc_loi_gui_null() {
+void test_climate_read_error_publishes_null() {
   ClimateRig r;
   r.transport.simulateConnect();
   r.hub.loop();
@@ -375,7 +369,7 @@ void test_khi_hau_doc_loi_gui_null() {
   TEST_ASSERT_EQUAL_STRING("{\"temp\":null,\"humidity\":null}", r.transport.last(CLIMATE_STATE)->payload.c_str());
 }
 
-void test_khi_hau_mat_ket_noi_thi_khong_do() {
+void test_climate_does_not_read_offline() {
   ClimateRig r;
   r.transport.simulateConnect();
   r.transport.simulateDisconnect();
@@ -384,23 +378,23 @@ void test_khi_hau_mat_ket_noi_thi_khong_do() {
   TEST_ASSERT_EQUAL(0, r.sensor.reads);
 }
 
-void test_khi_hau_chua_do_thi_state_la_null() {
+void test_climate_is_null_before_read() {
   ClimateRig r;
-  r.transport.simulateConnect();  // chưa tick nên chưa đo được lần nào
+  r.transport.simulateConnect();
   TEST_ASSERT_EQUAL_STRING("{\"temp\":null,\"humidity\":null}", r.transport.last(CLIMATE_STATE)->payload.c_str());
 }
 
-void test_khi_hau_noi_lai_gui_lai_so_do_gan_nhat() {
+void test_climate_resends_last_reading() {
   ClimateRig r;
   r.transport.simulateConnect();
   r.hub.loop();
   r.transport.simulateDisconnect();
   r.transport.simulateConnect();
-  TEST_ASSERT_EQUAL(3, r.transport.count(CLIMATE_STATE));  // null lúc nối, số đo, rồi gửi lại số đo
+  TEST_ASSERT_EQUAL(3, r.transport.count(CLIMATE_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"temp\":27.5,\"humidity\":62}", r.transport.last(CLIMATE_STATE)->payload.c_str());
 }
 
-void test_khi_hau_chi_doc_khong_nhan_lenh() {
+void test_climate_is_read_only() {
   ClimateRig r;
   r.transport.simulateConnect();
   r.hub.loop();
@@ -410,7 +404,6 @@ void test_khi_hau_chi_doc_khong_nhan_lenh() {
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(CLIMATE_STATE));
 }
 
-// ---- quạt bật tắt ----
 static const char* FAN_CMD = "domisen/living/fan/cmd";
 static const char* FAN_STATE = "domisen/living/fan/state";
 
@@ -422,13 +415,13 @@ struct FanRig {
   Hub hub{"comfort", transport, clock, 5000};
 
   FanRig() {
-    relay.last = true;  // giả sử đầu ra đang bật, begin() phải đưa về tắt
+    relay.last = true;
     hub.add(fan);
     hub.begin();
   }
 };
 
-void test_quat_tat_luc_khoi_dong() {
+void test_switch_is_off_at_boot() {
   FanRig r;
   TEST_ASSERT_FALSE(r.relay.last);
   r.transport.simulateConnect();
@@ -438,7 +431,7 @@ void test_quat_tat_luc_khoi_dong() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_quat_bat_tat_va_bao_lai_state() {
+void test_switch_toggles_and_reports() {
   FanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(FAN_CMD, "{\"on\":true}");
@@ -449,7 +442,7 @@ void test_quat_bat_tat_va_bao_lai_state() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":false}", r.transport.last(FAN_STATE)->payload.c_str());
 }
 
-void test_quat_lenh_sai_bao_loi_va_giu_nguyen() {
+void test_switch_bad_command_errors_and_holds() {
   FanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(FAN_CMD, "{\"on\":true}");
@@ -458,21 +451,20 @@ void test_quat_lenh_sai_bao_loi_va_giu_nguyen() {
   const auto* err = r.transport.last("domisen/living/fan/error");
   TEST_ASSERT_NOT_NULL(err);
   TEST_ASSERT_FALSE(err->retain);
-  TEST_ASSERT_TRUE(r.relay.last);  // vẫn bật như cũ
+  TEST_ASSERT_TRUE(r.relay.last);
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(FAN_STATE));
 }
 
-void test_quat_noi_lai_gui_lai_state() {
+void test_switch_resends_state_on_reconnect() {
   FanRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(FAN_CMD, "{\"on\":true}");
   r.transport.simulateDisconnect();
   r.transport.simulateConnect();
   TEST_ASSERT_EQUAL_STRING("{\"on\":true}", r.transport.last(FAN_STATE)->payload.c_str());
-  TEST_ASSERT_TRUE(r.relay.last);  // mất mạng thì quạt giữ nguyên trạng thái
+  TEST_ASSERT_TRUE(r.relay.last);
 }
 
-// ---- màn hình OLED ----
 static const char* DISPLAY_CMD = "domisen/entrance/display/cmd";
 static const char* DISPLAY_STATE = "domisen/entrance/display/state";
 
@@ -489,11 +481,9 @@ struct DisplayRig {
   }
 };
 
-// ---- cảm biến gas MQ-2 (docs/mqtt-topics.md, mục "Cảm biến gas MQ-2") ----
 static const char* GAS_CMD = "domisen/kitchen/gas/cmd";
 static const char* GAS_STATE = "domisen/kitchen/gas/state";
 
-// Mẫu đọc lần lượt theo danh sách rồi quay vòng, để thử việc lấy trung bình.
 struct SequenceAnalogInput : core::AnalogInput {
   uint16_t read() override {
     const uint16_t v = values[next % values.size()];
@@ -511,7 +501,6 @@ struct GasRig {
   GasSensorDevice gas;
   Hub hub{"guard", transport, clock, 5000};
 
-  // Ngưỡng bật 2000, ngưỡng tắt 1800, làm nóng 60 s, lấy mẫu 1 s, gửi 5 s, 8 mẫu (giá trị mặc định của Config).
   explicit GasRig(int offRaw = 1800) : gas("kitchen/gas", input, clock, {.onRaw = 2000, .offRaw = offRaw}) {
     hub.add(gas);
     hub.begin();
@@ -527,7 +516,7 @@ struct GasRig {
   }
 };
 
-void test_gas_dang_lam_nong_state_null_va_chua_doc() {
+void test_gas_warming_up_is_null_and_not_read() {
   GasRig r;
   r.transport.simulateConnect();
   r.clock.advance(59999);
@@ -539,7 +528,7 @@ void test_gas_dang_lam_nong_state_null_va_chua_doc() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_gas_het_lam_nong_doc_8_mau_va_gui_ngay() {
+void test_gas_reads_8_samples_after_warm_up() {
   GasRig r;
   r.input.value = 500;
   r.connectAndWarmUp();
@@ -547,11 +536,11 @@ void test_gas_het_lam_nong_doc_8_mau_va_gui_ngay() {
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":500,\"alarm\":false}", r.transport.last(GAS_STATE)->payload.c_str());
 }
 
-void test_gas_ppm_raw_la_trung_binh_8_mau() {
+void test_gas_ppm_raw_is_average_of_8() {
   FakeTransport transport;
   FakeClock clock;
   SequenceAnalogInput input;
-  input.values = {0, 100, 200, 300, 400, 500, 600, 700};  // trung bình 350
+  input.values = {0, 100, 200, 300, 400, 500, 600, 700};
   GasSensorDevice gas("kitchen/gas", input, clock, {.onRaw = 2000, .offRaw = 1800});
   Hub hub{"guard", transport, clock, 5000};
   hub.add(gas);
@@ -562,64 +551,64 @@ void test_gas_ppm_raw_la_trung_binh_8_mau() {
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":350,\"alarm\":false}", transport.last(GAS_STATE)->payload.c_str());
 }
 
-void test_gas_alarm_bat_dung_nguong_va_gui_ngay() {
+void test_gas_alarm_turns_on_at_threshold_and_publishes() {
   GasRig r;
   r.input.value = 500;
   r.connectAndWarmUp();
   const int before = r.transport.count(GAS_STATE);
   r.input.value = 1999;
   r.step();
-  TEST_ASSERT_EQUAL(before, r.transport.count(GAS_STATE));  // chưa tới ngưỡng, chưa tới chu kỳ gửi 5 s
+  TEST_ASSERT_EQUAL(before, r.transport.count(GAS_STATE));
   r.input.value = 2000;
   r.step();
-  TEST_ASSERT_EQUAL(before + 1, r.transport.count(GAS_STATE));  // alarm đổi thì gửi ngay
+  TEST_ASSERT_EQUAL(before + 1, r.transport.count(GAS_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":2000,\"alarm\":true}", r.transport.last(GAS_STATE)->payload.c_str());
   TEST_ASSERT_TRUE(r.gas.alarm());
 }
 
-void test_gas_alarm_co_tre_khong_nhap_nhay_quanh_nguong() {
+void test_gas_alarm_does_not_flicker() {
   GasRig r;
   r.input.value = 2100;
   r.connectAndWarmUp();
   TEST_ASSERT_TRUE(r.gas.alarm());
-  r.input.value = 1900;  // giữa hai ngưỡng: vẫn báo động
+  r.input.value = 1900;
   r.step();
   TEST_ASSERT_TRUE(r.gas.alarm());
   r.input.value = 1801;
   r.step();
   TEST_ASSERT_TRUE(r.gas.alarm());
   const int before = r.transport.count(GAS_STATE);
-  r.input.value = 1799;  // xuống dưới ngưỡng tắt
+  r.input.value = 1799;
   r.step();
   TEST_ASSERT_FALSE(r.gas.alarm());
   TEST_ASSERT_EQUAL(before + 1, r.transport.count(GAS_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":1799,\"alarm\":false}", r.transport.last(GAS_STATE)->payload.c_str());
-  r.input.value = 1900;  // lên lại giữa hai ngưỡng: chưa tự bật
+  r.input.value = 1900;
   r.step();
   TEST_ASSERT_FALSE(r.gas.alarm());
 }
 
-void test_gas_lay_mau_moi_giay_va_gui_moi_5_giay_khi_alarm_khong_doi() {
+void test_gas_samples_every_second_publishes_every_5s() {
   GasRig r;
   r.input.value = 500;
   r.connectAndWarmUp();
   const int reads = r.input.reads;
   const int sent = r.transport.count(GAS_STATE);
   r.step(500);
-  TEST_ASSERT_EQUAL(reads, r.input.reads);  // chưa đủ 1 giây
+  TEST_ASSERT_EQUAL(reads, r.input.reads);
   r.step(500);
   TEST_ASSERT_EQUAL(reads + 8, r.input.reads);
   r.step();
   r.step();
   r.step();
-  TEST_ASSERT_EQUAL(sent, r.transport.count(GAS_STATE));  // mới 4 giây sau lần gửi đầu
+  TEST_ASSERT_EQUAL(sent, r.transport.count(GAS_STATE));
   r.input.value = 520;
-  r.step();  // đúng 5 giây sau lần gửi đầu
+  r.step();
   TEST_ASSERT_EQUAL(sent + 1, r.transport.count(GAS_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":520,\"alarm\":false}", r.transport.last(GAS_STATE)->payload.c_str());
 }
 
-void test_gas_chi_doc_khong_nhan_lenh() {
+void test_gas_is_read_only() {
   GasRig r;
   r.input.value = 500;
   r.connectAndWarmUp();
@@ -631,7 +620,7 @@ void test_gas_chi_doc_khong_nhan_lenh() {
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(GAS_STATE));
 }
 
-void test_gas_noi_lai_gui_lai_state_hien_tai() {
+void test_gas_resends_state_on_reconnect() {
   GasRig r;
   r.input.value = 2300;
   r.connectAndWarmUp();
@@ -641,24 +630,23 @@ void test_gas_noi_lai_gui_lai_state_hien_tai() {
   TEST_ASSERT_TRUE(r.transport.last(GAS_STATE)->retain);
 }
 
-void test_gas_nguong_tat_cao_hon_nguong_bat_bi_ep_bang_nguong_bat() {
-  GasRig r(2500);  // sai cấu hình: ngưỡng tắt cao hơn ngưỡng bật
+void test_gas_off_threshold_is_capped_at_on_threshold() {
+  GasRig r(2500);
   r.input.value = 2000;
   r.connectAndWarmUp();
   TEST_ASSERT_TRUE(r.gas.alarm());
   r.input.value = 1999;
   r.step();
-  TEST_ASSERT_FALSE(r.gas.alarm());  // không kẹt ở trạng thái báo động
+  TEST_ASSERT_FALSE(r.gas.alarm());
 }
 
-// ---- quy tắc an toàn khi có gas (docs/mqtt-topics.md, mục "Còi và quạt hút") ----
 static const char* BUZZER_CMD = "domisen/house/alarm/cmd";
 static const char* BUZZER_STATE = "domisen/house/alarm/state";
 static const char* FAN_HOOD_CMD = "domisen/kitchen/exhaust-fan/cmd";
 static const char* FAN_HOOD_STATE = "domisen/kitchen/exhaust-fan/state";
 static const char* FAN_HOOD_ERROR = "domisen/kitchen/exhaust-fan/error";
 
-void test_switch_setOn_tu_board_doi_output_va_bao_hub_gui_state_mot_lan() {
+void test_switch_set_on_from_board_publishes_once() {
   FakeDigitalOutput out;
   SwitchDevice device("house/alarm", out);
   device.begin();
@@ -668,11 +656,11 @@ void test_switch_setOn_tu_board_doi_output_va_bao_hub_gui_state_mot_lan() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":true}", device.stateJson().c_str());
   TEST_ASSERT_TRUE(device.tick(1));
   TEST_ASSERT_FALSE(device.tick(2));
-  device.setOn(true);  // không đổi thì không cần gửi lại
+  device.setOn(true);
   TEST_ASSERT_FALSE(device.tick(3));
 }
 
-void test_switch_khoa_tu_choi_lenh_tat_nhung_nhan_lenh_bat_va_mo_khoa_thi_tat_duoc() {
+void test_switch_lock_refuses_off_until_unlocked() {
   FakeDigitalOutput out;
   SwitchDevice device("kitchen/exhaust-fan", out);
   device.begin();
@@ -700,7 +688,6 @@ struct GasSafetyRig {
   GasSafety safety;
   Hub hub{"guard", transport, clock, 5000};
 
-  // Ngưỡng bật 2000, ngưỡng tắt 1800 (xem GasRig).
   GasSafetyRig()
       : buzzer("house/alarm", buzzerOut),
         fan("kitchen/exhaust-fan", fanOut),
@@ -716,7 +703,7 @@ struct GasSafetyRig {
     input.value = value;
     clock.advance(60000);
     hub.loop();
-    hub.loop();  // vòng sau gửi state của hai công tắc vừa bị code trên board đổi
+    hub.loop();
   }
   void step(uint16_t value, uint32_t ms = 1000) {
     input.value = value;
@@ -726,7 +713,7 @@ struct GasSafetyRig {
   }
 };
 
-void test_gas_an_toan_co_gas_bat_con_va_quat_hut_va_gui_state() {
+void test_gas_safety_turns_on_buzzer_and_exhaust_fan() {
   GasSafetyRig r;
   r.transport.simulateConnect();
   r.warmUpAndStep(2500);
@@ -738,11 +725,11 @@ void test_gas_an_toan_co_gas_bat_con_va_quat_hut_va_gui_state() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":true}", r.transport.last(FAN_HOOD_STATE)->payload.c_str());
 }
 
-void test_gas_an_toan_het_gas_tat_ca_hai_va_bo_khoa() {
+void test_gas_safety_clears_both_and_unlocks() {
   GasSafetyRig r;
   r.transport.simulateConnect();
   r.warmUpAndStep(2500);
-  r.step(1900);  // gas loãng dần nhưng chưa xuống dưới ngưỡng tắt 1800: vẫn báo động
+  r.step(1900);
   TEST_ASSERT_TRUE(r.fanOut.last);
   r.step(1799);
   TEST_ASSERT_FALSE(r.gas.alarm());
@@ -750,13 +737,13 @@ void test_gas_an_toan_het_gas_tat_ca_hai_va_bo_khoa() {
   TEST_ASSERT_FALSE(r.fanOut.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false}", r.transport.last(BUZZER_STATE)->payload.c_str());
   TEST_ASSERT_EQUAL_STRING("{\"on\":false}", r.transport.last(FAN_HOOD_STATE)->payload.c_str());
-  r.transport.simulateMessage(FAN_HOOD_CMD, "{\"on\":true}");  // hết gas: quạt hút lại điều khiển như thường
+  r.transport.simulateMessage(FAN_HOOD_CMD, "{\"on\":true}");
   r.transport.simulateMessage(FAN_HOOD_CMD, "{\"on\":false}");
   TEST_ASSERT_FALSE(r.fanOut.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false}", r.transport.last(FAN_HOOD_STATE)->payload.c_str());
 }
 
-void test_gas_an_toan_dang_bao_dong_tu_choi_lenh_tat_quat_hut() {
+void test_gas_safety_refuses_fan_off_during_alarm() {
   GasSafetyRig r;
   r.transport.simulateConnect();
   r.warmUpAndStep(2500);
@@ -768,51 +755,50 @@ void test_gas_an_toan_dang_bao_dong_tu_choi_lenh_tat_quat_hut() {
   TEST_ASSERT_FALSE(error->retain);
   TEST_ASSERT_EQUAL_STRING("{\"error\":\"đang có gas, không tắt quạt hút được\"}", error->payload.c_str());
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(FAN_HOOD_STATE));
-  r.transport.simulateMessage(FAN_HOOD_CMD, "{\"on\":true}");  // lệnh bật vẫn nhận
+  r.transport.simulateMessage(FAN_HOOD_CMD, "{\"on\":true}");
   TEST_ASSERT_TRUE(r.fanOut.last);
 }
 
-void test_gas_an_toan_tat_tieng_coi_khong_tu_bat_lai_cho_toi_lan_bao_dong_sau() {
+void test_gas_safety_silenced_buzzer_stays_silent_until_next_alarm() {
   GasSafetyRig r;
   r.transport.simulateConnect();
   r.warmUpAndStep(2500);
   TEST_ASSERT_TRUE(r.buzzerOut.last);
-  r.transport.simulateMessage(BUZZER_CMD, "{\"on\":false}");  // tắt tiếng được
+  r.transport.simulateMessage(BUZZER_CMD, "{\"on\":false}");
   TEST_ASSERT_FALSE(r.buzzerOut.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false}", r.transport.last(BUZZER_STATE)->payload.c_str());
   r.step(2600);
   r.step(2700);
   TEST_ASSERT_TRUE(r.gas.alarm());
-  TEST_ASSERT_FALSE(r.buzzerOut.last);  // gas vẫn còn nhưng còi không tự bật lại
-  TEST_ASSERT_TRUE(r.fanOut.last);      // quạt hút vẫn chạy
-  r.step(100);                          // hết gas
+  TEST_ASSERT_FALSE(r.buzzerOut.last);
+  TEST_ASSERT_TRUE(r.fanOut.last);
+  r.step(100);
   TEST_ASSERT_FALSE(r.gas.alarm());
   TEST_ASSERT_FALSE(r.fanOut.last);
-  r.step(2500);                         // báo động lần sau: còi kêu lại
+  r.step(2500);
   TEST_ASSERT_TRUE(r.gas.alarm());
   TEST_ASSERT_TRUE(r.buzzerOut.last);
   TEST_ASSERT_TRUE(r.fanOut.last);
 }
 
-void test_gas_an_toan_mat_ket_noi_van_bat_con_va_quat_hut_roi_gui_state_khi_noi_lai() {
+void test_gas_safety_works_offline_and_reports_on_reconnect() {
   GasSafetyRig r;
   r.transport.simulateConnect();
-  r.transport.simulateDisconnect();  // mất mạng, quy tắc an toàn vẫn phải chạy
+  r.transport.simulateDisconnect();
   const int publishedBefore = static_cast<int>(r.transport.published.size());
   r.warmUpAndStep(2500);
   TEST_ASSERT_TRUE(r.input.reads > 0);
   TEST_ASSERT_TRUE(r.gas.alarm());
   TEST_ASSERT_TRUE(r.buzzerOut.last);
   TEST_ASSERT_TRUE(r.fanOut.last);
-  TEST_ASSERT_EQUAL(publishedBefore, static_cast<int>(r.transport.published.size()));  // offline: chưa gửi được gì
+  TEST_ASSERT_EQUAL(publishedBefore, static_cast<int>(r.transport.published.size()));
   r.transport.simulateConnect();
   TEST_ASSERT_EQUAL_STRING("{\"on\":true}", r.transport.last(BUZZER_STATE)->payload.c_str());
   TEST_ASSERT_EQUAL_STRING("{\"on\":true}", r.transport.last(FAN_HOOD_STATE)->payload.c_str());
   TEST_ASSERT_EQUAL_STRING("{\"ppm_raw\":2500,\"alarm\":true}", r.transport.last(GAS_STATE)->payload.c_str());
 }
 
-void test_gas_an_toan_chi_thiet_bi_an_toan_chay_khi_mat_ket_noi() {
-  // Cảm biến khí hậu không chạy lúc mất kết nối (test_khi_hau_mat_ket_noi_thi_khong_do); chỉ thiết bị runsOffline() mới được tick.
+void test_only_safety_devices_run_offline() {
   GasSafetyRig r;
   r.transport.simulateConnect();
   r.transport.simulateDisconnect();
@@ -822,7 +808,6 @@ void test_gas_an_toan_chi_thiet_bi_an_toan_chay_khi_mat_ket_noi() {
   TEST_ASSERT_EQUAL(8, r.input.reads);
 }
 
-// ---- cảm biến mưa đọc chân AO (docs/mqtt-topics.md, mục "Cảm biến hai trạng thái") ----
 static const char* RAIN_STATE = "domisen/balcony/rain/state";
 
 struct RainRig {
@@ -832,7 +817,6 @@ struct RainRig {
   RainSensorDevice sensor;
   Hub hub{"comfort", transport, clock, 5000};
 
-  // Ướt khi dưới 2500, khô khi đạt 3000; lấy mẫu 250 ms, xác nhận 1 s, gửi 10 s, 8 mẫu (mặc định của Config).
   RainRig() : sensor("balcony/rain", input, {.wetBelowRaw = 2500, .dryAtOrAboveRaw = 3000}) {
     hub.add(sensor);
     hub.begin();
@@ -849,7 +833,7 @@ struct RainRig {
   }
 };
 
-void test_mua_ao_chua_doc_state_null() {
+void test_rain_is_null_before_read() {
   RainRig r;
   r.transport.simulateConnect();
   const auto* state = r.transport.last(RAIN_STATE);
@@ -858,35 +842,35 @@ void test_mua_ao_chua_doc_state_null() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_mua_ao_doc_ngay_khi_noi_khi_kho() {
+void test_rain_reads_dry_on_connect() {
   RainRig r;
   r.connectAndRead(3900);
   TEST_ASSERT_EQUAL(8, r.input.reads);
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3900,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
 }
 
-void test_mua_ao_khoi_dong_khi_dang_uot_bao_mua_ngay() {
+void test_rain_reports_wet_at_boot() {
   RainRig r;
-  r.connectAndRead(1500);  // lần đọc đầu là trạng thái hiện tại, không đợi xác nhận
+  r.connectAndRead(1500);
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":1500,\"raining\":true}", r.transport.last(RAIN_STATE)->payload.c_str());
 }
 
-void test_mua_ao_uot_phai_giu_1_giay_moi_bao_mua() {
+void test_rain_needs_1s_of_wet() {
   RainRig r;
   r.connectAndRead(3900);
   const int before = r.transport.count(RAIN_STATE);
-  for (int index = 0; index < 4; ++index) r.step(1500);  // 250, 500, 750, 1000 ms từ lúc bắt đầu ướt: mới giữ 750 ms
+  for (int index = 0; index < 4; ++index) r.step(1500);
   TEST_ASSERT_EQUAL(before, r.transport.count(RAIN_STATE));
-  r.step(1500);  // đủ 1 s
+  r.step(1500);
   TEST_ASSERT_EQUAL(before + 1, r.transport.count(RAIN_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":1500,\"raining\":true}", r.transport.last(RAIN_STATE)->payload.c_str());
 }
 
-void test_mua_ao_nhieu_ngan_khong_bao_mua() {
+void test_rain_ignores_short_noise() {
   RainRig r;
   r.connectAndRead(3900);
   const int before = r.transport.count(RAIN_STATE);
-  r.step(1500);  // một mẫu ướt thoáng qua
+  r.step(1500);
   r.step(3900);
   r.step(3900);
   r.step(3900);
@@ -896,35 +880,34 @@ void test_mua_ao_nhieu_ngan_khong_bao_mua() {
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3900,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
 }
 
-void test_mua_ao_vung_giua_giu_nguyen_va_tat_khi_dat_nguong_kho() {
+void test_rain_holds_between_thresholds_and_clears_when_dry() {
   RainRig r;
-  r.connectAndRead(1500);  // đang mưa
-  for (int index = 0; index < 8; ++index) r.step(2800);  // giữa hai ngưỡng: không đổi, không gửi thêm
-  r.step(2800, 10000);  // đủ chu kỳ gửi: vẫn mưa
+  r.connectAndRead(1500);
+  for (int index = 0; index < 8; ++index) r.step(2800);
+  r.step(2800, 10000);
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":2800,\"raining\":true}", r.transport.last(RAIN_STATE)->payload.c_str());
-  for (int index = 0; index < 5; ++index) r.step(3000);  // đúng ngưỡng khô, giữ đủ 1 s
+  for (int index = 0; index < 5; ++index) r.step(3000);
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3000,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
 }
 
-void test_mua_ao_gui_dinh_ky_khi_khong_doi() {
+void test_rain_publishes_periodically() {
   RainRig r;
   r.connectAndRead(3900);
   const int before = r.transport.count(RAIN_STATE);
   r.step(3900, 9000);
   TEST_ASSERT_EQUAL(before, r.transport.count(RAIN_STATE));
-  r.step(3800, 1000);  // đủ 10 s: gửi lại kèm rain_raw mới
+  r.step(3800, 1000);
   TEST_ASSERT_EQUAL(before + 1, r.transport.count(RAIN_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"rain_raw\":3800,\"raining\":false}", r.transport.last(RAIN_STATE)->payload.c_str());
 }
 
-void test_mua_ao_khong_nhan_lenh() {
+void test_rain_accepts_no_command() {
   RainRig r;
   std::string error;
   TEST_ASSERT_FALSE(r.sensor.onCommand("{}", error));
   TEST_ASSERT_FALSE(error.empty());
 }
 
-// ---- cảm biến ánh sáng (docs/mqtt-topics.md, mục "Cảm biến ánh sáng") ----
 static const char* LIGHT_SENSOR_CMD = "domisen/living/light-sensor/cmd";
 static const char* LIGHT_SENSOR_STATE = "domisen/living/light-sensor/state";
 
@@ -935,7 +918,6 @@ struct LightSensorRig {
   LightSensorDevice sensor;
   Hub hub{"comfort", transport, clock, 5000};
 
-  // dark bật khi dưới 800, tắt khi đạt 1200; lấy mẫu 1 s, gửi 10 s, 8 mẫu (mặc định của Config).
   explicit LightSensorRig(bool aoFallsWhenBright = false, int brightAtOrAbove = 1200)
       : sensor("living/light-sensor", input,
                {.darkBelowRaw = 800, .brightAtOrAboveRaw = brightAtOrAbove, .aoFallsWhenBright = aoFallsWhenBright}) {
@@ -954,27 +936,27 @@ struct LightSensorRig {
   }
 };
 
-void test_anh_sang_chua_doc_state_null() {
+void test_light_sensor_is_null_before_read() {
   LightSensorRig r;
-  r.transport.simulateConnect();  // chưa tick nên chưa đọc lần nào
+  r.transport.simulateConnect();
   const auto* state = r.transport.last(LIGHT_SENSOR_STATE);
   TEST_ASSERT_NOT_NULL(state);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":null,\"dark\":false}", state->payload.c_str());
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_anh_sang_doc_ngay_khi_noi_8_mau_va_gui_state() {
+void test_light_sensor_reads_8_samples_on_connect() {
   LightSensorRig r;
   r.connectAndRead(2310);
   TEST_ASSERT_EQUAL(8, r.input.reads);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":2310,\"dark\":false}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
 }
 
-void test_anh_sang_light_raw_la_trung_binh_8_mau() {
+void test_light_sensor_raw_is_average_of_8() {
   FakeTransport transport;
   FakeClock clock;
   SequenceAnalogInput input;
-  input.values = {0, 100, 200, 300, 400, 500, 600, 700};  // trung bình 350
+  input.values = {0, 100, 200, 300, 400, 500, 600, 700};
   LightSensorDevice sensor("living/light-sensor", input, {.darkBelowRaw = 100, .brightAtOrAboveRaw = 200});
   Hub hub{"comfort", transport, clock, 5000};
   hub.add(sensor);
@@ -984,66 +966,66 @@ void test_anh_sang_light_raw_la_trung_binh_8_mau() {
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":350,\"dark\":false}", transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
 }
 
-void test_anh_sang_chuan_hoa_chieu_khi_ao_giam_luc_sang() {
-  LightSensorRig r(true);  // AO giảm khi sáng: đọc thô 1000 là khá sáng, light_raw = 4095 - 1000
+void test_light_sensor_inverts_when_ao_falls_in_light() {
+  LightSensorRig r(true);
   r.connectAndRead(1000);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":3095,\"dark\":false}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
-  r.step(4000);  // đọc thô 4000 là rất tối: light_raw = 95, dưới ngưỡng 800
+  r.step(4000);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":95,\"dark\":true}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
 }
 
-void test_anh_sang_dark_bat_dung_nguong_va_gui_ngay() {
+void test_light_sensor_dark_turns_on_at_threshold() {
   LightSensorRig r;
   r.connectAndRead(2000);
   const int before = r.transport.count(LIGHT_SENSOR_STATE);
-  r.step(800);  // đúng ngưỡng 800: chưa tối, chưa tới chu kỳ gửi 10 s
+  r.step(800);
   TEST_ASSERT_EQUAL(before, r.transport.count(LIGHT_SENSOR_STATE));
   r.step(799);
-  TEST_ASSERT_EQUAL(before + 1, r.transport.count(LIGHT_SENSOR_STATE));  // dark đổi thì gửi ngay
+  TEST_ASSERT_EQUAL(before + 1, r.transport.count(LIGHT_SENSOR_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":799,\"dark\":true}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
 }
 
-void test_anh_sang_dark_co_tre_khong_nhap_nhay_quanh_nguong() {
+void test_light_sensor_dark_does_not_flicker() {
   LightSensorRig r;
-  r.connectAndRead(500);  // tối ngay từ lần đọc đầu
+  r.connectAndRead(500);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":500,\"dark\":true}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
   const int before = r.transport.count(LIGHT_SENSOR_STATE);
-  r.step(1100);  // giữa hai ngưỡng: vẫn tối, dark không đổi nên chưa gửi
+  r.step(1100);
   TEST_ASSERT_EQUAL(before, r.transport.count(LIGHT_SENSOR_STATE));
   r.step(1199);
   TEST_ASSERT_EQUAL(before, r.transport.count(LIGHT_SENSOR_STATE));
-  r.step(1200);  // đạt ngưỡng sáng thì mới hết tối
+  r.step(1200);
   TEST_ASSERT_EQUAL(before + 1, r.transport.count(LIGHT_SENSOR_STATE));
 }
 
-void test_anh_sang_dark_tat_khi_dat_nguong_sang_roi_khong_tu_bat_o_giua() {
+void test_light_sensor_dark_clears_at_bright_and_holds() {
   LightSensorRig r;
   r.connectAndRead(500);
   const int before = r.transport.count(LIGHT_SENSOR_STATE);
-  r.step(1200);  // đạt ngưỡng sáng: hết tối
+  r.step(1200);
   TEST_ASSERT_EQUAL(before + 1, r.transport.count(LIGHT_SENSOR_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":1200,\"dark\":false}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
-  r.step(1000);  // lại giữa hai ngưỡng: chưa tự tối lại
+  r.step(1000);
   TEST_ASSERT_EQUAL(before + 1, r.transport.count(LIGHT_SENSOR_STATE));
 }
 
-void test_anh_sang_lay_mau_moi_giay_va_gui_moi_10_giay_khi_dark_khong_doi() {
+void test_light_sensor_samples_every_second_publishes_every_10s() {
   LightSensorRig r;
   r.connectAndRead(2000);
   const int reads = r.input.reads;
   const int sent = r.transport.count(LIGHT_SENSOR_STATE);
   r.step(2000, 500);
-  TEST_ASSERT_EQUAL(reads, r.input.reads);  // chưa đủ 1 giây
+  TEST_ASSERT_EQUAL(reads, r.input.reads);
   r.step(2000, 500);
   TEST_ASSERT_EQUAL(reads + 8, r.input.reads);
-  for (int i = 0; i < 8; ++i) r.step(2000);  // tới giây thứ 9 sau lần gửi đầu
+  for (int i = 0; i < 8; ++i) r.step(2000);
   TEST_ASSERT_EQUAL(sent, r.transport.count(LIGHT_SENSOR_STATE));
-  r.step(2050);  // đúng 10 giây
+  r.step(2050);
   TEST_ASSERT_EQUAL(sent + 1, r.transport.count(LIGHT_SENSOR_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":2050,\"dark\":false}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
 }
 
-void test_anh_sang_chi_doc_khong_nhan_lenh() {
+void test_light_sensor_is_read_only() {
   LightSensorRig r;
   r.connectAndRead(2000);
   const int stateCount = r.transport.count(LIGHT_SENSOR_STATE);
@@ -1054,7 +1036,7 @@ void test_anh_sang_chi_doc_khong_nhan_lenh() {
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(LIGHT_SENSOR_STATE));
 }
 
-void test_anh_sang_noi_lai_gui_lai_state_hien_tai() {
+void test_light_sensor_resends_state_on_reconnect() {
   LightSensorRig r;
   r.connectAndRead(500);
   r.transport.simulateDisconnect();
@@ -1063,7 +1045,7 @@ void test_anh_sang_noi_lai_gui_lai_state_hien_tai() {
   TEST_ASSERT_TRUE(r.transport.last(LIGHT_SENSOR_STATE)->retain);
 }
 
-void test_anh_sang_mat_ket_noi_thi_khong_lay_mau() {
+void test_light_sensor_does_not_sample_offline() {
   LightSensorRig r;
   r.transport.simulateConnect();
   r.transport.simulateDisconnect();
@@ -1073,15 +1055,14 @@ void test_anh_sang_mat_ket_noi_thi_khong_lay_mau() {
   TEST_ASSERT_EQUAL(0, r.input.reads);
 }
 
-void test_anh_sang_nguong_sang_thap_hon_nguong_toi_bi_ep_bang_nguong_toi() {
-  LightSensorRig r(false, 500);  // sai cấu hình: ngưỡng sáng 500 thấp hơn ngưỡng tối 800
+void test_light_sensor_bright_threshold_is_raised_to_dark() {
+  LightSensorRig r(false, 500);
   r.connectAndRead(700);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":700,\"dark\":true}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
-  r.step(800);  // tới 800 thì hết tối, không kẹt
+  r.step(800);
   TEST_ASSERT_EQUAL_STRING("{\"light_raw\":800,\"dark\":false}", r.transport.last(LIGHT_SENSOR_STATE)->payload.c_str());
 }
 
-// ---- cảm biến nhị phân ----
 static const char* SENSOR_CMD = "domisen/balcony/rain/cmd";
 static const char* SENSOR_STATE = "domisen/balcony/rain/state";
 
@@ -1098,7 +1079,7 @@ struct BinarySensorRig {
   }
 };
 
-void test_oled_khoi_dong_trong_va_gui_state_retain() {
+void test_oled_starts_blank_and_retains_state() {
   DisplayRig r;
   TEST_ASSERT_EQUAL_STRING("{\"text\":\"\"}", r.display.stateJson().c_str());
   TEST_ASSERT_EQUAL(0, r.screen.last.size());
@@ -1107,7 +1088,7 @@ void test_oled_khoi_dong_trong_va_gui_state_retain() {
   TEST_ASSERT_TRUE(r.transport.last(DISPLAY_STATE)->retain);
 }
 
-void test_oled_hien_thi_mot_dong_va_bon_dong_moi_dong_16_ky_tu() {
+void test_oled_shows_one_and_four_lines_of_16() {
   DisplayRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DISPLAY_CMD, "{\"text\":\"Xin chao\"}");
@@ -1122,7 +1103,7 @@ void test_oled_hien_thi_mot_dong_va_bon_dong_moi_dong_16_ky_tu() {
   TEST_ASSERT_EQUAL_STRING("Dong 4", r.screen.last[3].c_str());
 }
 
-void test_oled_tu_choi_lenh_sai_va_giu_nguyen_man_hinh() {
+void test_oled_bad_command_keeps_screen() {
   DisplayRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DISPLAY_CMD, "{\"text\":\"Xin chao\"}");
@@ -1130,7 +1111,6 @@ void test_oled_tu_choi_lenh_sai_va_giu_nguyen_man_hinh() {
   const std::string oldState = r.display.stateJson();
   const size_t oldHistory = r.screen.history.size();
 
-  // Mỗi lệnh sai báo đúng một lỗi riêng (không retain) và không đụng tới màn hình hay state.
   const struct {
     const char* command;
     const char* error;
@@ -1153,7 +1133,7 @@ void test_oled_tu_choi_lenh_sai_va_giu_nguyen_man_hinh() {
   TEST_ASSERT_EQUAL_STRING("Xin chao", r.screen.last[0].c_str());
 }
 
-void test_oled_hien_thi_tieng_viet_co_dau_va_gui_lai_dung_state() {
+void test_oled_shows_vietnamese_and_reports_it() {
   DisplayRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DISPLAY_CMD, "{\"text\":\"Đèn phòng khách\\nBật\"}");
@@ -1161,12 +1141,11 @@ void test_oled_hien_thi_tieng_viet_co_dau_va_gui_lai_dung_state() {
   TEST_ASSERT_EQUAL_STRING("Đèn phòng khách", r.screen.last[0].c_str());
   TEST_ASSERT_EQUAL_STRING("Bật", r.screen.last[1].c_str());
   TEST_ASSERT_EQUAL_STRING("{\"text\":\"Đèn phòng khách\\nBật\"}", r.transport.last(DISPLAY_STATE)->payload.c_str());
-  // Chữ có dấu viết bằng \u trong JSON cũng được nhận và hiện đúng.
   r.transport.simulateMessage(DISPLAY_CMD, "{\"text\":\"Xin ch\\u00e0o\"}");
   TEST_ASSERT_EQUAL_STRING("Xin chào", r.screen.last[0].c_str());
 }
 
-void test_oled_noi_lai_gui_lai_state_hien_tai() {
+void test_oled_resends_state_on_reconnect() {
   DisplayRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DISPLAY_CMD, "{\"text\":\"Dong 1\\nDong 2\"}");
@@ -1177,25 +1156,25 @@ void test_oled_noi_lai_gui_lai_state_hien_tai() {
   TEST_ASSERT_TRUE(r.transport.last(DISPLAY_STATE)->retain);
 }
 
-void test_cam_bien_nhi_phan_chua_doc_gui_null_va_lan_dau_nhan_ngay() {
+void test_binary_sensor_is_null_then_accepts_first_read() {
   BinarySensorRig r;
   r.transport.simulateConnect();
   TEST_ASSERT_EQUAL_STRING("{\"raining\":null}", r.transport.last(SENSOR_STATE)->payload.c_str());
   TEST_ASSERT_TRUE(r.transport.last(SENSOR_STATE)->retain);
 
-  r.hub.loop();  // lần đọc đầu được nhận ngay
+  r.hub.loop();
   TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", r.transport.last(SENSOR_STATE)->payload.c_str());
   TEST_ASSERT_EQUAL(2, r.transport.count(SENSOR_STATE));
 }
 
-void test_cam_bien_nhi_phan_chong_nhieu_va_nhan_gia_tri_on_dinh_sau_50ms() {
+void test_binary_sensor_accepts_stable_value_after_50ms() {
   BinarySensorRig r;
   r.transport.simulateConnect();
-  r.hub.loop();  // baseline false
+  r.hub.loop();
   int before = r.transport.count(SENSOR_STATE);
 
   r.input.value = true;
-  r.hub.loop();  // bắt đầu khoảng ổn định
+  r.hub.loop();
   r.clock.advance(49);
   r.hub.loop();
   TEST_ASSERT_EQUAL(before, r.transport.count(SENSOR_STATE));
@@ -1206,10 +1185,10 @@ void test_cam_bien_nhi_phan_chong_nhieu_va_nhan_gia_tri_on_dinh_sau_50ms() {
   TEST_ASSERT_EQUAL_STRING("{\"raining\":true}", r.transport.last(SENSOR_STATE)->payload.c_str());
 }
 
-void test_cam_bien_nhi_phan_bo_qua_nhieu_ngan_hon_50ms() {
+void test_binary_sensor_ignores_noise_under_50ms() {
   BinarySensorRig r;
   r.transport.simulateConnect();
-  r.hub.loop();  // baseline false
+  r.hub.loop();
   int before = r.transport.count(SENSOR_STATE);
 
   r.input.value = true;
@@ -1223,38 +1202,36 @@ void test_cam_bien_nhi_phan_bo_qua_nhieu_ngan_hon_50ms() {
   TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", r.transport.last(SENSOR_STATE)->payload.c_str());
 }
 
-void test_cam_bien_nhi_phan_active_low_dao_muc() {
+void test_binary_sensor_active_low_inverts() {
   FakeDigitalInput input;
-  input.value = false;  // LOW nghĩa là có mưa theo tài liệu
+  input.value = false;
   BinarySensorDevice rain("balcony/rain", "raining", input, true);
   TEST_ASSERT_TRUE(rain.tick(0));
   TEST_ASSERT_EQUAL_STRING("{\"raining\":true}", rain.stateJson().c_str());
 }
 
-// Cảm biến mưa dùng chống nhiễu 1 giây (docs/mqtt-topics.md): DO nhấp nháy khi nhỏ nước thì không báo.
-void test_cam_bien_nhi_phan_chong_nhieu_1_giay_cho_cam_bien_mua() {
+void test_binary_sensor_debounces_1s() {
   FakeDigitalInput input;
-  input.value = true;  // HIGH: khô (activeLow nên là chưa mưa)
+  input.value = true;
   BinarySensorDevice rain("balcony/rain", "raining", input, true, 1000);
-  TEST_ASSERT_TRUE(rain.tick(0));  // lần đọc đầu nhận ngay
+  TEST_ASSERT_TRUE(rain.tick(0));
   TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", rain.stateJson().c_str());
 
-  input.value = false;  // LOW: ướt
-  TEST_ASSERT_FALSE(rain.tick(10));   // bắt đầu khoảng ổn định
-  input.value = true;                 // nhấp nháy trở lại khô trước khi đủ 1 giây
+  input.value = false;
+  TEST_ASSERT_FALSE(rain.tick(10));
+  input.value = true;
   TEST_ASSERT_FALSE(rain.tick(500));
   input.value = false;
-  TEST_ASSERT_FALSE(rain.tick(600));  // đếm lại từ 600
+  TEST_ASSERT_FALSE(rain.tick(600));
   TEST_ASSERT_FALSE(rain.tick(1599));
   TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", rain.stateJson().c_str());
-  TEST_ASSERT_TRUE(rain.tick(1600));  // đủ 1000 ms
+  TEST_ASSERT_TRUE(rain.tick(1600));
   TEST_ASSERT_EQUAL_STRING("{\"raining\":true}", rain.stateJson().c_str());
 }
 
-// Công tắc từ MC-38 (docs/mqtt-topics.md): HIGH là cửa sổ mở (nam châm xa hoặc dây rút ra), LOW là đóng.
 static const char* WINDOW_STATE = "domisen/bedroom/window/state";
 
-void test_cong_tac_tu_cua_so_high_la_mo_low_la_dong() {
+void test_window_contact_high_is_open() {
   FakeTransport transport;
   FakeClock clock;
   FakeDigitalInput input;
@@ -1262,23 +1239,22 @@ void test_cong_tac_tu_cua_so_high_la_mo_low_la_dong() {
   Hub hub{"guard", transport, clock, 5000};
   hub.add(window);
   hub.begin();
-  TEST_ASSERT_EQUAL_STRING("{\"open\":null}", window.stateJson().c_str());  // trước lần đọc đầu
-  input.value = true;                                                       // nam châm xa: mở
+  TEST_ASSERT_EQUAL_STRING("{\"open\":null}", window.stateJson().c_str());
+  input.value = true;
   transport.simulateConnect();
   hub.loop();
   TEST_ASSERT_EQUAL_STRING("{\"open\":true}", transport.last(WINDOW_STATE)->payload.c_str());
   TEST_ASSERT_TRUE(transport.last(WINDOW_STATE)->retain);
-  input.value = false;  // nam châm sát: đóng
+  input.value = false;
   hub.loop();
   clock.advance(49);
   hub.loop();
-  TEST_ASSERT_EQUAL_STRING("{\"open\":true}", transport.last(WINDOW_STATE)->payload.c_str());  // chưa đủ 50 ms
+  TEST_ASSERT_EQUAL_STRING("{\"open\":true}", transport.last(WINDOW_STATE)->payload.c_str());
   clock.advance(1);
   hub.loop();
   TEST_ASSERT_EQUAL_STRING("{\"open\":false}", transport.last(WINDOW_STATE)->payload.c_str());
 }
 
-// ---- chạm nút cảm ứng bật tắt đèn trần (docs/mqtt-topics.md, mục "Nút cảm ứng điều khiển đèn trần") ----
 static const char* WALL_BUTTON_STATE = "domisen/living/wall-button/state";
 
 struct TouchRig {
@@ -1297,14 +1273,14 @@ struct TouchRig {
     hub.begin();
     toggle.begin();
     input.value = firstReadWhileTouched;
-    hub.loop();  // lần đọc đầu của nút
+    hub.loop();
   }
   void setTouch(bool touched) {
     input.value = touched;
     hub.loop();
-    clock.advance(50);  // đủ thời gian chống nhiễu
+    clock.advance(50);
     hub.loop();
-    hub.loop();  // vòng sau mới gửi state của đèn (đèn được tick trước nút)
+    hub.loop();
   }
   void hold(uint32_t ms) {
     for (uint32_t t = 0; t < ms; t += 100) {
@@ -1314,31 +1290,31 @@ struct TouchRig {
   }
 };
 
-void test_cham_bat_den_dang_tat_va_gui_state() {
+void test_touch_turns_light_on() {
   TouchRig r;
   r.transport.simulateConnect();
   r.setTouch(true);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"level\":100}", r.transport.last(CEILING_STATE)->payload.c_str());
   TEST_ASSERT_TRUE(r.transport.last(CEILING_STATE)->retain);
-  TEST_ASSERT_EQUAL_STRING("{\"pressed\":true}", r.transport.last(WALL_BUTTON_STATE)->payload.c_str());  // state của nút không đổi
+  TEST_ASSERT_EQUAL_STRING("{\"pressed\":true}", r.transport.last(WALL_BUTTON_STATE)->payload.c_str());
 }
 
-void test_cham_tat_den_dang_bat_giu_muc_cu_va_bat_lai_dung_muc() {
+void test_touch_turns_light_off_and_keeps_level() {
   TouchRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(CEILING_CMD, "{\"on\":true,\"level\":40}");
-  r.setTouch(true);  // đang bật: tắt
+  r.setTouch(true);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"level\":40}", r.transport.last(CEILING_STATE)->payload.c_str());
-  r.setTouch(false);  // nhả tay: không đổi
+  r.setTouch(false);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"level\":40}", r.transport.last(CEILING_STATE)->payload.c_str());
-  r.setTouch(true);  // đang tắt: bật lại đúng mức 40 (độ sáng thật theo gamma 2,2: 0,4^2,2 = 0,1332)
+  r.setTouch(true);
   TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"level\":40}", r.transport.last(CEILING_STATE)->payload.c_str());
   TEST_ASSERT_FLOAT_WITHIN(0.001f, 0.1332f, r.pwm.last);
 }
 
-void test_cham_giu_tay_khong_lap_lai() {
+void test_touch_hold_does_not_repeat() {
   TouchRig r;
   r.transport.simulateConnect();
   r.setTouch(true);
@@ -1348,12 +1324,12 @@ void test_cham_giu_tay_khong_lap_lai() {
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
 }
 
-void test_cham_nhieu_ngan_duoi_chong_nhieu_khong_doi_den() {
+void test_touch_ignores_noise() {
   TouchRig r;
   r.transport.simulateConnect();
   r.input.value = true;
   r.hub.loop();
-  r.clock.advance(49);  // chưa đủ 50 ms
+  r.clock.advance(49);
   r.input.value = false;
   r.hub.loop();
   r.clock.advance(100);
@@ -1363,19 +1339,19 @@ void test_cham_nhieu_ngan_duoi_chong_nhieu_khong_doi_den() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"level\":100}", r.ceiling.stateJson().c_str());
 }
 
-void test_cham_lan_doc_dau_dang_cham_khong_doi_den() {
-  TouchRig r(true);  // tay đang đặt trên nút lúc cấp điện
+void test_touch_ignores_first_read() {
+  TouchRig r(true);
   r.transport.simulateConnect();
   r.hold(1000);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"level\":100}", r.ceiling.stateJson().c_str());
-  r.setTouch(false);  // nhả tay: vẫn không đổi
-  r.setTouch(true);   // chạm lần sau mới là một lần chạm
+  r.setTouch(false);
+  r.setTouch(true);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
 }
 
-void test_cham_mat_ket_noi_van_doi_den_roi_noi_lai_gui_state_mot_lan() {
-  TouchRig r;  // chưa nối broker
+void test_touch_works_offline_and_reports_once() {
+  TouchRig r;
   r.setTouch(true);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
   TEST_ASSERT_EQUAL(0, r.transport.count(CEILING_STATE));
@@ -1384,24 +1360,24 @@ void test_cham_mat_ket_noi_van_doi_den_roi_noi_lai_gui_state_mot_lan() {
   TEST_ASSERT_EQUAL_STRING("{\"on\":true,\"level\":100}", r.transport.last(CEILING_STATE)->payload.c_str());
   r.hub.loop();
   r.hub.loop();
-  TEST_ASSERT_EQUAL(1, r.transport.count(CEILING_STATE));  // không gửi lặp
+  TEST_ASSERT_EQUAL(1, r.transport.count(CEILING_STATE));
 }
 
-void test_cham_xen_ke_lenh_mqtt_state_luon_dung_voi_den_that() {
+void test_touch_and_commands_keep_state_accurate() {
   TouchRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(CEILING_CMD, "{\"on\":true}");
-  r.setTouch(true);   // chạm: tắt
+  r.setTouch(true);
   r.setTouch(false);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"level\":100}", r.transport.last(CEILING_STATE)->payload.c_str());
-  r.transport.simulateMessage(CEILING_CMD, "{\"on\":true}");  // lệnh đến sau: bật
+  r.transport.simulateMessage(CEILING_CMD, "{\"on\":true}");
   TEST_ASSERT_EQUAL_FLOAT(1.0f, r.pwm.last);
-  r.setTouch(true);  // chạm: tắt
+  r.setTouch(true);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, r.pwm.last);
   TEST_ASSERT_EQUAL_STRING("{\"on\":false,\"level\":100}", r.transport.last(CEILING_STATE)->payload.c_str());
 }
 
-void test_cam_bien_nhi_phan_chi_doc_va_khong_doi_state_khi_nhan_lenh() {
+void test_binary_sensor_is_read_only() {
   BinarySensorRig r;
   r.transport.simulateConnect();
   r.hub.loop();
@@ -1416,7 +1392,7 @@ void test_cam_bien_nhi_phan_chi_doc_va_khong_doi_state_khi_nhan_lenh() {
   TEST_ASSERT_EQUAL_STRING("{\"raining\":false}", r.sensor.stateJson().c_str());
 }
 
-void test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai() {
+void test_binary_sensor_resends_state_on_reconnect() {
   BinarySensorRig r;
   r.transport.simulateConnect();
   r.hub.loop();
@@ -1430,7 +1406,6 @@ void test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai() {
   TEST_ASSERT_TRUE(r.transport.last(SENSOR_STATE)->retain);
 }
 
-// ---- servo hai vị trí: cửa chính (guard, GPIO4), closed 0 độ, open 90 độ ----
 static const char* DOOR_CMD = "domisen/entrance/door/cmd";
 static const char* DOOR_STATE = "domisen/entrance/door/state";
 static const char* DOOR_ERROR = "domisen/entrance/door/error";
@@ -1449,7 +1424,7 @@ struct DoorRig {
   }
 };
 
-void test_servo_danh_sach_rong_khong_lam_gi_va_bao_loi() {
+void test_empty_position_list_does_nothing_and_errors() {
   FakeTransport transport;
   FakeClock clock;
   FakePwm pwm;
@@ -1463,9 +1438,9 @@ void test_servo_danh_sach_rong_khong_lam_gi_va_bao_loi() {
   TEST_ASSERT_EQUAL_STRING("{}", transport.last(DOOR_STATE)->payload.c_str());
 }
 
-void test_cua_khoi_dong_o_vi_tri_dau_tien() {
+void test_door_starts_at_first_position() {
   DoorRig r;
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, r.pwm.last);  // closed = 0 độ
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.025f, r.pwm.last);
   r.transport.simulateConnect();
   const auto* state = r.transport.last(DOOR_STATE);
   TEST_ASSERT_NOT_NULL(state);
@@ -1473,11 +1448,11 @@ void test_cua_khoi_dong_o_vi_tri_dau_tien() {
   TEST_ASSERT_TRUE(state->retain);
 }
 
-void test_cua_lenh_hop_le_chuyen_va_bao_state() {
+void test_door_valid_command_moves_and_reports() {
   DoorRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DOOR_CMD, "{\"position\":\"open\"}");
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, r.pwm.last);  // open = 90 độ
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, r.pwm.last);
   TEST_ASSERT_EQUAL_STRING("{\"position\":\"open\"}", r.transport.last(DOOR_STATE)->payload.c_str());
   TEST_ASSERT_TRUE(r.transport.last(DOOR_STATE)->retain);
   r.transport.simulateMessage(DOOR_CMD, "{\"position\":\"closed\"}");
@@ -1485,23 +1460,23 @@ void test_cua_lenh_hop_le_chuyen_va_bao_state() {
   TEST_ASSERT_EQUAL_STRING("{\"position\":\"closed\"}", r.transport.last(DOOR_STATE)->payload.c_str());
 }
 
-void test_cua_lenh_sai_bao_loi_va_giu_nguyen() {
+void test_door_bad_command_errors_and_holds() {
   DoorRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DOOR_CMD, "{\"position\":\"open\"}");
   int stateCount = r.transport.count(DOOR_STATE);
   size_t moves = r.pwm.history.size();
-  r.transport.simulateMessage(DOOR_CMD, "{\"position\":\"middle\"}");  // tên không có trong danh sách
+  r.transport.simulateMessage(DOOR_CMD, "{\"position\":\"middle\"}");
   const auto* err = r.transport.last(DOOR_ERROR);
   TEST_ASSERT_NOT_NULL(err);
   TEST_ASSERT_FALSE(err->retain);
   TEST_ASSERT_EQUAL_STRING(DOOR_ERROR_TEXT, err->payload.c_str());
-  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, r.pwm.last);  // vẫn ở open
-  TEST_ASSERT_EQUAL(moves, r.pwm.history.size());           // servo không động
+  TEST_ASSERT_FLOAT_WITHIN(0.00001f, 0.0725f, r.pwm.last);
+  TEST_ASSERT_EQUAL(moves, r.pwm.history.size());
   TEST_ASSERT_EQUAL(stateCount, r.transport.count(DOOR_STATE));
 }
 
-void test_cua_noi_lai_gui_lai_state() {
+void test_door_resends_state_on_reconnect() {
   DoorRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(DOOR_CMD, "{\"position\":\"open\"}");
@@ -1510,7 +1485,6 @@ void test_cua_noi_lai_gui_lai_state() {
   TEST_ASSERT_EQUAL_STRING("{\"position\":\"open\"}", r.transport.last(DOOR_STATE)->payload.c_str());
 }
 
-// ---- đầu đọc thẻ (sự kiện, không phải trạng thái) ----
 static const char* CARD_CMD = "domisen/entrance/card-reader/cmd";
 static const char* CARD_STATE = "domisen/entrance/card-reader/state";
 static const char* CARD_ERROR = "domisen/entrance/card-reader/error";
@@ -1529,7 +1503,7 @@ struct CardRig {
   }
 };
 
-void test_the_su_kien_dau_gui_khong_retain() {
+void test_card_event_is_not_retained() {
   CardRig r;
   r.reader.push("A3F2197C");
   r.hub.loop();
@@ -1539,54 +1513,54 @@ void test_the_su_kien_dau_gui_khong_retain() {
   TEST_ASSERT_FALSE(state->retain);
 }
 
-void test_the_noi_broker_khong_gui_state_the() {
-  CardRig r;  // vừa nối broker: không có tin card-reader/state nào
+void test_card_sends_no_state_on_connect() {
+  CardRig r;
   TEST_ASSERT_EQUAL(0, r.transport.count(CARD_STATE));
   r.reader.push("A3F2197C");
   r.hub.loop();
   TEST_ASSERT_EQUAL(1, r.transport.count(CARD_STATE));
 }
 
-void test_the_noi_lai_khong_gui_lai_uid_cu() {
+void test_card_does_not_resend_uid_on_reconnect() {
   CardRig r;
   r.reader.push("A3F2197C");
   r.hub.loop();
   r.transport.simulateDisconnect();
   r.transport.simulateConnect();
-  TEST_ASSERT_EQUAL(1, r.transport.count(CARD_STATE));  // chỉ lần quẹt, không gửi lại lúc nối lại
-}
-
-void test_the_giu_tren_dau_doc_khong_lap_trong_2_giay() {
-  CardRig r;
-  r.reader.push("A3F2197C");
-  r.hub.loop();  // t = 0: gửi
-  for (int i = 0; i < 3; i++) {
-    r.clock.advance(500);
-    r.reader.push("A3F2197C");  // đầu đọc vẫn báo cùng thẻ
-    r.hub.loop();               // t = 500, 1000, 1500
-  }
-  r.clock.advance(499);
-  r.reader.push("A3F2197C");
-  r.hub.loop();  // t = 1999
   TEST_ASSERT_EQUAL(1, r.transport.count(CARD_STATE));
 }
 
-void test_the_giu_tren_dau_doc_gui_lai_sau_dung_2_giay() {
+void test_held_card_does_not_repeat_within_2s() {
   CardRig r;
   r.reader.push("A3F2197C");
-  r.hub.loop();  // t = 0
+  r.hub.loop();
+  for (int i = 0; i < 3; i++) {
+    r.clock.advance(500);
+    r.reader.push("A3F2197C");
+    r.hub.loop();
+  }
+  r.clock.advance(499);
+  r.reader.push("A3F2197C");
+  r.hub.loop();
+  TEST_ASSERT_EQUAL(1, r.transport.count(CARD_STATE));
+}
+
+void test_held_card_repeats_after_2s() {
+  CardRig r;
+  r.reader.push("A3F2197C");
+  r.hub.loop();
   r.clock.advance(1999);
   r.reader.push("A3F2197C");
   r.hub.loop();
   TEST_ASSERT_EQUAL(1, r.transport.count(CARD_STATE));
   r.clock.advance(1);
   r.reader.push("A3F2197C");
-  r.hub.loop();  // t = 2000
+  r.hub.loop();
   TEST_ASSERT_EQUAL(2, r.transport.count(CARD_STATE));
   TEST_ASSERT_EQUAL_STRING("{\"uid\":\"A3F2197C\"}", r.transport.last(CARD_STATE)->payload.c_str());
 }
 
-void test_the_khac_gui_ngay() {
+void test_different_card_is_sent_at_once() {
   CardRig r;
   r.reader.push("A3F2197C");
   r.hub.loop();
@@ -1597,21 +1571,21 @@ void test_the_khac_gui_ngay() {
   TEST_ASSERT_EQUAL_STRING("{\"uid\":\"04B1C2D3E4F5A6\"}", r.transport.last(CARD_STATE)->payload.c_str());
 }
 
-void test_the_roi_di_roi_quet_lai_gui_ngay() {
+void test_card_removed_and_returned_is_sent() {
   CardRig r;
   r.reader.push("A3F2197C");
   r.hub.loop();
   r.clock.advance(100);
-  r.reader.pushEmpty();  // thẻ rời đi
+  r.reader.pushEmpty();
   r.hub.loop();
   TEST_ASSERT_EQUAL(1, r.transport.count(CARD_STATE));
   r.clock.advance(100);
-  r.reader.push("A3F2197C");  // quẹt lại, mới 200 ms
+  r.reader.push("A3F2197C");
   r.hub.loop();
   TEST_ASSERT_EQUAL(2, r.transport.count(CARD_STATE));
 }
 
-void test_the_khong_co_the_thi_khong_gui() {
+void test_no_card_sends_nothing() {
   CardRig r;
   r.reader.pushEmpty();
   r.hub.loop();
@@ -1620,7 +1594,7 @@ void test_the_khong_co_the_thi_khong_gui() {
   TEST_ASSERT_EQUAL(0, r.transport.count(CARD_STATE));
 }
 
-void test_the_mat_ket_noi_thi_khong_doc() {
+void test_card_is_not_read_offline() {
   CardRig r;
   r.transport.simulateDisconnect();
   r.reader.push("A3F2197C");
@@ -1628,7 +1602,7 @@ void test_the_mat_ket_noi_thi_khong_doc() {
   TEST_ASSERT_EQUAL(0, r.reader.polls);
 }
 
-void test_the_chi_doc_khong_nhan_lenh() {
+void test_card_reader_is_read_only() {
   CardRig r;
   r.transport.simulateMessage(CARD_CMD, "{\"on\":true}");
   const auto* err = r.transport.last(CARD_ERROR);
@@ -1638,8 +1612,7 @@ void test_the_chi_doc_khong_nhan_lenh() {
   TEST_ASSERT_EQUAL(0, r.transport.count(CARD_STATE));
 }
 
-// Thêm đầu đọc thẻ vào Hub không đổi hành vi của đèn, quạt, DHT22: vẫn retain và vẫn gửi lại lúc nối lại.
-void test_the_khong_doi_hanh_vi_cua_thiet_bi_khac() {
+void test_card_reader_does_not_affect_other_devices() {
   FakeTransport transport;
   FakeClock clock;
   FakePwm pwm;
@@ -1673,7 +1646,6 @@ void test_the_khong_doi_hanh_vi_cua_thiet_bi_khac() {
   TEST_ASSERT_EQUAL(0, transport.count(CARD_STATE));
 }
 
-// ---- còi và quạt hút trên board guard ----
 static const char* ALARM_CMD = "domisen/house/alarm/cmd";
 static const char* ALARM_STATE = "domisen/house/alarm/state";
 static const char* EXHAUST_FAN_CMD = "domisen/kitchen/exhaust-fan/cmd";
@@ -1697,7 +1669,7 @@ struct GuardSwitchRig {
   }
 };
 
-void test_guard_coi_va_quat_hut_dang_ky_dung_topic_khoi_dong_tat_va_gui_state() {
+void test_guard_outputs_subscribe_and_start_off() {
   GuardSwitchRig r;
   TEST_ASSERT_EQUAL(3, r.transport.subscriptions.size());
   TEST_ASSERT_EQUAL_STRING("domisen/node/guard/ping", r.transport.subscriptions[0].c_str());
@@ -1713,7 +1685,7 @@ void test_guard_coi_va_quat_hut_dang_ky_dung_topic_khoi_dong_tat_va_gui_state() 
   TEST_ASSERT_TRUE(r.transport.last(EXHAUST_FAN_STATE)->retain);
 }
 
-void test_guard_coi_va_quat_hut_bat_tat_va_gui_state_dung_topic() {
+void test_guard_outputs_switch_and_report() {
   GuardSwitchRig r;
   r.transport.simulateConnect();
   r.transport.simulateMessage(ALARM_CMD, "{\"on\":true}");
@@ -1733,113 +1705,113 @@ void test_guard_coi_va_quat_hut_bat_tat_va_gui_state_dung_topic() {
 
 int main() {
   UNITY_BEGIN();
-  RUN_TEST(test_cua_khoi_dong_o_vi_tri_dau_tien);
-  RUN_TEST(test_servo_danh_sach_rong_khong_lam_gi_va_bao_loi);
-  RUN_TEST(test_cua_lenh_hop_le_chuyen_va_bao_state);
-  RUN_TEST(test_cua_lenh_sai_bao_loi_va_giu_nguyen);
-  RUN_TEST(test_cua_noi_lai_gui_lai_state);
-  RUN_TEST(test_begin_dang_ky_topic_lenh_va_ping);
-  RUN_TEST(test_den_tat_luc_khoi_dong);
-  RUN_TEST(test_noi_broker_bao_online_va_trang_thai_retain);
-  RUN_TEST(test_lenh_dieu_khien_pwm_va_bao_lai_trang_thai);
-  RUN_TEST(test_quat_toc_do_tat_luc_khoi_dong);
-  RUN_TEST(test_quat_toc_do_lenh_cu_on_van_chay);
-  RUN_TEST(test_quat_toc_do_level_ra_duty_tuyen_tinh_tu_min);
-  RUN_TEST(test_quat_toc_do_dung_yen_len_muc_thap_thi_kick_start);
-  RUN_TEST(test_quat_toc_do_bat_lai_sau_khi_tat_thi_lai_kick);
-  RUN_TEST(test_quat_toc_do_doi_muc_trong_luc_da_thi_doi_muc_dich);
-  RUN_TEST(test_quat_toc_do_tat_trong_luc_da_thi_dung_han_va_khong_chay_lai);
-  RUN_TEST(test_quat_toc_do_len_het_ga_thi_khong_can_kick);
-  RUN_TEST(test_quat_toc_do_lenh_sai_bao_loi_va_giu_nguyen);
-  RUN_TEST(test_hai_den_doc_lap);
-  RUN_TEST(test_lenh_sai_bao_loi_va_khong_doi_trang_thai);
-  RUN_TEST(test_noi_lai_gui_lai_trang_thai_hien_tai);
-  RUN_TEST(test_ping_tra_pong);
-  RUN_TEST(test_topic_la_bi_bo_qua);
-  RUN_TEST(test_nhip_uptime);
-  RUN_TEST(test_uptime_khong_bi_dat_lai_khi_dong_ho_quay_vong);
-  RUN_TEST(test_mat_ket_noi_thi_khong_gui_uptime);
-  RUN_TEST(test_gas_dang_lam_nong_state_null_va_chua_doc);
-  RUN_TEST(test_gas_het_lam_nong_doc_8_mau_va_gui_ngay);
-  RUN_TEST(test_gas_ppm_raw_la_trung_binh_8_mau);
-  RUN_TEST(test_gas_alarm_bat_dung_nguong_va_gui_ngay);
-  RUN_TEST(test_gas_alarm_co_tre_khong_nhap_nhay_quanh_nguong);
-  RUN_TEST(test_gas_lay_mau_moi_giay_va_gui_moi_5_giay_khi_alarm_khong_doi);
-  RUN_TEST(test_gas_chi_doc_khong_nhan_lenh);
-  RUN_TEST(test_gas_noi_lai_gui_lai_state_hien_tai);
-  RUN_TEST(test_gas_nguong_tat_cao_hon_nguong_bat_bi_ep_bang_nguong_bat);
-  RUN_TEST(test_switch_setOn_tu_board_doi_output_va_bao_hub_gui_state_mot_lan);
-  RUN_TEST(test_switch_khoa_tu_choi_lenh_tat_nhung_nhan_lenh_bat_va_mo_khoa_thi_tat_duoc);
-  RUN_TEST(test_gas_an_toan_co_gas_bat_con_va_quat_hut_va_gui_state);
-  RUN_TEST(test_gas_an_toan_het_gas_tat_ca_hai_va_bo_khoa);
-  RUN_TEST(test_gas_an_toan_dang_bao_dong_tu_choi_lenh_tat_quat_hut);
-  RUN_TEST(test_gas_an_toan_tat_tieng_coi_khong_tu_bat_lai_cho_toi_lan_bao_dong_sau);
-  RUN_TEST(test_gas_an_toan_mat_ket_noi_van_bat_con_va_quat_hut_roi_gui_state_khi_noi_lai);
-  RUN_TEST(test_gas_an_toan_chi_thiet_bi_an_toan_chay_khi_mat_ket_noi);
-  RUN_TEST(test_anh_sang_chua_doc_state_null);
-  RUN_TEST(test_anh_sang_doc_ngay_khi_noi_8_mau_va_gui_state);
-  RUN_TEST(test_anh_sang_light_raw_la_trung_binh_8_mau);
-  RUN_TEST(test_anh_sang_chuan_hoa_chieu_khi_ao_giam_luc_sang);
-  RUN_TEST(test_anh_sang_dark_bat_dung_nguong_va_gui_ngay);
-  RUN_TEST(test_mua_ao_chua_doc_state_null);
-  RUN_TEST(test_mua_ao_doc_ngay_khi_noi_khi_kho);
-  RUN_TEST(test_mua_ao_khoi_dong_khi_dang_uot_bao_mua_ngay);
-  RUN_TEST(test_mua_ao_uot_phai_giu_1_giay_moi_bao_mua);
-  RUN_TEST(test_mua_ao_nhieu_ngan_khong_bao_mua);
-  RUN_TEST(test_mua_ao_vung_giua_giu_nguyen_va_tat_khi_dat_nguong_kho);
-  RUN_TEST(test_mua_ao_gui_dinh_ky_khi_khong_doi);
-  RUN_TEST(test_mua_ao_khong_nhan_lenh);
-  RUN_TEST(test_anh_sang_dark_co_tre_khong_nhap_nhay_quanh_nguong);
-  RUN_TEST(test_anh_sang_dark_tat_khi_dat_nguong_sang_roi_khong_tu_bat_o_giua);
-  RUN_TEST(test_anh_sang_lay_mau_moi_giay_va_gui_moi_10_giay_khi_dark_khong_doi);
-  RUN_TEST(test_anh_sang_chi_doc_khong_nhan_lenh);
-  RUN_TEST(test_anh_sang_noi_lai_gui_lai_state_hien_tai);
-  RUN_TEST(test_anh_sang_mat_ket_noi_thi_khong_lay_mau);
-  RUN_TEST(test_anh_sang_nguong_sang_thap_hon_nguong_toi_bi_ep_bang_nguong_toi);
-  RUN_TEST(test_khi_hau_do_ngay_khi_noi_va_gui_state_retain);
-  RUN_TEST(test_khi_hau_do_moi_10_giay);
-  RUN_TEST(test_khi_hau_doc_loi_gui_null);
-  RUN_TEST(test_khi_hau_mat_ket_noi_thi_khong_do);
-  RUN_TEST(test_khi_hau_chua_do_thi_state_la_null);
-  RUN_TEST(test_khi_hau_noi_lai_gui_lai_so_do_gan_nhat);
-  RUN_TEST(test_khi_hau_chi_doc_khong_nhan_lenh);
-  RUN_TEST(test_quat_tat_luc_khoi_dong);
-  RUN_TEST(test_quat_bat_tat_va_bao_lai_state);
-  RUN_TEST(test_quat_lenh_sai_bao_loi_va_giu_nguyen);
-  RUN_TEST(test_quat_noi_lai_gui_lai_state);
-  RUN_TEST(test_oled_khoi_dong_trong_va_gui_state_retain);
-  RUN_TEST(test_oled_hien_thi_mot_dong_va_bon_dong_moi_dong_16_ky_tu);
-  RUN_TEST(test_oled_tu_choi_lenh_sai_va_giu_nguyen_man_hinh);
-  RUN_TEST(test_oled_hien_thi_tieng_viet_co_dau_va_gui_lai_dung_state);
-  RUN_TEST(test_oled_noi_lai_gui_lai_state_hien_tai);
+  RUN_TEST(test_door_starts_at_first_position);
+  RUN_TEST(test_empty_position_list_does_nothing_and_errors);
+  RUN_TEST(test_door_valid_command_moves_and_reports);
+  RUN_TEST(test_door_bad_command_errors_and_holds);
+  RUN_TEST(test_door_resends_state_on_reconnect);
+  RUN_TEST(test_begin_subscribes_command_and_ping);
+  RUN_TEST(test_light_is_off_at_boot);
+  RUN_TEST(test_connect_publishes_online_and_retained_state);
+  RUN_TEST(test_command_drives_pwm_and_reports);
+  RUN_TEST(test_speed_fan_is_off_at_boot);
+  RUN_TEST(test_speed_fan_accepts_on_only_command);
+  RUN_TEST(test_speed_fan_level_maps_linearly_from_min);
+  RUN_TEST(test_speed_fan_kick_starts_from_stopped);
+  RUN_TEST(test_speed_fan_kicks_again_after_off);
+  RUN_TEST(test_speed_fan_level_change_during_kick_moves_target);
+  RUN_TEST(test_speed_fan_off_during_kick_stays_off);
+  RUN_TEST(test_speed_fan_full_power_needs_no_kick);
+  RUN_TEST(test_speed_fan_bad_command_errors_and_holds);
+  RUN_TEST(test_two_lights_are_independent);
+  RUN_TEST(test_bad_command_errors_without_changing_state);
+  RUN_TEST(test_reconnect_resends_current_state);
+  RUN_TEST(test_ping_answers_pong);
+  RUN_TEST(test_unknown_topic_is_ignored);
+  RUN_TEST(test_uptime_heartbeat);
+  RUN_TEST(test_uptime_survives_clock_wrap);
+  RUN_TEST(test_no_uptime_while_disconnected);
+  RUN_TEST(test_gas_warming_up_is_null_and_not_read);
+  RUN_TEST(test_gas_reads_8_samples_after_warm_up);
+  RUN_TEST(test_gas_ppm_raw_is_average_of_8);
+  RUN_TEST(test_gas_alarm_turns_on_at_threshold_and_publishes);
+  RUN_TEST(test_gas_alarm_does_not_flicker);
+  RUN_TEST(test_gas_samples_every_second_publishes_every_5s);
+  RUN_TEST(test_gas_is_read_only);
+  RUN_TEST(test_gas_resends_state_on_reconnect);
+  RUN_TEST(test_gas_off_threshold_is_capped_at_on_threshold);
+  RUN_TEST(test_switch_set_on_from_board_publishes_once);
+  RUN_TEST(test_switch_lock_refuses_off_until_unlocked);
+  RUN_TEST(test_gas_safety_turns_on_buzzer_and_exhaust_fan);
+  RUN_TEST(test_gas_safety_clears_both_and_unlocks);
+  RUN_TEST(test_gas_safety_refuses_fan_off_during_alarm);
+  RUN_TEST(test_gas_safety_silenced_buzzer_stays_silent_until_next_alarm);
+  RUN_TEST(test_gas_safety_works_offline_and_reports_on_reconnect);
+  RUN_TEST(test_only_safety_devices_run_offline);
+  RUN_TEST(test_light_sensor_is_null_before_read);
+  RUN_TEST(test_light_sensor_reads_8_samples_on_connect);
+  RUN_TEST(test_light_sensor_raw_is_average_of_8);
+  RUN_TEST(test_light_sensor_inverts_when_ao_falls_in_light);
+  RUN_TEST(test_light_sensor_dark_turns_on_at_threshold);
+  RUN_TEST(test_rain_is_null_before_read);
+  RUN_TEST(test_rain_reads_dry_on_connect);
+  RUN_TEST(test_rain_reports_wet_at_boot);
+  RUN_TEST(test_rain_needs_1s_of_wet);
+  RUN_TEST(test_rain_ignores_short_noise);
+  RUN_TEST(test_rain_holds_between_thresholds_and_clears_when_dry);
+  RUN_TEST(test_rain_publishes_periodically);
+  RUN_TEST(test_rain_accepts_no_command);
+  RUN_TEST(test_light_sensor_dark_does_not_flicker);
+  RUN_TEST(test_light_sensor_dark_clears_at_bright_and_holds);
+  RUN_TEST(test_light_sensor_samples_every_second_publishes_every_10s);
+  RUN_TEST(test_light_sensor_is_read_only);
+  RUN_TEST(test_light_sensor_resends_state_on_reconnect);
+  RUN_TEST(test_light_sensor_does_not_sample_offline);
+  RUN_TEST(test_light_sensor_bright_threshold_is_raised_to_dark);
+  RUN_TEST(test_climate_reads_on_connect_and_retains);
+  RUN_TEST(test_climate_reads_every_10s);
+  RUN_TEST(test_climate_read_error_publishes_null);
+  RUN_TEST(test_climate_does_not_read_offline);
+  RUN_TEST(test_climate_is_null_before_read);
+  RUN_TEST(test_climate_resends_last_reading);
+  RUN_TEST(test_climate_is_read_only);
+  RUN_TEST(test_switch_is_off_at_boot);
+  RUN_TEST(test_switch_toggles_and_reports);
+  RUN_TEST(test_switch_bad_command_errors_and_holds);
+  RUN_TEST(test_switch_resends_state_on_reconnect);
+  RUN_TEST(test_oled_starts_blank_and_retains_state);
+  RUN_TEST(test_oled_shows_one_and_four_lines_of_16);
+  RUN_TEST(test_oled_bad_command_keeps_screen);
+  RUN_TEST(test_oled_shows_vietnamese_and_reports_it);
+  RUN_TEST(test_oled_resends_state_on_reconnect);
 
-  RUN_TEST(test_cam_bien_nhi_phan_chua_doc_gui_null_va_lan_dau_nhan_ngay);
-  RUN_TEST(test_cam_bien_nhi_phan_chong_nhieu_va_nhan_gia_tri_on_dinh_sau_50ms);
-  RUN_TEST(test_cam_bien_nhi_phan_bo_qua_nhieu_ngan_hon_50ms);
-  RUN_TEST(test_cam_bien_nhi_phan_active_low_dao_muc);
-  RUN_TEST(test_cam_bien_nhi_phan_chong_nhieu_1_giay_cho_cam_bien_mua);
-  RUN_TEST(test_cong_tac_tu_cua_so_high_la_mo_low_la_dong);
-  RUN_TEST(test_cham_bat_den_dang_tat_va_gui_state);
-  RUN_TEST(test_cham_tat_den_dang_bat_giu_muc_cu_va_bat_lai_dung_muc);
-  RUN_TEST(test_cham_giu_tay_khong_lap_lai);
-  RUN_TEST(test_cham_nhieu_ngan_duoi_chong_nhieu_khong_doi_den);
-  RUN_TEST(test_cham_lan_doc_dau_dang_cham_khong_doi_den);
-  RUN_TEST(test_cham_mat_ket_noi_van_doi_den_roi_noi_lai_gui_state_mot_lan);
-  RUN_TEST(test_cham_xen_ke_lenh_mqtt_state_luon_dung_voi_den_that);
-  RUN_TEST(test_cam_bien_nhi_phan_chi_doc_va_khong_doi_state_khi_nhan_lenh);
-  RUN_TEST(test_cam_bien_nhi_phan_noi_lai_gui_lai_state_hien_tai);
-  RUN_TEST(test_the_su_kien_dau_gui_khong_retain);
-  RUN_TEST(test_the_noi_broker_khong_gui_state_the);
-  RUN_TEST(test_the_noi_lai_khong_gui_lai_uid_cu);
-  RUN_TEST(test_the_giu_tren_dau_doc_khong_lap_trong_2_giay);
-  RUN_TEST(test_the_giu_tren_dau_doc_gui_lai_sau_dung_2_giay);
-  RUN_TEST(test_the_khac_gui_ngay);
-  RUN_TEST(test_the_roi_di_roi_quet_lai_gui_ngay);
-  RUN_TEST(test_the_khong_co_the_thi_khong_gui);
-  RUN_TEST(test_the_mat_ket_noi_thi_khong_doc);
-  RUN_TEST(test_the_chi_doc_khong_nhan_lenh);
-  RUN_TEST(test_the_khong_doi_hanh_vi_cua_thiet_bi_khac);
-  RUN_TEST(test_guard_coi_va_quat_hut_dang_ky_dung_topic_khoi_dong_tat_va_gui_state);
-  RUN_TEST(test_guard_coi_va_quat_hut_bat_tat_va_gui_state_dung_topic);
+  RUN_TEST(test_binary_sensor_is_null_then_accepts_first_read);
+  RUN_TEST(test_binary_sensor_accepts_stable_value_after_50ms);
+  RUN_TEST(test_binary_sensor_ignores_noise_under_50ms);
+  RUN_TEST(test_binary_sensor_active_low_inverts);
+  RUN_TEST(test_binary_sensor_debounces_1s);
+  RUN_TEST(test_window_contact_high_is_open);
+  RUN_TEST(test_touch_turns_light_on);
+  RUN_TEST(test_touch_turns_light_off_and_keeps_level);
+  RUN_TEST(test_touch_hold_does_not_repeat);
+  RUN_TEST(test_touch_ignores_noise);
+  RUN_TEST(test_touch_ignores_first_read);
+  RUN_TEST(test_touch_works_offline_and_reports_once);
+  RUN_TEST(test_touch_and_commands_keep_state_accurate);
+  RUN_TEST(test_binary_sensor_is_read_only);
+  RUN_TEST(test_binary_sensor_resends_state_on_reconnect);
+  RUN_TEST(test_card_event_is_not_retained);
+  RUN_TEST(test_card_sends_no_state_on_connect);
+  RUN_TEST(test_card_does_not_resend_uid_on_reconnect);
+  RUN_TEST(test_held_card_does_not_repeat_within_2s);
+  RUN_TEST(test_held_card_repeats_after_2s);
+  RUN_TEST(test_different_card_is_sent_at_once);
+  RUN_TEST(test_card_removed_and_returned_is_sent);
+  RUN_TEST(test_no_card_sends_nothing);
+  RUN_TEST(test_card_is_not_read_offline);
+  RUN_TEST(test_card_reader_is_read_only);
+  RUN_TEST(test_card_reader_does_not_affect_other_devices);
+  RUN_TEST(test_guard_outputs_subscribe_and_start_off);
+  RUN_TEST(test_guard_outputs_switch_and_report);
   return UNITY_END();
 }
