@@ -32,4 +32,6 @@ Ports and adapters. `core` and `services` know only the ports, so they are teste
 
 ## pwa.ts
 
+`pageRoutes` serves the web app at every tab path in `web/src/pages.ts`, so reloading `/charts` works.
+
 The service worker must be at `/sw.js` to control the whole page and the manifest points to `/icons/...`, so these files bypass Bun's bundler. They are sent with `no-cache` so phones pick up a new `sw.js` on the next open.

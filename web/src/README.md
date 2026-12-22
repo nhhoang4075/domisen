@@ -12,6 +12,7 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 | `shared.ts` | Reuses the server's device list, command checks and types (one source, no copies). Those files are plain TypeScript. |
 | `pending.ts` | Commands waiting for the board. |
 | `confirm.ts`, `mode.ts`, `rain.ts` | Questions before risky actions. |
+| `pages.ts`, `route.ts` | Tab paths (also served by the server) and in-page navigation. Old `#` links are rewritten to paths. |
 | `modes.ts`, `shortcut.ts` | The four modes (must match `server/src/core/modes.ts`) and `?mode=` shortcuts. |
 | `voice.ts` | Vietnamese phrase to command. |
 | `rulesText.ts`, `schedule.ts` | Rule sentences, templates and schedules. |

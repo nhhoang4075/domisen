@@ -5,6 +5,8 @@ import { setMode } from "../mode.ts";
 import { reportError } from "../notify.ts";
 import type { Alert, HouseEvent } from "../shared.ts";
 import { Panel } from "../ui.tsx";
+import { PAGES } from "../pages.ts";
+import { go } from "../route.ts";
 
 export const RECENT_EVENTS = 4;
 
@@ -124,7 +126,7 @@ export function Happening({ view }: { view: HouseView }) {
           ))}
         </ol>
       )}
-      <a className="btn soft block" href="#log">
+      <a className="btn soft block" href={PAGES.log} onClick={go}>
         Mở nhật ký
         <Icon name="arrow" size={16} />
       </a>

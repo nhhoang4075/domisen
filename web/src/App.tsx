@@ -12,40 +12,20 @@ import { boardOnline, type HouseView } from "./houseState.ts";
 import { BOARD_LABELS } from "./boards.ts";
 import { Icon } from "./icons.tsx";
 import { Logo } from "./logo.tsx";
+import { PAGES, type TabId } from "./pages.ts";
+import { go, useTab } from "./route.ts";
 import { runShortcut } from "./shortcut.ts";
 import { TipLayer } from "./tip.tsx";
 import { IconButton } from "./ui.tsx";
 import { useHouse, type Connection } from "./useHouse.ts";
 
-const TABS = [
+const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: "home", label: "Nhà", icon: "home" },
   { id: "charts", label: "Biểu đồ", icon: "chart" },
   { id: "automation", label: "Tự động", icon: "rules" },
   { id: "log", label: "Nhật ký", icon: "clock" },
   { id: "settings", label: "Cài đặt", icon: "sliders" },
-] as const;
-
-type TabId = (typeof TABS)[number]["id"];
-
-const LEGACY_HASH: Record<string, TabId> = { nha: "home", "bieu-do": "charts", "tu-dong": "automation", "nhat-ky": "log", "cai-dat": "settings" };
-
-function useTab(): TabId {
-  const read = (): TabId => {
-    const id = location.hash.slice(1);
-    if (id in LEGACY_HASH) return LEGACY_HASH[id]!;
-    return TABS.some((t) => t.id === id) ? (id as TabId) : "home";
-  };
-  const [tab, setTab] = useState(read);
-  useEffect(() => {
-    const onHash = () => {
-      setTab(read());
-      scrollTo(0, 0);
-    };
-    addEventListener("hashchange", onHash);
-    return () => removeEventListener("hashchange", onHash);
-  }, []);
-  return tab;
-}
+];
 
 export function App() {
   const { view, connection } = useHouse();
@@ -55,13 +35,13 @@ export function App() {
   return (
     <>
       <header className="top">
-        <a className="brand" href="#home" aria-label="Domisen, về trang Nhà">
+        <a className="brand" href={PAGES.home} onClick={go} aria-label="Domisen, về trang Nhà">
           <Logo />
           <span>Domisen</span>
         </a>
         <nav className="tabs" aria-label="Mục chính">
           {TABS.map((t) => (
-            <a key={t.id} href={`#${t.id}`} className="tab" aria-current={t.id === tab ? "page" : undefined}>
+            <a key={t.id} href={PAGES[t.id]} onClick={go} className="tab" aria-current={t.id === tab ? "page" : undefined}>
               <Icon name={t.icon} size={20} />
               <span>{t.label}</span>
             </a>

@@ -12,6 +12,7 @@ Logic nằm trong hàm thuần để test không cần DOM; thành phần chỉ 
 | `shared.ts` | Dùng lại danh sách thiết bị, kiểm tra lệnh và kiểu của server (một nguồn, không chép). Các file đó là TypeScript thuần. |
 | `pending.ts` | Lệnh đang chờ board trả lời. |
 | `confirm.ts`, `mode.ts`, `rain.ts` | Hỏi lại trước việc nguy hiểm. |
+| `pages.ts`, `route.ts` | Đường dẫn các tab (server cũng phục vụ đúng danh sách này) và chuyển tab trong trang. Link `#` cũ tự đổi sang path. |
 | `modes.ts`, `shortcut.ts` | Bốn chế độ (khớp `server/src/core/modes.ts`) và lối tắt `?mode=`. |
 | `voice.ts` | Câu nói tiếng Việt thành lệnh. |
 | `rulesText.ts`, `schedule.ts` | Câu mô tả luật, luật mẫu và hẹn giờ. |

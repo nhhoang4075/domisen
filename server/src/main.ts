@@ -5,7 +5,7 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { Access } from "./core/access.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
 import { createHttpServer, fixedRuleRoutes, modeRoutes, pushRoutes, userRuleRoutes } from "./http.ts";
-import { pwaRoutes } from "./pwa.ts";
+import { pageRoutes, pwaRoutes } from "./pwa.ts";
 import { BoardWatch } from "./services/boardWatch.ts";
 import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
@@ -90,7 +90,7 @@ async function main(): Promise<void> {
     development: process.env.NODE_ENV !== "production",
     tls,
     routes: {
-      "/": dashboard,
+      ...pageRoutes(dashboard),
       ...pwaRoutes(),
       ...fixedRuleRoutes(fixedRules),
       ...modeRoutes(modes, store),
