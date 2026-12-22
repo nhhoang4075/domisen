@@ -1,6 +1,6 @@
 import type { HouseEvent } from "./shared.ts";
 
-const HEADER = ["Thời gian", "Mức", "Loại", "Thiết bị", "Nội dung"];
+const HEADER = ["Thời gian", "Mức", "Loại", "Thiết bị", "Nội dung", "IP"];
 const SEVERITY: Record<string, string> = { info: "thông tin", warning: "chú ý", alarm: "nguy hiểm" };
 
 const FORMULA_START = /^[=+\-@\t\r]/;
@@ -17,8 +17,10 @@ export function localStamp(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
+export const actorIp = (e: HouseEvent): string => (e.data as { actor?: { ip?: string } } | null)?.actor?.ip ?? "";
+
 export function eventsToCsv(events: HouseEvent[]): string {
-  const rows = events.map((e) => [localStamp(e.at), SEVERITY[e.severity] ?? e.severity, e.kind, e.deviceId ?? "", e.message]);
+  const rows = events.map((e) => [localStamp(e.at), SEVERITY[e.severity] ?? e.severity, e.kind, e.deviceId ?? "", e.message, actorIp(e)]);
   return "\uFEFF" + [HEADER, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 

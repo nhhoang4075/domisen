@@ -24,11 +24,11 @@ describe("log CSV export", () => {
   });
 
   test("BOM, Vietnamese header row and one line per event", () => {
-    const csv = eventsToCsv([ev({ severity: "alarm", kind: "gas", deviceId: "kitchen/gas", message: "Phát hiện gas, bật còi" }), ev({ id: 2, message: "Web: Quạt: bật" })]);
+    const csv = eventsToCsv([ev({ severity: "alarm", kind: "gas", deviceId: "kitchen/gas", message: "Phát hiện gas, bật còi" }), ev({ id: 2, message: "Web: Quạt: bật", data: { actor: { ip: "203.0.113.5" } } })]);
     const lines = csv.split("\r\n");
     expect(csv.startsWith("\uFEFFThời gian,Mức,Loại,Thiết bị,Nội dung")).toBe(true);
-    expect(lines[1]).toBe('2026-12-22 19:05:03,nguy hiểm,gas,kitchen/gas,"Phát hiện gas, bật còi"');
-    expect(lines[2]).toBe("2026-12-22 19:05:03,thông tin,command,,Web: Quạt: bật");
+    expect(lines[1]).toBe('2026-12-22 19:05:03,nguy hiểm,gas,kitchen/gas,"Phát hiện gas, bật còi",');
+    expect(lines[2]).toBe("2026-12-22 19:05:03,thông tin,command,,Web: Quạt: bật,203.0.113.5");
     expect(lines).toHaveLength(4);
   });
 

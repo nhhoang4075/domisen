@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.ts";
-import { csvFileName, downloadText, eventsToCsv } from "../csv.ts";
+import { actorIp, csvFileName, downloadText, eventsToCsv } from "../csv.ts";
 import { mergeEvents } from "../houseState.ts";
 import { Icon } from "../icons.tsx";
 import { notify, reportError } from "../notify.ts";
@@ -26,7 +26,7 @@ export function matches(e: HouseEvent, filter: Filter): boolean {
     case "important":
       return e.severity !== "info";
     case "command":
-      return e.kind === "command";
+      return e.kind === "command" || e.kind === "admin";
     case "rule":
       return e.kind === "rule" || e.kind === "rule-notify";
   }
@@ -34,7 +34,7 @@ export function matches(e: HouseEvent, filter: Filter): boolean {
 
 export function iconOf(e: HouseEvent): string {
   if (e.kind.startsWith("node")) return "wifioff";
-  if (e.kind === "command") return "sliders";
+  if (e.kind === "command" || e.kind === "admin") return "sliders";
   if (e.kind.startsWith("rule")) return "rules";
   if (e.kind === "card") return "card";
   return e.severity === "info" ? "check" : "bell";
@@ -51,6 +51,7 @@ export function EventLog({ live }: { live: HouseEvent[] }) {
   const [older, setOlder] = useState<HouseEvent[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
   const [done, setDone] = useState(false);
+  const [shownIp, setShownIp] = useState<number | undefined>();
   const events = mergeEvents(live, []).concat(older.filter((o) => !live.some((l) => l.id === o.id)));
   const shown = events.filter((e) => matches(e, filter));
 
@@ -100,7 +101,14 @@ export function EventLog({ live }: { live: HouseEvent[] }) {
                     <Icon name={iconOf(e)} size={14} />
                   </span>
                   <span className="m">
-                    {e.message}
+                    {actorIp(e) && !e.message.includes(actorIp(e)) ? (
+                      <button type="button" className="who" aria-expanded={shownIp === e.id} onClick={() => setShownIp(shownIp === e.id ? undefined : e.id)}>
+                        {e.message}
+                      </button>
+                    ) : (
+                      e.message
+                    )}
+                    {shownIp === e.id && <small className="ip">IP {actorIp(e)}</small>}
                     <span className="sr-only">{e.severity === "info" ? "" : e.severity === "warning" ? " (chú ý)" : " (nguy hiểm)"}</span>
                   </span>
                 </li>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ApiError, post } from "../api.ts";
-import { setToken } from "../auth.ts";
+import { deviceKey, setToken } from "../auth.ts";
 import { Icon } from "../icons.tsx";
 import { Logo } from "../logo.tsx";
 
@@ -17,7 +17,7 @@ export function Login({ onUnlocked }: { onUnlocked: () => void }) {
     setBusy(true);
     setError("");
     try {
-      const { token } = await post<{ token: string }>("/api/login", { pin: value });
+      const { token } = await post<{ token: string }>("/api/login", { pin: value, device: deviceKey() });
       setToken(token);
       setPin("");
       onUnlocked();

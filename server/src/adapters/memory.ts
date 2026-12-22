@@ -1,6 +1,7 @@
 import type { Broker, Clock, Logger, PushSender, Store, Timers } from "../core/ports.ts";
 import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint } from "../core/types.ts";
 import type { RuleInput, UserRule } from "../core/userRules.ts";
+import type { Session } from "../core/sessions.ts";
 
 export interface Published {
   topic: string;
@@ -113,6 +114,8 @@ export class MemoryStore implements Store {
   readonly cards = new Map<string, Card>();
   readonly pushSubscriptions = new Map<string, PushSubscription>();
   readonly rules = new Map<number, UserRule>();
+  readonly sessions = new Map<string, Session>();
+  readonly pushOwners = new Map<string, string>();
   private nextRuleId = 1;
 
   async saveReading(deviceId: string, state: unknown, at: Date): Promise<void> {
@@ -203,12 +206,41 @@ export class MemoryStore implements Store {
     return [...this.pushSubscriptions.values()].map((s) => structuredClone(s));
   }
 
-  async savePushSubscription(subscription: PushSubscription): Promise<void> {
+  async savePushSubscription(subscription: PushSubscription, sessionId?: string | null): Promise<void> {
     this.pushSubscriptions.set(subscription.endpoint, structuredClone(subscription));
+    if (sessionId) this.pushOwners.set(subscription.endpoint, sessionId);
+    else this.pushOwners.delete(subscription.endpoint);
   }
 
   async removePushSubscription(endpoint: string): Promise<boolean> {
     return this.pushSubscriptions.delete(endpoint);
+  }
+
+  async removeUnownedPushSubscriptions(): Promise<void> {
+    for (const endpoint of this.pushSubscriptions.keys()) {
+      if (!this.pushOwners.has(endpoint)) this.pushSubscriptions.delete(endpoint);
+    }
+  }
+
+  async listSessions(): Promise<Session[]> {
+    return [...this.sessions.values()].map((s) => ({ ...s }));
+  }
+
+  async saveSession(session: Session): Promise<void> {
+    this.sessions.set(session.id, { ...session });
+  }
+
+  async updateSession(session: Session): Promise<void> {
+    if (this.sessions.has(session.id)) this.sessions.set(session.id, { ...session });
+  }
+
+  async removeSession(id: string): Promise<boolean> {
+    for (const [endpoint, owner] of this.pushOwners) {
+      if (owner !== id) continue;
+      this.pushSubscriptions.delete(endpoint);
+      this.pushOwners.delete(endpoint);
+    }
+    return this.sessions.delete(id);
   }
 
   async listRules(): Promise<UserRule[]> {

@@ -7,7 +7,8 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 | File | Responsibility |
 | --- | --- |
 | `main.tsx`, `Root.tsx`, `App.tsx` | Entry, PIN gate, frame with tabs. |
-| `api.ts`, `auth.ts` | REST calls and the PIN token. |
+| `api.ts`, `auth.ts` | REST calls, the PIN token and the random key that identifies this browser. |
+| `pin.ts`, `sessions.ts` | Checks for a new PIN and the "last used" wording. |
 | `useHouse.ts`, `houseState.ts` | WebSocket `/ws` and the state built from it. |
 | `shared.ts` | Reuses the server's device list, command checks and types (one source, no copies). Those files are plain TypeScript. |
 | `pending.ts` | Commands waiting for the board. |

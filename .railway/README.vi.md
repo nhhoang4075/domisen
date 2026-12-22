@@ -31,7 +31,7 @@ Ghi sẵn trong `railway.ts`: thông tin kết nối, `TZ=Asia/Ho_Chi_Minh` (lu�
 | --- | --- | --- |
 | `mosquitto` | `MQTT_PASSWORD` | Mật khẩu ngẫu nhiên, dài; board dùng đúng mật khẩu này. |
 | `mosquitto` | `MQTT_TLS_CERT`, `MQTT_TLS_KEY` | Base64 của `broker/certs/server.pem` và `server-key.pem` (`broker/README.vi.md`). Thiếu thì không có cổng TLS. |
-| `server` | `ACCESS_PIN` | Từ 6 chữ số. Bàn phím chỉ nhận số, tối đa 12. |
+| `server` | `ACCESS_PIN` | PIN ban đầu, từ 6 chữ số. Bàn phím chỉ nhận số, tối đa 12. Sau đó đổi được trong app; đổi biến này thì PIN được đặt lại. |
 | `server` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Không bắt buộc, để có thông báo đẩy. Dùng cặp khóa riêng, không dùng lại cặp trên laptop. |
 
 Chưa có `MQTT_PASSWORD` và `ACCESS_PIN` thì hai dịch vụ không khởi động.

@@ -35,7 +35,7 @@ Biến môi trường, Bun tự đọc file `server/.env` (sao từ `server/.env
 | `MQTT_USERNAME`, `MQTT_PASSWORD` | có | Tài khoản trong `broker/passwd` |
 | `DATABASE_URL` | có | Ví dụ `postgres://postgres:postgres@localhost:5432/domisen` |
 | `PORT` | không | Cổng HTTP, mặc định `3000` |
-| `ACCESS_PIN` | không | PIN dùng chung, 4 đến 32 ký tự. Đặt thì web và API đòi nhập PIN (mục "Khóa truy cập"); để trống là không khóa và server ghi cảnh báo lúc khởi động. Đặt PIN quá ngắn thì server dừng |
+| `ACCESS_PIN` | không | PIN dùng chung ban đầu, 4 đến 32 ký tự (đổi được trên web). Đặt thì web và API đòi nhập PIN (mục "Khóa truy cập"); để trống là không khóa và server ghi cảnh báo lúc khởi động. Đặt PIN quá ngắn thì server dừng |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | không | Điền cả ba để bật thông báo đẩy (mục "Thông báo đẩy"); điền một hoặc hai thì dừng và nói thiếu gì. Tạo cặp khóa bằng `bunx web-push generate-vapid-keys`. `VAPID_SUBJECT` là `mailto:<email liên hệ>` hoặc một địa chỉ `https:`. Khóa riêng không đưa lên git |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | không | Đường dẫn chứng chỉ và khóa (PEM). Điền cả hai thì server chạy HTTPS và WebSocket `wss` ở cùng cổng; điền một thì dừng. Cần khi cài dashboard lên điện thoại (`web/README.md`) |
 | `TRUST_PROXY`, `REQUIRE_ACCESS_PIN` | không | Chỉ dùng khi deploy sau proxy (`.railway/README.vi.md`). `TRUST_PROXY=1` lấy IP khách từ `X-Real-IP` để khóa PIN đúng người; `REQUIRE_ACCESS_PIN=1` thì không có `ACCESS_PIN` server dừng |
@@ -46,16 +46,32 @@ Có `ACCESS_PIN` thì mọi đường dẫn `/api/*` và `/ws` đòi token, tr�
 Trang web (`/`) và file app (`/sw.js`, `/icons/*`) vẫn mở để màn nhập PIN hiện được.
 
 - Đăng nhập: `POST /api/login` với `{"pin":"..."}` trả `{"token":"..."}`. Gửi token ở tiêu đề `Authorization: Bearer <token>`; WebSocket gửi `?token=<token>` vì trình duyệt không đặt được tiêu đề cho WebSocket.
-- Token có dạng `<hạn>.<chữ ký>`, sống 30 ngày, ký HMAC-SHA256 bằng khóa suy ra từ PIN. Server khởi động lại vẫn dùng được token cũ; đổi PIN thì mọi token cũ mất hiệu lực.
+- Token có dạng `<hạn>.<phiên>.<chữ ký>`, sống 30 ngày, ký HMAC-SHA256 bằng khóa suy ra từ PIN. Server khởi động lại vẫn dùng được token cũ; đổi PIN thì mọi token cũ mất hiệu lực.
 - Chống đoán PIN: một địa chỉ IP sai 5 lần liền thì bị khóa 60 giây (`429`, kèm tiêu đề `Retry-After`), đúng PIN cũng không vào được trong lúc khóa. Ngoài ra, 30 lần sai từ mọi địa chỉ trong 10 phút thì mọi lượt đăng nhập bị khóa cho tới khi hết cửa sổ đó (token đã cấp vẫn dùng được). Đếm sai nằm trong bộ nhớ, server khởi động lại thì về 0.
 - Token nằm trong địa chỉ WebSocket nên có thể lọt vào log của proxy. Dùng HTTPS (`TLS_*`) khi mở ra ngoài mạng nhà.
-- Không đặt PIN: không khóa, như trước.
+- Không đặt PIN: không khóa, không có phiên, không đổi PIN được.
+
+### Thiết bị đang đăng nhập
+
+Mỗi trình duyệt là một **phiên** (bảng `sessions`): tên tự đặt theo trình duyệt (ví dụ "iPhone, Safari", trùng thì thêm số), IP lần dùng gần nhất, lúc tạo và lúc dùng cuối.
+
+- Web giữ một mã thiết bị ngẫu nhiên trong `localStorage` và gửi kèm khi đăng nhập (`device`, 32 ký tự hex). Server chỉ lưu bản băm. Cùng mã thì dùng lại phiên cũ; mã mới là **thiết bị mới**: ghi nhật ký mức `warning` và gửi thông báo đẩy.
+- Đăng xuất một thiết bị (xóa phiên) thì token của nó mất hiệu lực ngay, WebSocket của nó bị đóng và đăng ký thông báo đẩy của nó bị xóa.
+- Danh sách ghi "Đang sử dụng" khi thiết bị đang có WebSocket mở (`online`), còn lại là "Lần cuối ...".
+- Tên máy do trình duyệt tự khai nên giả được; phiên phân biệt máy chứ không phân biệt người.
+
+### Đổi PIN
+
+`POST /api/pin` `{"current":"...","next":"..."}`: cần đúng PIN hiện tại (đếm sai chung với đăng nhập), PIN mới 4 đến 12 chữ số. Đổi xong: gửi thông báo đẩy, **đăng xuất mọi thiết bị khác** (kể cả đăng ký thông báo không gắn với phiên nào), trả token mới cho thiết bị đang dùng.
+
+PIN đổi trên web được lưu dạng băm (scrypt) ở bảng `settings` (khóa `access-pin`) và thay cho `ACCESS_PIN`. Khóa ký token trộn cả `ACCESS_PIN`, nên chỉ đọc được database thì không tự tạo được token (PIN ngắn vẫn có thể bị dò ngoại tuyến). **Quên PIN:** đổi giá trị `ACCESS_PIN` rồi khởi động lại server, giá trị mới có hiệu lực và PIN lưu trên web bị bỏ qua.
 
 ## Thông báo đẩy
 
 Báo động hiện về điện thoại (Web Push) kể cả khi không mở trang. Cần `VAPID_*` (mục "Cấu hình"), trang mở bằng HTTPS hoặc `localhost`, và trên iPhone phải thêm Domisen vào Màn hình chính (iOS 16.4 trở lên). Không đặt `VAPID_*` thì tính năng tắt và web hiện "Máy chủ chưa bật thông báo đẩy".
 
-- Thiết bị bật thông báo ở tab Cài đặt; trình duyệt đưa `endpoint` và khóa, server lưu ở bảng `push_subscriptions`.
+- Thiết bị bật thông báo ở tab Cài đặt; trình duyệt đưa `endpoint` và khóa, server lưu ở bảng `push_subscriptions` kèm phiên đăng nhập.
+- Ngoài báo động, server còn gửi thông báo khi **có thiết bị mới đăng nhập** và khi **PIN bị đổi**.
 - Server gửi khi một cảnh báo mức `alarm` **vừa bật** (gas, đột nhập, board mất kết nối hơn 5 phút...), mỗi lần bật gửi một lần; tắt rồi bật lại thì gửi lại. Cảnh báo mức `warning` chỉ hiện trên web. Cảnh báo đã có sẵn lúc server khởi động không bị gửi lại.
 - Nội dung gửi là JSON `{"title","body","tag"}`: `tag` là `id` cảnh báo, cùng `tag` thì thông báo mới thay thông báo cũ.
 - Thiết bị đã hủy đăng ký (dịch vụ push trả `404` hoặc `410`) bị xóa khỏi bảng. Lỗi khác (mạng, `429`, `5xx`) chỉ ghi log, giữ lại.
@@ -70,7 +86,7 @@ Server đăng ký `domisen/#` mỗi lần nối broker.
   - Tin **retain** (broker gửi lại lúc server mới nối) chỉ cập nhật trạng thái, **không** lưu thành số đo mới, không ghi nhật ký và không coi là thay đổi (luật tự động không chạy theo tin cũ).
   - Tin mới thì lưu một dòng vào bảng `readings`.
 - **`<phòng>/<thiết-bị>/error`**: ghi nhật ký mức `warning`, ví dụ "Quạt phòng khách báo lỗi: level phải là số nguyên từ 0 đến 100".
-- **`<phòng>/<thiết-bị>/cmd`**: bỏ qua (đó là lệnh server hoặc MQTTX gửi).
+- **`<phòng>/<thiết-bị>/cmd`**: lệnh server vừa gửi (cùng topic, cùng nội dung, trong 30 giây) thì bỏ qua. Lệnh khác là do nơi khác gửi thẳng vào broker (ví dụ MQTTX): ghi nhật ký mức `warning` "Nguồn ngoài (MQTT): ...". Tin retain bỏ qua.
 - **`node/<board>/status`**: nội dung chữ thường `online` hoặc `offline`. `offline` thì bật cảnh báo `node:<board>` mức `warning`; `online` hoặc có uptime thì xóa. Đổi trạng thái (không tính retain) thì ghi nhật ký.
 - **`node/<board>/uptime`**: số giây, cập nhật trong bộ nhớ và đẩy xuống web, không lưu. Có uptime nghĩa là board đang online.
 
@@ -80,9 +96,11 @@ Server đăng ký `domisen/#` mỗi lần nối broker.
 |---|---|---|
 | `gas` | `kitchen/gas` đổi `alarm` (lần đầu chỉ ghi khi `alarm` là `true`) | `alarm` khi có gas, `info` khi hết |
 | `node` | Board đổi `online`/`offline` | `warning` khi mất, `info` khi nối |
-| `device` | `bedroom/window` đổi `open`, `entrance/door` đổi `position` (không tính lần đầu) | `info` |
+| `device` | `bedroom/window` đổi `open`, `entrance/door` đổi `position`, `living/wall-button` được chạm (không tính lần đầu) | `info` |
 | `device-error` | Board gửi `.../error` | `warning` |
-| `command` | Máy chủ gửi lệnh, kèm nguồn (`Web`, `Luật`, `Chế độ`, `An ninh`, `Máy chủ`) | `info` |
+| `command` | Máy chủ gửi lệnh, kèm nguồn: tên máy (thêm "(giọng nói)" nếu ra lệnh bằng giọng), `Web` khi không khóa PIN, `Luật`, `Chế độ`, `An ninh`, `Máy chủ`. Lệnh từ ngoài server là `Nguồn ngoài (MQTT)` | `info`; `warning` |
+| `admin` | Thêm, xóa thẻ; thêm, sửa, bật, tắt, xóa luật; đổi luật có sẵn; giả lập gas; đổi tên, đăng xuất thiết bị. Kèm tên thiết bị | `info` |
+| `login` | Thiết bị mới đăng nhập; đổi PIN | `warning` |
 | `mode` | Đổi chế độ | `info` |
 | `card` | Quẹt thẻ; `data` có `uid` và `name` (tên thẻ, chỉ khi thẻ đã đăng ký), web dùng để hiện "ai về lúc nào" | `info` thẻ đúng, `warning` thẻ lạ |
 | `intrusion` | Đột nhập khi vắng nhà; bật `away` lúc cửa sổ mở | `alarm`; `warning` |
@@ -214,7 +232,11 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 |---|---|
 | `GET /api/health` | `{"ok":true,"broker":true}` (`broker`: đang nối broker không). Không cần token |
 | `GET /api/auth` | `{"required":true}`: server có đòi PIN không. Không cần token |
-| `POST /api/login` | `{"pin":"..."}` → `{"token":"..."}`. `401` PIN sai; `429` bị khóa tạm, xem mục "Khóa truy cập". Không cần token |
+| `POST /api/login` | `{"pin":"...","device":"<32 ký tự hex>"}` → `{"token":"..."}`. `401` PIN sai; `409` thiết bị vừa bị đăng xuất trong lúc đăng nhập; `429` bị khóa tạm, xem mục "Khóa truy cập". Không cần token |
+| `POST /api/pin` | `{"current","next"}` → `{"token","complete"}` (`complete` là `false` khi còn thiết bị cũ chưa xóa được). `403` PIN hiện tại sai; `429` bị khóa tạm; `400` PIN mới không hợp lệ; `409` server không đặt `ACCESS_PIN` |
+| `GET /api/sessions` | `{"sessions":[{"id","name","ip","createdAt","lastSeenAt","current","online"}]}` |
+| `PUT /api/sessions/<id>` | `{"name":"..."}` (1 đến 40 ký tự): đổi tên thiết bị. `404` nếu không có |
+| `DELETE /api/sessions/<id>` | Đăng xuất thiết bị đó. `404` nếu không có |
 | `GET /api/devices` | `{"rooms":{...},"devices":[...]}`: danh sách thiết bị (id, số, tên, board, loại) |
 | `GET /api/state` | Ảnh chụp trạng thái: `devices` (state và lúc nhận), `nodes`, `alerts` |
 | `POST /api/devices/<phòng>/<thiết-bị>/cmd` | Thân là lệnh như trong `docs/mqtt-topics.md`. `202` `{"ok":true,"command":{...}}`; `400` lệnh sai; `503` mất broker |
@@ -238,6 +260,8 @@ Mọi lỗi trả JSON `{"error":"..."}` tiếng Việt. Khi server có `ACCESS_
 | `POST /api/demo/gas` | `{"on":true}` hoặc `{"on":false}`. `202` |
 | `GET /api/climate/history?minutes=60` | `[{"at","temp","humidity"}]` trung bình theo khoảng, cũ trước. `minutes` 5 đến 10080; mỗi điểm rộng `max(10, ceil(minutes*60/360))` giây (khoảng 360 điểm) |
 | `GET /api/history?device=kitchen/gas&field=ppm_raw&minutes=60` | `[{"at","value"}]` trung bình theo khoảng, cùng cách chia khoảng với `/api/climate/history`. Chỉ nhận năm cặp: `living/climate` `temp` và `humidity`, `kitchen/gas` `ppm_raw`, `living/light-sensor` `light_raw`, `balcony/rain` `rain_raw` (cặp khác trả `400`). Khoảng không có số đo thì không có điểm |
+
+`POST .../cmd` và `POST /api/mode` nhận thêm `?via=voice` để nhật ký ghi là ra lệnh bằng giọng nói. Sự kiện do người dùng gây ra có `data.actor` `{"name","ip","sessionId"}`.
 
 Ngoài API, server phục vụ trang web ở `/` và file của app trên điện thoại (`server/src/pwa.ts`): `GET /sw.js` (service worker, `Cache-Control: no-cache`)
 và `GET /icons/<tên>` (biểu tượng trong `web/public/icons`, manifest trỏ tới đây).
@@ -268,6 +292,7 @@ Bảng tạo bằng các file `server/migrations/*.sql`, server tự chạy file
 | `readings` | `device_id`, `state` (jsonb), `at`. Chỉ mục `(device_id, at)` |
 | `events` | `at`, `kind`, `severity`, `device_id`, `message`, `data` (jsonb) |
 | `settings` | `key`, `value` (jsonb) |
-| `push_subscriptions` | `endpoint` (khóa chính), `p256dh`, `auth`, `created_at` |
+| `push_subscriptions` | `endpoint` (khóa chính), `p256dh`, `auth`, `created_at`, `session_id` (xóa theo phiên) |
+| `sessions` | `id`, `name`, `ip`, `key_hash`, `created_at`, `last_seen_at` |
 | `cards` | `uid` (hex chữ hoa), `name`, `created_at` |
 | `rules` | `id`, `name`, `enabled`, `conditions` (jsonb), `actions` (jsonb), `created_at`, `updated_at` |

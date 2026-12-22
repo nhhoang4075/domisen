@@ -31,7 +31,7 @@ Set once in the dashboard and kept with `preserve()`:
 | --- | --- | --- |
 | `mosquitto` | `MQTT_PASSWORD` | A long random password; the boards use the same one. |
 | `mosquitto` | `MQTT_TLS_CERT`, `MQTT_TLS_KEY` | Base64 of `broker/certs/server.pem` and `server-key.pem` (`broker/README.md`). Without them there is no TLS listener. |
-| `server` | `ACCESS_PIN` | 6 digits or more. The keypad accepts digits only, up to 12. |
+| `server` | `ACCESS_PIN` | The first PIN, 6 digits or more. The keypad accepts digits only, up to 12. It can then be changed in the app; changing this variable resets it. |
 | `server` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional, for push notifications. Use a pair of its own, not the one of a laptop. |
 
 Until `MQTT_PASSWORD` and `ACCESS_PIN` exist, both services refuse to start.

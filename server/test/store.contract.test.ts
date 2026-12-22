@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { MemoryStore } from "../src/adapters/memory.ts";
 import { PostgresStore } from "../src/adapters/postgres.ts";
 import type { Store } from "../src/core/ports.ts";
@@ -19,8 +19,8 @@ const factories: [string, () => Promise<Store>][] = [["MemoryStore", async () =>
 if (TEST_URL) factories.push(["PostgresStore", freshPostgres]);
 
 const opened: PostgresStore[] = [];
-afterAll(async () => {
-  for (const s of opened) await s.close();
+afterEach(async () => {
+  for (const s of opened.splice(0)) await s.close();
 });
 
 describe.each(factories)("Store: %s", (_name, make) => {
@@ -140,6 +140,33 @@ describe.each(factories)("Store: %s", (_name, make) => {
     const [left, ...rest] = await store.listRules();
     expect(rest).toEqual([]);
     expect(left).toMatchObject({ id: a.id, conditions: input.conditions, actions: input.actions });
+  });
+
+  test("sessions: saved, updated in place and removed together with their push subscriptions", async () => {
+    const session = { id: "s1", name: "iPhone, Safari", ip: "203.0.113.5", keyHash: "abc", createdAt: "2026-12-14T10:00:00.000Z", lastSeenAt: "2026-12-14T10:00:00.000Z" };
+    await store.saveSession(session);
+    await store.saveSession({ ...session, name: "Điện thoại", lastSeenAt: "2026-12-14T11:00:00.000Z" });
+    expect(await store.listSessions()).toEqual([{ ...session, name: "Điện thoại", lastSeenAt: "2026-12-14T11:00:00.000Z" }]);
+    await store.savePushSubscription({ endpoint: "https://web.push.apple.com/a", keys: { p256dh: "p", auth: "a" } }, "s1");
+    await store.savePushSubscription({ endpoint: "https://web.push.apple.com/b", keys: { p256dh: "p", auth: "a" } });
+    expect(await store.removeSession("s1")).toBe(true);
+    expect(await store.removeSession("s1")).toBe(false);
+    expect(await store.listSessions()).toEqual([]);
+    expect((await store.listPushSubscriptions()).map((s) => s.endpoint)).toEqual(["https://web.push.apple.com/b"]);
+  });
+
+  test("sessions: an update never brings a removed one back, unowned subscriptions can be dropped", async () => {
+    const session = { id: "s2", name: "Mac, Chrome", ip: "203.0.113.6", keyHash: "def", createdAt: "2026-12-14T10:00:00.000Z", lastSeenAt: "2026-12-14T10:00:00.000Z" };
+    await store.saveSession(session);
+    await store.updateSession({ ...session, name: "Đổi tên" });
+    expect((await store.listSessions()).find((s) => s.id === "s2")?.name).toBe("Đổi tên");
+    await store.savePushSubscription({ endpoint: "https://fcm.googleapis.com/owned", keys: { p256dh: "p", auth: "a" } }, "s2");
+    await store.savePushSubscription({ endpoint: "https://fcm.googleapis.com/unowned", keys: { p256dh: "p", auth: "a" } });
+    await store.removeUnownedPushSubscriptions();
+    expect((await store.listPushSubscriptions()).map((s) => s.endpoint)).toEqual(["https://fcm.googleapis.com/owned"]);
+    await store.removeSession("s2");
+    await store.updateSession(session);
+    expect((await store.listSessions()).some((s) => s.id === "s2")).toBe(false);
   });
 });
 

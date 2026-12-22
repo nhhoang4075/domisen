@@ -1,5 +1,6 @@
 import { alertPayload, type PushPayload } from "../core/push.ts";
 import type { Logger, PushSender, Store } from "../core/ports.ts";
+import type { PushSubscription } from "../core/types.ts";
 import type { Domisen } from "./domisen.ts";
 
 export interface PushNotifierDeps {
@@ -35,11 +36,11 @@ export class PushNotifier {
     this.unsubscribe = undefined;
   }
 
-  async broadcast(payload: PushPayload): Promise<number> {
+  async broadcast(payload: PushPayload, recipients?: PushSubscription[]): Promise<number> {
     const { store, sender, log } = this.deps;
     const text = JSON.stringify(payload);
     let delivered = 0;
-    for (const subscription of await store.listPushSubscriptions()) {
+    for (const subscription of recipients ?? (await store.listPushSubscriptions())) {
       const result = await sender.send(subscription, text);
       if (result.ok) {
         delivered++;

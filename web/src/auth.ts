@@ -1,5 +1,18 @@
 import { forgetAll } from "./cache.ts";
 const KEY = "domisen-token";
+const DEVICE = "domisen-device";
+
+export function deviceKey(): string {
+  try {
+    const saved = localStorage.getItem(DEVICE);
+    if (saved) return saved;
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    localStorage.setItem(DEVICE, key);
+    return key;
+  } catch {
+    return "";
+  }
+}
 
 export function getToken(): string {
   try {

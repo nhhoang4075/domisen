@@ -2,15 +2,17 @@ import { MqttBroker } from "./adapters/mqtt.ts";
 import { WebPushSender } from "./adapters/webpush.ts";
 import { PostgresStore } from "./adapters/postgres.ts";
 import { ConfigError, loadConfig } from "./config.ts";
-import { Access } from "./core/access.ts";
+import { Access, type PinRecord } from "./core/access.ts";
 import { consoleLogger as log, systemClock, systemTimers } from "./core/ports.ts";
-import { createHttpServer, fixedRuleRoutes, modeRoutes, pushRoutes, userRuleRoutes } from "./http.ts";
+import { auditor, createHttpServer, PIN_SETTING, fixedRuleRoutes, modeRoutes, pushRoutes, userRuleRoutes } from "./http.ts";
 import { pageRoutes, pwaRoutes } from "./pwa.ts";
 import { BoardWatch } from "./services/boardWatch.ts";
 import { Domisen } from "./services/domisen.ts";
 import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
 import { PushNotifier } from "./services/pushNotifier.ts";
+import { Sessions } from "./services/sessions.ts";
+import { loginPayload, pinChangedPayload } from "./core/push.ts";
 import { UserRules } from "./services/userRules.ts";
 import dashboard from "../../web/index.html";
 
@@ -65,7 +67,11 @@ async function main(): Promise<void> {
   const boardWatch = new BoardWatch({ domisen, clock: systemClock, timers: systemTimers, log });
   boardWatch.start();
 
+  const sessions = new Sessions({ store, clock: systemClock, log });
+  await sessions.load();
   const access = new Access(config.accessPin, systemClock);
+  const savedPin = await store.getSetting<PinRecord>(PIN_SETTING);
+  if (savedPin && !access.restore(savedPin)) log.info("ACCESS_PIN changed since the PIN was set in the app: using ACCESS_PIN.");
   if (!access.required) log.warn("ACCESS_PIN is not set: anyone who can reach this address controls the house, including the door.");
   let push: { notifier: PushNotifier; store: typeof store; publicKey: string } | undefined;
   if (config.vapid) {
@@ -81,8 +87,20 @@ async function main(): Promise<void> {
   } else {
     log.info("VAPID_* is not set: push notifications are off.");
   }
+  const audit = auditor(domisen);
   const server = createHttpServer({
     access,
+    sessions,
+    onPinChanged: async (actor, recipients) => {
+      await push?.notifier
+        .broadcast(pinChangedPayload(actor.name, actor.ip, new Date()), recipients)
+        .catch((e) => log.error("Could not send push notification", e));
+    },
+    onNewDevice: (session) => {
+      push?.notifier
+        .broadcast(loginPayload(session.name, session.ip, new Date()))
+        .catch((e) => log.error("Could not send push notification", e));
+    },
     domisen,
     store,
     broker,
@@ -93,9 +111,9 @@ async function main(): Promise<void> {
     routes: {
       ...pageRoutes(dashboard),
       ...pwaRoutes(),
-      ...fixedRuleRoutes(fixedRules),
-      ...modeRoutes(modes, store),
-      ...userRuleRoutes(userRules),
+      ...fixedRuleRoutes(fixedRules, audit),
+      ...modeRoutes(modes, store, audit),
+      ...userRuleRoutes(userRules, audit),
       ...pushRoutes(push),
     },
   });

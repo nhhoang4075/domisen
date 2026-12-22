@@ -6,6 +6,8 @@ import { chooseMotion, useMotion } from "../motion.ts";
 import { PageHead, Panel, Row, Seg, Switch, Tag } from "../ui.tsx";
 import { BoardsPanel } from "./BoardsPanel.tsx";
 import { CardsPanel, ExperimentPanel } from "./Cards.tsx";
+import { DevicesPanel } from "./DevicesPanel.tsx";
+import { PinForm } from "./PinForm.tsx";
 import { PushPanel } from "./PushPanel.tsx";
 import { ThemeSwitch } from "./ThemeSwitch.tsx";
 
@@ -28,6 +30,7 @@ export function Settings({ view }: { view: HouseView }) {
         <div className="stack">
           <BoardsPanel view={view} />
           <CardsPanel lastCard={view.lastCard} />
+          {locked && <DevicesPanel />}
         </div>
         <div className="stack">
           <Panel title="Giao diện">
@@ -44,12 +47,15 @@ export function Settings({ view }: { view: HouseView }) {
           <PushPanel />
           <Panel title="Bảo mật">
             {locked ? (
-              <Row className="noline" name="Khóa lại" sub="Lần sau phải nhập PIN">
-                <button type="button" className="btn ghost sm" onClick={lock}>
-                  <Icon name="away" size={14} />
-                  Khóa ngay
-                </button>
-              </Row>
+              <>
+                <PinForm />
+                <Row className="noline" name="Khóa lại" sub="Lần sau phải nhập PIN">
+                  <button type="button" className="btn ghost sm" onClick={lock}>
+                    <Icon name="away" size={14} />
+                    Khóa ngay
+                  </button>
+                </Row>
+              </>
             ) : (
               <Row className="noline" name="Khóa bằng PIN" sub="Chưa bật. Đặt ACCESS_PIN trong server/.env">
                 <Tag tone="warn">Chưa khóa</Tag>

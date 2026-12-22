@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { sendCommand } from "../api.ts";
+import { sendCommand, type Via } from "../api.ts";
 import { ask, commandConfirm } from "../confirm.ts";
 import { isRaining } from "../rain.ts";
 import { binaryLabel, BINARY_LABELS } from "../deviceText.ts";
@@ -25,7 +25,7 @@ function reportLate(deviceId: string): void {
   notify(`${label}: bo mạch chưa trả lời lệnh. Kiểm tra bo mạch còn điện và WiFi.`, "warning");
 }
 
-export function send(deviceId: string, command: Record<string, unknown>): void {
+export function send(deviceId: string, command: Record<string, unknown>, via?: Via): void {
   const checked = checkCommand(deviceId, command);
   if (!checked.ok) {
     reportError(new Error(checked.error));
@@ -34,7 +34,7 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
   void ask(commandConfirm(deviceId, command, isRaining())).then((ok) => {
     if (!ok) return;
       startPending(deviceId, reportLate);
-      sendCommand(deviceId, checked.command).catch((error) => {
+      sendCommand(deviceId, checked.command, via).catch((error) => {
         settlePending(deviceId, "failed");
         reportError(error);
       });

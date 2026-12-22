@@ -1,3 +1,4 @@
+import type { Actor } from "../core/sessions.ts";
 import type { Command } from "../core/commands.ts";
 import {
   ARM_DELAY_SECONDS,
@@ -33,6 +34,12 @@ const MODE_SOURCE_LABELS: Record<ModeSource, string> = {
   card: "quẹt thẻ",
   rule: "do luật",
 };
+
+function modeOrigin(source: ModeSource, actor: Actor | undefined): string {
+  if (!actor) return MODE_SOURCE_LABELS[source];
+  const who = actor.sessionId ? `từ ${actor.name}` : MODE_SOURCE_LABELS[source];
+  return actor.via === "voice" ? `${who}, giọng nói` : who;
+}
 
 export interface HomeModesDeps {
   domisen: Domisen;
@@ -71,7 +78,7 @@ export class HomeModes implements Automation {
     return this.lastUnknownCard;
   }
 
-  async setMode(mode: Mode, source: ModeSource): Promise<void> {
+  async setMode(mode: Mode, source: ModeSource, actor?: Actor): Promise<void> {
     const prev = this.mode;
     this.mode = mode;
     this.deps.domisen.house.mode = mode;
@@ -85,8 +92,8 @@ export class HomeModes implements Automation {
     await this.deps.domisen.record({
       kind: "mode",
       severity: "info",
-      message: `Chế độ ${modeLabel(mode)} (${MODE_SOURCE_LABELS[source]})`,
-      data: { mode, prev, source },
+      message: `Chế độ ${modeLabel(mode)} (${modeOrigin(source, actor)})`,
+      data: { mode, prev, source, ...(actor ? { actor } : {}) },
     });
 
     if (prev === "away" && mode !== "away") await this.disarm();
