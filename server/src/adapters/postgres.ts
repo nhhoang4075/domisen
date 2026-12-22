@@ -136,6 +136,10 @@ export class PostgresStore implements Store {
     return rows.length > 0;
   }
 
+  async removeUnownedPushSubscriptions(): Promise<void> {
+    await this.sql`DELETE FROM push_subscriptions WHERE session_id IS NULL`;
+  }
+
   async listSessions(): Promise<Session[]> {
     return (await this.sql`SELECT * FROM sessions ORDER BY created_at, id`).map(toSession);
   }
@@ -145,6 +149,12 @@ export class PostgresStore implements Store {
       INSERT INTO sessions (id, name, ip, key_hash, created_at, last_seen_at)
       VALUES (${session.id}, ${session.name}, ${session.ip}, ${session.keyHash}, ${new Date(session.createdAt)}, ${new Date(session.lastSeenAt)})
       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, ip = EXCLUDED.ip, last_seen_at = EXCLUDED.last_seen_at`;
+  }
+
+  async updateSession(session: Session): Promise<void> {
+    await this.sql`
+      UPDATE sessions SET name = ${session.name}, ip = ${session.ip}, last_seen_at = ${new Date(session.lastSeenAt)}
+      WHERE id = ${session.id}`;
   }
 
   async removeSession(id: string): Promise<boolean> {

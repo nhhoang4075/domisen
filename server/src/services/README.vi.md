@@ -11,7 +11,7 @@ Hành vi trên các port.
 | `fixedRules.ts` | Luật tiện nghi có sẵn (không phải luật an toàn). |
 | `modes.ts` | Chế độ một chạm, thẻ cửa và chống trộm. |
 | `userRules.ts` | Chạy luật người dùng. |
-| `sessions.ts` | Máy đang đăng nhập: tạo, dùng lại, đổi tên, đăng xuất. Giữ trong bộ nhớ, ghi xuống nơi lưu. |
+| `sessions.ts` | Thiết bị đang đăng nhập: tạo, dùng lại, đổi tên, đăng xuất. Giữ trong bộ nhớ, ghi xuống nơi lưu. |
 | `pushNotifier.ts` | Gửi cảnh báo nguy hiểm về điện thoại. |
 
 ## Luật

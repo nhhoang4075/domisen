@@ -50,15 +50,15 @@ export class Access {
   }
 
   restore(record: PinRecord): boolean {
-    if (this.pin === undefined || record.envDigest !== digest(this.pin)) return false;
+    if (this.pin === undefined || record.envDigest !== hashPin(this.pin, record.salt)) return false;
     this.stored = record;
-    this.key = digest(`${record.salt}.${record.hash}`);
+    this.key = digest(`${this.pin}.${record.salt}.${record.hash}`);
     return true;
   }
 
   record(next: string): PinRecord {
     const salt = randomBytes(16).toString("hex");
-    return { salt, hash: hashPin(next, salt), envDigest: digest(this.pin ?? "") };
+    return { salt, hash: hashPin(next, salt), envDigest: hashPin(this.pin ?? "", salt) };
   }
 
   matches(pin: unknown): boolean {

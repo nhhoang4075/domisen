@@ -1,10 +1,8 @@
 import { hhmm } from "./components/Happening.tsx";
 
-const ACTIVE_MS = 2 * 60_000;
-
-export function seenLabel(iso: string, now = new Date()): string {
+export function seenLabel(iso: string, online: boolean, now = new Date()): string {
+  if (online) return "Đang sử dụng";
   const seen = new Date(iso);
-  if (now.getTime() - seen.getTime() < ACTIVE_MS) return "Đang dùng";
-  if (seen.toDateString() === now.toDateString()) return `Dùng lúc ${hhmm(iso)}`;
-  return `Dùng ngày ${seen.getDate()}/${seen.getMonth() + 1}`;
+  if (seen.toDateString() === now.toDateString()) return `Lần cuối ${hhmm(iso)}`;
+  return `Lần cuối ${seen.getDate()}/${seen.getMonth() + 1}`;
 }

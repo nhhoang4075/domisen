@@ -14,11 +14,12 @@ describe("new PIN", () => {
 });
 
 describe("signed-in devices", () => {
-  test("last use reads as now, a time today or a date", () => {
+  test("an open app reads as in use, otherwise the last time or date", () => {
     const now = new Date(2026, 11, 22, 20, 0);
-    expect(seenLabel(new Date(2026, 11, 22, 19, 59).toISOString(), now)).toBe("Đang dùng");
-    expect(seenLabel(new Date(2026, 11, 22, 8, 5).toISOString(), now)).toBe("Dùng lúc 08:05");
-    expect(seenLabel(new Date(2026, 11, 20, 8, 5).toISOString(), now)).toBe("Dùng ngày 20/12");
+    const at = (day: number, hour: number, minute: number) => new Date(2026, 11, day, hour, minute).toISOString();
+    expect(seenLabel(at(22, 8, 5), true, now)).toBe("Đang sử dụng");
+    expect(seenLabel(at(22, 19, 59), false, now)).toBe("Lần cuối 19:59");
+    expect(seenLabel(at(20, 8, 5), false, now)).toBe("Lần cuối 20/12");
   });
 
   test("the device key is stable and survives where storage is blocked", () => {

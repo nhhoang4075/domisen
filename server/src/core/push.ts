@@ -52,7 +52,7 @@ export const testPayload = (at: Date): PushPayload => ({
 
 export const loginPayload = (name: string, ip: string, at: Date): PushPayload => ({
   title: "Domisen: đăng nhập mới",
-  body: `${name} vừa đăng nhập (IP ${ip}). Không phải bạn thì vào Cài đặt đăng xuất máy đó rồi đổi PIN.`,
+  body: `${name} vừa đăng nhập (IP ${ip}). Không phải bạn thì vào Cài đặt đăng xuất thiết bị đó rồi đổi PIN.`,
   tag: `login:${at.toISOString()}`,
 });
 

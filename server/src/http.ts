@@ -6,7 +6,7 @@ import { checkSubscription, testPayload } from "./core/push.ts";
 import { consoleLogger, systemClock, type Broker, type Store } from "./core/ports.ts";
 import { actorLabel, SESSION_NAME_MAX, type Actor, type Session, type SessionView } from "./core/sessions.ts";
 import { Sessions } from "./services/sessions.ts";
-import type { ServerMessage } from "./core/types.ts";
+import type { PushSubscription, ServerMessage } from "./core/types.ts";
 import type { Domisen } from "./services/domisen.ts";
 import type { FixedRules } from "./services/fixedRules.ts";
 import type { HomeModes } from "./services/modes.ts";
@@ -49,7 +49,7 @@ export interface HttpDeps {
   trustProxy?: boolean;
   sessions?: Sessions;
   onNewDevice?: (session: Session) => void;
-  onPinChanged?: (actor: Actor) => Promise<unknown>;
+  onPinChanged?: (actor: Actor, recipients: PushSubscription[]) => Promise<unknown>;
 }
 
 export const PIN_SETTING = "access-pin";
@@ -313,7 +313,7 @@ export function accessRoutes(access: Access, sessions: Sessions, trustProxy = fa
   };
 }
 
-export function pinRoutes(access: Access, sessions: Sessions, store: Store, trustProxy: boolean, onChanged: (actor: Actor) => Promise<unknown>) {
+export function pinRoutes(access: Access, sessions: Sessions, store: Store, trustProxy: boolean, onChanged: (actor: Actor, recipients: PushSubscription[]) => Promise<unknown>) {
   return {
     "/api/pin": {
       POST: handle(async (req, server) => {
@@ -329,8 +329,10 @@ export function pinRoutes(access: Access, sessions: Sessions, store: Store, trus
         const record = access.record(body.next);
         await store.setSetting(PIN_SETTING, record);
         access.restore(record);
-        await onChanged(actor);
-        for (const session of sessions.list()) if (session.id !== actor.sessionId) await sessions.revoke(session.id);
+        const recipients = await store.listPushSubscriptions().catch(() => []);
+        await sessions.revokeOthers(actor.sessionId);
+        await store.removeUnownedPushSubscriptions().catch(() => {});
+        await onChanged(actor, recipients);
         return json({ token: access.issue(actor.sessionId ?? "") });
       }),
     },
@@ -338,7 +340,7 @@ export function pinRoutes(access: Access, sessions: Sessions, store: Store, trus
 }
 
 export function sessionRoutes(sessions: Sessions, audit: Audit = silent) {
-  const view = ({ keyHash: _, ...session }: Session, current: string | null): SessionView => ({ ...session, current: session.id === current });
+  const view = ({ keyHash: _, ...session }: Session, current: string | null): SessionView => ({ ...session, current: session.id === current, online: sessions.online(session.id) });
   return {
     "/api/sessions": {
       GET: handle((req) => json({ sessions: sessions.list().map((s) => view(s, actorOf(req).sessionId)) })),
@@ -350,14 +352,14 @@ export function sessionRoutes(sessions: Sessions, audit: Audit = silent) {
         if (name.length < 1 || name.length > SESSION_NAME_MAX) return errorResponse(400, `name phải từ 1 đến ${SESSION_NAME_MAX} ký tự`);
         const before = sessions.get(req.params.id)?.name;
         const session = await sessions.rename(req.params.id, name);
-        if (!session) return errorResponse(404, "không có máy này");
-        await audit(req, `đổi tên máy "${before}" thành "${name}"`);
+        if (!session) return errorResponse(404, "không có thiết bị này");
+        await audit(req, `đổi tên thiết bị "${before}" thành "${name}"`);
         return json(view(session, actorOf(req).sessionId));
       }),
       DELETE: handle(async (req: BunRequest<"/api/sessions/:id">) => {
         const session = await sessions.revoke(req.params.id);
-        if (!session) return errorResponse(404, "không có máy này");
-        await audit(req, `đăng xuất máy "${session.name}"`);
+        if (!session) return errorResponse(404, "không có thiết bị này");
+        await audit(req, `đăng xuất thiết bị "${session.name}"`);
         return json({ ok: true });
       }),
     },
@@ -375,20 +377,20 @@ export function createHttpServer(deps: HttpDeps): HttpServer {
     void domisen.record({
       kind: "login",
       severity: "warning",
-      message: `Máy mới đăng nhập: ${session.name} (IP ${session.ip})`,
+      message: `Thiết bị mới đăng nhập: ${session.name} (IP ${session.ip})`,
       data: { actor: { name: session.name, ip: session.ip, sessionId: session.id } },
     });
     deps.onNewDevice?.(session);
   };
 
-  const pinChanged = async (actor: Actor) => {
+  const pinChanged = async (actor: Actor, recipients: PushSubscription[]) => {
     await domisen.record({
       kind: "login",
       severity: "warning",
-      message: `${actorLabel(actor)}: đổi PIN, đăng xuất các máy khác`,
+      message: `${actorLabel(actor)}: đổi PIN, đăng xuất các thiết bị khác`,
       data: { actor },
     });
-    await deps.onPinChanged?.(actor);
+    deps.onPinChanged?.(actor, recipients).catch(() => {});
   };
 
   const routes: Record<string, unknown> = {
@@ -459,6 +461,7 @@ export function createHttpServer(deps: HttpDeps): HttpServer {
     websocket: {
       open(ws) {
         sockets.add(ws);
+        if (ws.data.sessionId) sessions.connect(ws.data.sessionId);
         ws.subscribe(WS_TOPIC);
         const hello: ServerMessage = { type: "snapshot", ...domisen.snapshot() };
         ws.send(JSON.stringify(hello));
@@ -467,6 +470,7 @@ export function createHttpServer(deps: HttpDeps): HttpServer {
       },
       close(ws) {
         sockets.delete(ws);
+        if (ws.data.sessionId) sessions.disconnect(ws.data.sessionId);
       },
     },
   });

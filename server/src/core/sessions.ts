@@ -7,7 +7,7 @@ export interface Session {
   lastSeenAt: string;
 }
 
-export type SessionView = Omit<Session, "keyHash"> & { current: boolean };
+export type SessionView = Omit<Session, "keyHash"> & { current: boolean; online: boolean };
 
 export interface Actor {
   name: string;

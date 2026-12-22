@@ -25,7 +25,7 @@ export function PinForm() {
     try {
       const { token } = await post<{ token: string }>("/api/pin", { current: pins.current, next: pins.next });
       setToken(token);
-      notify("Đã đổi PIN. Các máy khác đã bị đăng xuất.");
+      notify("Đã đổi PIN. Các thiết bị khác đã bị đăng xuất.");
       close();
     } catch (e) {
       reportError(e);
@@ -36,7 +36,7 @@ export function PinForm() {
 
   return (
     <>
-      <Row name="Đổi PIN" sub="Các máy khác sẽ phải nhập PIN mới">
+      <Row name="Đổi PIN" sub="Các thiết bị khác sẽ phải nhập PIN mới">
         <button type="button" className="btn ghost sm" aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>
           {open ? "Huỷ" : "Đổi"}
         </button>

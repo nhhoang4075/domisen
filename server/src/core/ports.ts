@@ -26,9 +26,11 @@ export interface Store {
   listPushSubscriptions(): Promise<PushSubscription[]>;
   savePushSubscription(subscription: PushSubscription, sessionId?: string | null): Promise<void>;
   removePushSubscription(endpoint: string): Promise<boolean>;
+  removeUnownedPushSubscriptions(): Promise<void>;
 
   listSessions(): Promise<Session[]>;
   saveSession(session: Session): Promise<void>;
+  updateSession(session: Session): Promise<void>;
   removeSession(id: string): Promise<boolean>;
 
   listRules(): Promise<UserRule[]>;

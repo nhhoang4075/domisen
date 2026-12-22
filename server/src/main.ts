@@ -91,9 +91,9 @@ async function main(): Promise<void> {
   const server = createHttpServer({
     access,
     sessions,
-    onPinChanged: async (actor) => {
+    onPinChanged: async (actor, recipients) => {
       await push?.notifier
-        .broadcast(pinChangedPayload(actor.name, actor.ip, new Date()))
+        .broadcast(pinChangedPayload(actor.name, actor.ip, new Date()), recipients)
         .catch((e) => log.error("Could not send push notification", e));
     },
     onNewDevice: (session) => {

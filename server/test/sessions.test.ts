@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, test } from "bun:test";
 import { Access } from "../src/core/access.ts";
 import { deviceName } from "../src/core/sessions.ts";
@@ -24,6 +25,7 @@ function start(pin: string | null = "1234") {
   const modes = new HomeModes({ ...ctx, timers: ctx.clock });
   const newDevices: string[] = [];
   const pinChanges: string[] = [];
+  const told: string[] = [];
   server = createHttpServer({
     ...ctx,
     port: 0,
@@ -31,7 +33,11 @@ function start(pin: string | null = "1234") {
     sessions,
     routes: modeRoutes(modes, ctx.store, auditor(ctx.domisen)),
     onNewDevice: (s) => newDevices.push(s.name),
-    onPinChanged: async (actor) => pinChanges.push(actor.name),
+    onPinChanged: async (actor, recipients) => {
+      pinChanges.push(actor.name);
+      told.push(...recipients.map((r) => r.endpoint));
+      await new Promise(() => {});
+    },
   });
   const call = (path: string, options: { token?: string; method?: string; body?: unknown; agent?: string } = {}) =>
     fetch(new URL(path, server!.url), {
@@ -46,7 +52,7 @@ function start(pin: string | null = "1234") {
   const signIn = async (device: string, agent: string, pinTyped = "1234") =>
     ((await (await call("/api/login", { body: { pin: pinTyped, device }, agent })).json()) as { token: string }).token;
   const messages = () => ctx.store.events.map((e) => e.message);
-  return { ...ctx, access, sessions, call, signIn, messages, newDevices, pinChanges };
+  return { ...ctx, access, sessions, call, signIn, messages, newDevices, pinChanges, told };
 }
 
 describe("device names", () => {
@@ -67,7 +73,7 @@ describe("sessions", () => {
     await flush();
     expect(sessions.list().map((s) => s.name).sort()).toEqual(["iPhone, Safari", "iPhone, Safari 2"]);
     expect(newDevices).toEqual(["iPhone, Safari", "iPhone, Safari 2"]);
-    expect(messages().filter((m) => m.startsWith("Máy mới đăng nhập"))).toHaveLength(2);
+    expect(messages().filter((m) => m.startsWith("Thiết bị mới đăng nhập"))).toHaveLength(2);
   });
 
   test("the log names the device, and says when it was voice", async () => {
@@ -105,7 +111,7 @@ describe("sessions", () => {
     expect(await closed).toBe(4001);
     expect((await call("/api/state", { token: phone })).status).toBe(401);
     expect((await call("/api/state", { token: laptop })).status).toBe(200);
-    expect(messages()).toContain('Mac, Chrome: đăng xuất máy "iPhone, Safari"');
+    expect(messages()).toContain('Mac, Chrome: đăng xuất thiết bị "iPhone, Safari"');
   });
 
   test("the list marks this device, hides the key hash and allows renaming", async () => {
@@ -129,7 +135,65 @@ describe("sessions", () => {
   });
 });
 
+describe("revoking", () => {
+  const sub = (name: string) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${name}`, keys: { p256dh: "p", auth: "a" } });
+
+  test("a session is cut off even when the store fails, and can be removed again", async () => {
+    const { signIn, call, sessions, store } = start();
+    const phone = await signIn(PHONE_KEY, IPHONE);
+    const laptop = await signIn(LAPTOP_KEY, MAC_CHROME);
+    const ws = new WebSocket(new URL(`/ws?token=${phone}`, server!.url).toString().replace("http", "ws"));
+    await new Promise((resolve) => (ws.onmessage = resolve));
+    const closed = new Promise<number>((resolve) => (ws.onclose = (e) => resolve(e.code)));
+    const id = sessions.list().find((s) => s.name === "iPhone, Safari")!.id;
+    expect(sessions.online(id)).toBe(true);
+    const remove = store.removeSession.bind(store);
+    store.removeSession = () => Promise.reject(new Error("database down"));
+    expect((await call(`/api/sessions/${id}`, { token: laptop, method: "DELETE" })).status).toBe(500);
+    expect(await closed).toBe(4001);
+    expect((await call("/api/state", { token: phone })).status).toBe(401);
+    store.removeSession = remove;
+    expect((await call(`/api/sessions/${id}`, { token: laptop, method: "DELETE" })).status).toBe(200);
+    expect(store.sessions.has(id)).toBe(false);
+  });
+
+  test("a PIN change removes every other subscription without waiting for the push service", async () => {
+    const { signIn, call, sessions, store, told } = start();
+    const phone = await signIn(PHONE_KEY, IPHONE);
+    await signIn(LAPTOP_KEY, MAC_CHROME);
+    const [mine, other] = ["iPhone, Safari", "Mac, Chrome"].map((n) => sessions.list().find((s) => s.name === n)!.id);
+    await store.savePushSubscription(sub("mine"), mine);
+    await store.savePushSubscription(sub("other"), other);
+    await store.savePushSubscription(sub("old"));
+    expect((await call("/api/pin", { token: phone, body: { current: "1234", next: "567890" } })).status).toBe(200);
+    expect((await store.listPushSubscriptions()).map((s) => s.endpoint)).toEqual([sub("mine").endpoint]);
+    expect(told).toHaveLength(3);
+  });
+
+  test("the list says which devices have the app open", async () => {
+    const { signIn, call } = start();
+    const token = await signIn(PHONE_KEY, IPHONE);
+    const online = async () => ((await (await call("/api/sessions", { token })).json()) as { sessions: { online: boolean }[] }).sessions[0]!.online;
+    expect(await online()).toBe(false);
+    const ws = new WebSocket(new URL(`/ws?token=${token}`, server!.url).toString().replace("http", "ws"));
+    await new Promise((resolve) => (ws.onmessage = resolve));
+    expect(await online()).toBe(true);
+    ws.close();
+  });
+});
+
 describe("changing the PIN in the app", () => {
+  test("the token key cannot be rebuilt from what the database holds", () => {
+    const { clock } = setup();
+    const access = new Access("1234", clock);
+    const record = access.record("567890");
+    access.restore(record);
+    const [expires, id] = access.issue("s1").split(".");
+    const key = createHmac("sha256", "domisen-access").update(`${record.salt}.${record.hash}`).digest("hex");
+    const forged = `${expires}.${id}.${createHmac("sha256", key).update(`${expires}.${id}`).digest("hex")}`;
+    expect(access.sessionOf(forged)).toBeUndefined();
+  });
+
   test("needs the current PIN, signs other devices out and keeps this one", async () => {
     const { signIn, call, sessions, pinChanges, messages } = start();
     const phone = await signIn(PHONE_KEY, IPHONE);
@@ -145,7 +209,7 @@ describe("changing the PIN in the app", () => {
     expect((await call("/api/state", { token: laptop })).status).toBe(401);
     expect(sessions.list().map((s) => s.name)).toEqual(["iPhone, Safari"]);
     expect(pinChanges).toEqual(["iPhone, Safari"]);
-    expect(messages()).toContain("iPhone, Safari: đổi PIN, đăng xuất các máy khác");
+    expect(messages()).toContain("iPhone, Safari: đổi PIN, đăng xuất các thiết bị khác");
     expect((await call("/api/login", { body: { pin: "1234", device: PHONE_KEY } })).status).toBe(401);
     expect((await call("/api/login", { body: { pin: "567890", device: PHONE_KEY } })).status).toBe(200);
   });

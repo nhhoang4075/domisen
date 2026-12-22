@@ -216,12 +216,22 @@ export class MemoryStore implements Store {
     return this.pushSubscriptions.delete(endpoint);
   }
 
+  async removeUnownedPushSubscriptions(): Promise<void> {
+    for (const endpoint of this.pushSubscriptions.keys()) {
+      if (!this.pushOwners.has(endpoint)) this.pushSubscriptions.delete(endpoint);
+    }
+  }
+
   async listSessions(): Promise<Session[]> {
     return [...this.sessions.values()].map((s) => ({ ...s }));
   }
 
   async saveSession(session: Session): Promise<void> {
     this.sessions.set(session.id, { ...session });
+  }
+
+  async updateSession(session: Session): Promise<void> {
+    if (this.sessions.has(session.id)) this.sessions.set(session.id, { ...session });
   }
 
   async removeSession(id: string): Promise<boolean> {

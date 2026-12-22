@@ -9,7 +9,7 @@
 | `Happening`, `EventLog`, `Alerts` | Chuyện đang xảy ra, nhật ký, cảnh báo và thông báo ngắn. |
 | `ClimateChart` | Biểu đồ. |
 | `RulesEditor`, `FixedRules`, `ScheduleForm` | Tự động hóa. |
-| `Settings`, `BoardsPanel`, `Cards`, `PushPanel`, `ThemeSwitch`, `DevicesPanel`, `PinForm` | Cài đặt, máy đang đăng nhập và đổi PIN. |
+| `Settings`, `BoardsPanel`, `Cards`, `PushPanel`, `ThemeSwitch`, `DevicesPanel`, `PinForm` | Cài đặt, thiết bị đang đăng nhập và đổi PIN. |
 | `ConfirmDialog`, `Login` | Popup xác nhận và màn PIN. |
 
 ## Hành vi
