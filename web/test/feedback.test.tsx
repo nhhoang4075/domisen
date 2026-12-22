@@ -34,13 +34,20 @@ const event = (e: Partial<HouseEvent>): HouseEvent => ({
 });
 
 describe("commands waiting for the board", () => {
-  test("the device shows sending until the board reports state", () => {
+  test("the device shows a ring until the board reports state", () => {
     startPending("living/fan", () => {});
-    expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).toContain("đang gửi...");
+    expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).toContain('aria-label="Đang gửi"');
 
     reactTo({ type: "device", deviceId: "living/fan", state: { on: true, level: 100 }, at: "t" });
     expect(pendingStatus("living/fan")).toBeUndefined();
-    expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).not.toContain("đang gửi...");
+    expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).not.toContain('aria-label="Đang gửi"');
+  });
+
+  test("a warning stays in place while the command is on its way", () => {
+    startPending("living/fan", () => {});
+    const html = renderToString(<DeviceCard device={fan} snapshot={snapshot} online warning="Đang mưa" />);
+    expect(html).toContain("Đang mưa");
+    expect(html).toContain('aria-label="Đang gửi"');
   });
 
   test("a lost board shows no signal instead of waiting", () => {
@@ -48,7 +55,7 @@ describe("commands waiting for the board", () => {
     const html = renderToString(<DeviceCard device={fan} snapshot={snapshot} online={false} />);
     expect(html).toContain("Không có tín hiệu");
     expect(html).not.toContain("mất kết nối");
-    expect(html).not.toContain("đang gửi...");
+    expect(html).not.toContain('aria-label="Đang gửi"');
   });
 
   test("a board error ends the wait and shows the reason", () => {

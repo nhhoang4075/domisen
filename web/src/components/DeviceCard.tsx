@@ -46,8 +46,6 @@ export function usePending(deviceId: string): PendingStatus | undefined {
   return pendingStatus(deviceId);
 }
 
-export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "không phản hồi" };
-
 export function DeviceCard({ device, snapshot, online, warning }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
@@ -60,21 +58,31 @@ export function DeviceCard({ device, snapshot, online, warning }: Props) {
     : !online
       ? { control: <span className="muted">Không có tín hiệu</span>, extra: null }
       : parts(device, state, { editing, setEditing, draft, setDraft });
-  const note = !online ? "" : pending ? PENDING_LABEL[pending] : (warning ?? "");
+  const waiting = online && pending === "waiting";
+  const note = !online ? "" : pending === "late" ? "không phản hồi" : (warning ?? "");
   return (
     <article className={`dev ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
       <div className={`row ${tone}`}>
         <span className="chipic">
           <Icon name={iconOf(device.id, state)} size={18} />
+          {waiting && <WaitRing />}
         </span>
         <span className="n">
           {shortName(device.id, device.label)}
-          {note && <small className={pending === "late" || (!pending && warning) ? "late" : ""}>{note}</small>}
+          {note && <small className="late">{note}</small>}
         </span>
         {control}
       </div>
       {extra}
     </article>
+  );
+}
+
+function WaitRing() {
+  return (
+    <svg className="waitring" viewBox="0 0 40 40" role="img" aria-label="Đang gửi">
+      <rect x="1" y="1" width="38" height="38" rx="11" pathLength="100" />
+    </svg>
   );
 }
 

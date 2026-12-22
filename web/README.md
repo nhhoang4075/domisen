@@ -21,7 +21,7 @@ The server serves the web on the same address as the API. Follow [`server/README
 Always visible: the four modes, voice command button and alert strip.
 
 - **Phone shortcuts:** the manifest links to `/?mode=sleep|away|home|guest`. A shortcut only shows a confirmation and never changes the mode by itself, so a link someone sends cannot open the house. Only Chrome and Edge on Android show them.
-- **Feedback:** a device shows "sending" until the board reports state, and "board did not answer" after 5 s. A refused command shows the board's reason. Opening the door, choosing "home" and leaving "away" ask first. A lost WebSocket dims the page. Text on coloured backgrounds keeps 4.5:1 contrast in both themes.
+- **Feedback:** a ring circles a device icon until the board reports state, and the row says "không phản hồi" after 5 s. A refused command shows the board's reason. Opening the door, choosing "home" and leaving "away" ask first. A lost WebSocket dims the page. Text on coloured backgrounds keeps 4.5:1 contrast in both themes.
 - **Voice:** browser Web Speech API, `vi-VN`, Chrome and Edge only (hidden elsewhere). Needs `localhost` or `https`; Chrome sends audio to Google. Understood phrases are listed in `test/voice.test.ts`.
 
 ## Installing on a phone
