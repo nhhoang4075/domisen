@@ -1,4 +1,4 @@
-# Thống nhất kiểu xuống dòng giữa macOS và Windows
+# Same line endings on macOS and Windows
 * text=auto eol=lf
 *.bat text eol=crlf
 *.png binary

@@ -1,15 +1,16 @@
 # broker
 
-Cấu hình Mosquitto của Domisen, chạy giống nhau trên macOS và Windows. Chỉ **một máy** trong nhóm chạy broker,
-các máy khác trỏ `MQTT_HOST` trong firmware tới IP máy đó.
+[Tiếng Việt](README.vi.md)
+
+Mosquitto configuration for Domisen, the same on macOS and Windows. Only **one machine** in the team runs the broker; the others point `MQTT_HOST` in the firmware at its IP.
 
 ```bash
 cd broker
-mosquitto_passwd -c passwd domisen    # một lần, hỏi mật khẩu 2 lần
-mosquitto -c mosquitto.conf           # giữ cửa sổ này mở; Ctrl+C để tắt
+mosquitto_passwd -c passwd domisen    # once, asks for the password twice
+mosquitto -c mosquitto.conf           # keep this window open; Ctrl+C stops it
 ```
 
-- `passwd` không đưa lên git. Gửi mật khẩu cho nhóm qua tin nhắn riêng.
-- Chỉ mở broker ở WiFi tin cậy (WiFi nhà, hotspot điện thoại).
-- Windows: cài Mosquitto từ https://mosquitto.org/download/, thêm thư mục cài đặt vào PATH, rồi chạy cùng các lệnh trên.
-- Nếu đã bật Mosquitto qua `brew services`, tắt trước để khỏi trùng cổng 1883: `brew services stop mosquitto`.
+- `passwd` is not committed. Send the password to the team in a private message.
+- Run the broker only on a trusted network (a private network or a phone hotspot).
+- Windows: install Mosquitto from https://mosquitto.org/download/, add the install folder to PATH, then run the same commands.
+- If Mosquitto already runs through `brew services`, stop it first to free port 1883: `brew services stop mosquitto`.
