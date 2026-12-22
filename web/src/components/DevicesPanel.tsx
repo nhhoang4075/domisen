@@ -46,12 +46,8 @@ export function DevicesPanel() {
               }}
             >
               <input className="input" aria-label="Tên thiết bị" value={editing.name} maxLength={40} autoFocus onChange={(e) => setEditing({ id: s.id, name: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setEditing(undefined)} />
-              <button type="button" className="btn ghost" onClick={() => setEditing(undefined)}>
-                Huỷ
-              </button>
-              <button className="btn soft" disabled={!editing.name.trim()}>
-                Lưu
-              </button>
+              <IconButton icon="x" label="Huỷ đổi tên" onClick={() => setEditing(undefined)} />
+              <IconButton icon="check" label="Lưu tên" type="submit" on disabled={!editing.name.trim()} />
             </form>
           ) : (
             <Row key={s.id} name={s.name} sub={`${s.current ? "Thiết bị này" : seenLabel(s.lastSeenAt, s.online)}, IP ${s.ip}`}>
