@@ -1,5 +1,5 @@
 // Thành phần giao diện dùng chung: công tắc, nhóm nút chọn, menu chọn, hộp thoại, khay-thẻ.
-// Kiểu dáng ở styles.css (bản mẫu: design/ui-preview.html).
+// Kiểu dáng ở styles.css.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";

@@ -137,7 +137,7 @@ lưu đệm API hay WebSocket, nên trạng thái thiết bị trên app luôn l
 | `src/csv.ts` | Xuất nhật ký ra CSV (thuần, có test) |
 | `src/voice.ts` | Hiểu câu lệnh nói thành lệnh thiết bị hoặc chế độ (thuần, có test) |
 | `src/rulesText.ts` | Câu mô tả luật và luật mẫu (thuần, có test) |
-| `src/ui.tsx`, `src/styles.css` | Bộ thành phần dùng chung (bảng, công tắc, ô chọn, hộp thoại) và bộ màu sáng/tối; mẫu thiết kế ở `design/ui-preview.html` |
+| `src/ui.tsx`, `src/styles.css` | Bộ thành phần dùng chung (bảng, công tắc, ô chọn, hộp thoại) và bộ màu sáng/tối |
 | `src/components/` | Mặt bằng, ô thiết bị, biểu đồ, cảnh báo, chế độ, luật, nhật ký, thẻ từ, giọng nói |
 
 Lệnh gửi từ web được kiểm tra bằng đúng hàm `checkCommand` của server trước khi gửi.
