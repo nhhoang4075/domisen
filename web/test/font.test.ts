@@ -6,8 +6,8 @@ function memory(initial: Record<string, string> = {}) {
   return { getItem: (k: string) => data[k] ?? null, setItem: (k: string, v: string) => void (data[k] = v), removeItem: (k: string) => void delete data[k], data };
 }
 
-describe("kiểu chữ", () => {
-  test("mặc định là Geist; chỉ nhớ khi chọn Hệ thống", () => {
+describe("font", () => {
+  test("Geist by default; only the system choice is stored", () => {
     const s = memory();
     expect(loadFont(s)).toBe("geist");
     saveFont("system", s);
@@ -18,13 +18,13 @@ describe("kiểu chữ", () => {
     expect(loadFont(memory({ "domisen-font": "lạ" }))).toBe("geist");
   });
 
-  test("trình duyệt chặn lưu trữ thì vẫn chạy, dùng Geist", () => {
+  test("works with Geist when storage is blocked", () => {
     const blocked = { getItem: () => { throw new Error("chặn"); }, setItem: () => { throw new Error("chặn"); }, removeItem: () => { throw new Error("chặn"); } };
     expect(loadFont(blocked)).toBe("geist");
     expect(() => saveFont("system", blocked)).not.toThrow();
   });
 
-  test("đặt data-font trên thẻ gốc; Geist thì bỏ đi", () => {
+  test("sets data-font on the root, removes it for Geist", () => {
     const root = { dataset: {} as Record<string, string | undefined> };
     applyFont("system", root);
     expect(root.dataset.font).toBe("system");
@@ -32,7 +32,7 @@ describe("kiểu chữ", () => {
     expect(root.dataset.font).toBeUndefined();
   });
 
-  test("styles.css có luật cho data-font=system", async () => {
+  test("styles.css has a rule for data-font=system", async () => {
     const css = await Bun.file(new URL("../src/styles.css", import.meta.url)).text();
     expect(css).toContain(':root[data-font="system"]');
   });

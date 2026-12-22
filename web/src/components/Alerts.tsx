@@ -1,5 +1,3 @@
-// Dải cảnh báo ở đầu các tab (gas, mất kết nối bo mạch, đột nhập) và thông báo ngắn ở dưới màn hình.
-
 import { useEffect, useState } from "react";
 import { dismiss, onToasts, type Toast } from "../notify.ts";
 import type { Alert } from "../shared.ts";

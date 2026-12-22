@@ -1,7 +1,3 @@
-// Điều khiển bằng giọng nói: Web Speech API của trình duyệt (Chrome, Edge; tiếng Việt vi-VN), không có AI.
-// Chữ nghe được hiện dần trên thẻ nổi; chỉ khi nói xong (kết quả chốt) mới được hiểu bằng parseVoice (src/voice.ts) và chạy.
-// Trình duyệt không hỗ trợ thì ẩn nút. Chrome và Edge gửi âm thanh lên máy chủ của Google, Microsoft để nhận chữ.
-
 import { useEffect, useRef, useState } from "react";
 import { setMode } from "../mode.ts";
 import { modeLabel } from "../modes.ts";
@@ -14,7 +10,6 @@ interface Alternative {
   transcript: string;
 }
 
-// Kiểu tối thiểu: TypeScript chưa có sẵn kiểu cho SpeechRecognition.
 interface Recognition {
   lang: string;
   interimResults: boolean;
@@ -39,22 +34,16 @@ export const voiceSupported = (): boolean => Ctor !== undefined;
 
 export interface VoiceState {
   listening: boolean;
-  /** Chữ nghe được tới lúc này. */
   heard: string;
-  /** Còn đang nói (chưa chốt): từ cuối có thể còn đổi. */
   interim: boolean;
-  /** Việc đã chạy theo câu vừa nói, ví dụ "Đèn trần: bật". */
   result: string | null;
-  /** Nghe xong mà không hiểu. */
   unknown: boolean;
 }
 
 const IDLE: VoiceState = { listening: false, heard: "", interim: false, result: null, unknown: false };
 
-/** Hiện kết quả bấy nhiêu mili giây rồi đóng thẻ. */
 const RESULT_MS = 2400;
 
-/** Câu mô tả việc vừa chạy, viết hoa chữ đầu. */
 export function intentText(intent: VoiceIntent): string {
   const text = intent.kind === "mode" ? `Chế độ ${modeLabel(intent.mode)}` : describeAction({ type: "command", deviceId: intent.deviceId, command: intent.command });
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -91,7 +80,6 @@ export function useVoice(mode: string | undefined) {
         setState({ listening: true, heard: text, interim: true, result: null, unknown: false });
         return;
       }
-      // Chốt rồi mới hiểu và chạy lệnh, để một câu nói dở không bật nhầm thiết bị.
       handled = true;
       const alternatives = Array.from(last, (a) => a.transcript);
       for (const alt of alternatives) {
@@ -127,7 +115,6 @@ export function useVoice(mode: string | undefined) {
   return { state, start, stop };
 }
 
-/** Thẻ nổi trên mặt bằng: đang nghe, chữ hiện dần, rồi kết quả. */
 export function VoiceCard({ state }: { state: VoiceState }) {
   const open = state.listening || state.result !== null || state.unknown;
   if (!open) return null;

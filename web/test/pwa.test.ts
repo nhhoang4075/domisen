@@ -1,19 +1,15 @@
-// App trên điện thoại (PWA): khi nào đăng ký service worker, service worker lưu đệm gì,
-// và index.html có đủ thẻ để cài lên màn hình chính.
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { canRegisterServiceWorker } from "../src/pwa.ts";
 
 describe("canRegisterServiceWorker", () => {
-  test("chỉ đăng ký khi trang mở bằng https hoặc localhost", () => {
+  test("registers only over https or localhost", () => {
     expect(canRegisterServiceWorker({ secure: true, hasServiceWorker: true })).toBe(true);
-    // http://<IP laptop>:3000 trên điện thoại: không phải secure context.
     expect(canRegisterServiceWorker({ secure: false, hasServiceWorker: true })).toBe(false);
     expect(canRegisterServiceWorker({ secure: true, hasServiceWorker: false })).toBe(false);
   });
 });
 
-// Chạy sw.js trong một "self" giả để xem nó làm gì với từng yêu cầu.
 type Listener = (event: unknown) => void;
 async function loadServiceWorker(network: (req: Request) => Promise<Response>) {
   const listeners: Record<string, Listener> = {};
@@ -52,7 +48,7 @@ async function loadServiceWorker(network: (req: Request) => Promise<Response>) {
 const ORIGIN = "https://192.168.1.10:3000";
 
 describe("sw.js", () => {
-  test("không đụng tới API, WebSocket, lệnh POST hay trang khác", async () => {
+  test("leaves API, WebSocket, POST and other origins alone", async () => {
     const sw = await loadServiceWorker(async () => new Response("mạng"));
     expect(await sw.request("/api/state")).toBeUndefined();
     expect(await sw.request("/ws")).toBeUndefined();
@@ -61,14 +57,14 @@ describe("sw.js", () => {
     expect(sw.store.size).toBe(0);
   });
 
-  test("có mạng: lấy từ mạng và lưu bản mới", async () => {
+  test("online: fetches from the network and caches it", async () => {
     const sw = await loadServiceWorker(async () => new Response("trang mới"));
     const res = await sw.request("/");
     expect(await res!.text()).toBe("trang mới");
     expect(sw.store.has(`${ORIGIN}/`)).toBe(true);
   });
 
-  test("mất mạng: dùng bản đã lưu, trang khác thì dùng trang chính", async () => {
+  test("offline: serves the cache, unknown pages get the main page", async () => {
     let online = true;
     const sw = await loadServiceWorker(async () => {
       if (!online) throw new TypeError("mất mạng");
@@ -82,7 +78,7 @@ describe("sw.js", () => {
     expect(missing!.status).toBe(503);
   });
 
-  test("bản mới xóa bộ đệm cũ", async () => {
+  test("a new version deletes old caches", async () => {
     const sw = await loadServiceWorker(async () => new Response(""));
     const waits: Promise<unknown>[] = [];
     sw.listeners.activate!({ waitUntil: (p: Promise<unknown>) => waits.push(p) });
@@ -92,7 +88,7 @@ describe("sw.js", () => {
 });
 
 describe("index.html", () => {
-  test("có manifest, biểu tượng iPhone, màu thanh trạng thái và viewport cho tai thỏ", async () => {
+  test("has the manifest, iPhone icon, status bar colour and notch viewport", async () => {
     const html = await Bun.file(join(import.meta.dir, "../index.html")).text();
     expect(html).toContain('rel="manifest" href="./public/manifest.webmanifest"');
     expect(html).toContain('rel="apple-touch-icon" href="./public/icons/apple-touch-icon.png"');

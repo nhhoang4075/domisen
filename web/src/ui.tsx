@@ -1,12 +1,8 @@
-// Thành phần giao diện dùng chung: công tắc, nhóm nút chọn, menu chọn, hộp thoại, khay-thẻ.
-// Kiểu dáng ở styles.css.
-
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons.tsx";
 import { formatNumber, settled, typed, type NumberRules } from "./numberInput.ts";
 
-/** Thẻ đặt trong khay: khay xám bao ngoài, thẻ trắng bên trong. */
 export function Panel({ title, tag, action, children, className }: { title?: ReactNode; tag?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <section className={`tray ${className ?? ""}`}>
@@ -51,7 +47,6 @@ export function IconButton({ icon, label, on, danger, size = 18, ...rest }: { ic
   );
 }
 
-/** Nhóm nút chọn một trong vài giá trị (bộ lọc, khoảng thời gian, sáng/tối). */
 export function Seg<T extends string | number>({ value, options, label, onChange }: { value: T; options: { id: T; label: string }[]; label: string; onChange: (v: T) => void }) {
   return (
     <div className="seg" role="group" aria-label={label}>
@@ -86,7 +81,6 @@ export interface Option<T extends string> {
   label: string;
 }
 
-/** Menu chọn tự vẽ (thay <select> của trình duyệt, vốn không theo giao diện). Mở bằng bấm hoặc phím mũi tên. */
 export function Select<T extends string>({ value, options, label, onChange, className }: { value: T; options: Option<T>[]; label: string; onChange: (v: T) => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -119,7 +113,6 @@ function Menu<T extends string>({ anchor, value, options, onPick, onClose }: { a
     const away = (e: Event) => {
       if (!ref.current?.contains(e.target as Node) && !anchor?.contains(e.target as Node)) close.current();
     };
-    // Esc đóng riêng ô chọn, không đóng luôn hộp thoại đang chứa nó (nên bắt ở pha capture).
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       e.preventDefault();
@@ -153,12 +146,10 @@ function Menu<T extends string>({ anchor, value, options, onPick, onClose }: { a
         </button>
       ))}
     </div>,
-    // Trong hộp thoại thì phải nằm trong chính nó: <dialog> mở bằng showModal nằm ở lớp trên cùng, che mọi thứ ngoài nó.
     anchor?.closest("dialog") ?? document.body,
   );
 }
 
-/** Hộp thoại kiểu bản mẫu (nền mờ, thẻ nổi). Esc hoặc bấm ra ngoài là đóng. Dùng thẻ <dialog> để có sẵn khóa tiêu điểm. */
 export function Modal({ title, onClose, children, small }: { title: string; onClose: () => void; children: ReactNode; small?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -180,16 +171,13 @@ export function Modal({ title, onClose, children, small }: { title: string; onCl
 
 type NumberInputProps = NumberRules & {
   value: number | undefined;
-  /** Chỉ được gọi với số hợp lệ trong khoảng (hoặc undefined khi allowEmpty và ô trống). */
   onValue: (value: number | undefined) => void;
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type" | "min" | "max">;
 
-/** Ô nhập số xóa trống được để gõ lại. Rời ô thì chuẩn hóa: để trống mà không cho phép thì về giá trị hợp lệ gần nhất, quá khoảng thì kẹp lại. */
 export function NumberInput({ value, onValue, min, max, allowEmpty, className, onBlur, ...rest }: NumberInputProps) {
   const rules: NumberRules = { min, max, allowEmpty };
   const ref = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(formatNumber(value));
-  // Giá trị từ ngoài đổi (không phải do mình đang gõ) thì cập nhật ô. Đang gõ thì để yên, kẻo xóa trống xong ô bị điền lại ngay.
   useEffect(() => {
     if (document.activeElement !== ref.current) setText(formatNumber(value));
   }, [value]);

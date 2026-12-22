@@ -1,5 +1,3 @@
-// Thông báo đẩy: báo động gas, đột nhập... hiện trên điện thoại kể cả khi không mở trang.
-
 import { useEffect, useState } from "react";
 import { notify, reportError } from "../notify.ts";
 import { currentPushEnv, currentSubscription, disablePush, enablePush, NoServiceWorkerError, pushSupport, sendTestPush, serverPushKey } from "../push.ts";
@@ -15,7 +13,6 @@ type State =
   | { kind: "off"; key: string }
   | { kind: "on"; key: string };
 
-/** Lý do không bật được, nói ngắn. */
 const REASONS: Partial<Record<State["kind"], string>> = {
   checking: "Đang kiểm tra...",
   unsupported: "Trình duyệt này chưa hỗ trợ. Trên iPhone, thêm Domisen vào Màn hình chính rồi mở từ đó (iOS 16.4 trở lên)",

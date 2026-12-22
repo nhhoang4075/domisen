@@ -1,6 +1,3 @@
-// Ô điều khiển một thiết bị. Mỗi loại thiết bị (DeviceKind) có điều khiển riêng, lệnh giống docs/mqtt-topics.md.
-// Lệnh được kiểm tra bằng đúng hàm của server trước khi gửi, sai thì báo ngay không cần gọi server.
-
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { sendCommand } from "../api.ts";
 import { ask, commandConfirm } from "../confirm.ts";
@@ -20,27 +17,22 @@ interface Props {
   device: DeviceInfo;
   snapshot: DeviceSnapshot | undefined;
   online: boolean;
-  /** Lưu ý nói ngay dưới tên thiết bị (ví dụ giàn phơi ngoài trời mưa); thiết bị thành màu cần chú ý. */
   warning?: string;
 }
 
-/** Board không trả lời lệnh trong thời gian chờ. */
 function reportLate(deviceId: string): void {
   const label = findDevice(deviceId)?.label ?? deviceId;
   notify(`${label}: bo mạch chưa trả lời lệnh. Kiểm tra bo mạch còn điện và WiFi.`, "warning");
 }
 
-/** Gửi lệnh: kiểm tra, hỏi lại nếu là việc khó rút lại (mở cửa), rồi chờ board trả lời. */
 export function send(deviceId: string, command: Record<string, unknown>): void {
   const checked = checkCommand(deviceId, command);
   if (!checked.ok) {
     reportError(new Error(checked.error));
     return;
   }
-  // Câu hỏi hiện có: mở cửa chính, đưa giàn phơi ra lúc đang mưa.
   void ask(commandConfirm(deviceId, command, isRaining())).then((ok) => {
     if (!ok) return;
-      // Đánh dấu chờ trước khi gọi server: board trong mạng nhà có thể trả state trước cả câu trả lời HTTP.
       startPending(deviceId, reportLate);
       sendCommand(deviceId, checked.command).catch((error) => {
         settlePending(deviceId);
@@ -49,7 +41,6 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
   });
 }
 
-/** Trạng thái lệnh đang chờ của một thiết bị, tự vẽ lại khi đổi. */
 export function usePending(deviceId: string): PendingStatus | undefined {
   useSyncExternalStore(subscribePending, pendingVersion, pendingVersion);
   return pendingStatus(deviceId);
@@ -57,7 +48,6 @@ export function usePending(deviceId: string): PendingStatus | undefined {
 
 export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "bo mạch chưa trả lời" };
 
-/** Một thiết bị trong bảng phòng: biểu tượng, tên, điều khiển bên phải; thanh trượt và ô chữ nằm ở dòng dưới. */
 export function DeviceCard({ device, snapshot, online, warning }: Props) {
   const state = snapshot?.state;
   const pending = usePending(device.id);
@@ -65,13 +55,11 @@ export function DeviceCard({ device, snapshot, online, warning }: Props) {
   const [draft, setDraft] = useState("");
   const look = warning && online ? "warning" : lookOf(device, state);
   const tone = look === "active" ? (device.id.endsWith("-light") ? "on" : "run") : look === "alarm" ? "bad" : look === "warning" ? "warn" : "";
-  // Board mất kết nối thì không hiện giá trị cũ như thể còn đúng (hướng dẫn của Apple Home): nói rõ là không có tín hiệu.
   const { control, extra } = !state
     ? { control: <span className="muted">Chưa có dữ liệu</span>, extra: null }
     : !online
       ? { control: <span className="muted">Không có tín hiệu</span>, extra: null }
       : parts(device, state, { editing, setEditing, draft, setDraft });
-  // Mất kết nối thì dòng chữ nói một lần ở đầu bảng phòng (RoomPanel), từng thiết bị chỉ ghi "Không có tín hiệu".
   const note = !online ? "" : pending ? PENDING_LABEL[pending] : (warning ?? "");
   return (
     <article className={`dev ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
@@ -96,7 +84,6 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
   const toggle = <Switch on={state.on === true} label={device.label} onChange={(on) => send(id, { on })} />;
   switch (device.kind) {
     case "dimmer":
-      // Thanh trượt chỉ hiện khi đang bật (như Apple Home): tắt thì chỉ còn công tắc, gọn và khỏi tưởng đang chạy.
       return { control: toggle, extra: state.on === true ? <LevelSlider label={device.label} value={num(state.level)} onCommit={(level) => send(id, { on: level > 0, level })} /> : null };
     case "switch":
       return only(toggle);
@@ -149,7 +136,6 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
       );
     case "binary": {
       const value = state[device.field ?? ""];
-      // Cảm biến mưa có cả số đo (rain_raw, càng thấp càng ướt): hiện như cảm biến gas và ánh sáng.
       if (device.field === "raining" && typeof state.rain_raw === "number") {
         return only(
           <span className="v">
@@ -165,7 +151,6 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
   }
 }
 
-/** Thanh trượt chỉ gửi lệnh khi thả tay (hoặc nhả phím), để không gửi hàng chục lệnh khi kéo. */
 function LevelSlider({ label, value, onCommit }: { label: string; value: number; onCommit: (level: number) => void }) {
   const [local, setLocal] = useState(value);
   const dragging = useRef(false);
@@ -199,7 +184,6 @@ function LevelSlider({ label, value, onCommit }: { label: string; value: number;
 const DISPLAY_LINES = 4;
 const DISPLAY_CHARS = 16;
 
-/** Chữ đang hiện ở màn hình cửa. Đổi chữ ở ô riêng của DisplayEditor, mở bằng nút ở đầu hàng. */
 function DisplayValue({ text }: { text: string }) {
   return <span className="v oled">{text ? `“${text.replace(/\n/g, " / ")}”` : "Trống"}</span>;
 }
@@ -209,7 +193,6 @@ export const displayTextTooLong = (text: string) => {
   return lines.length > DISPLAY_LINES || lines.some((l) => [...l.normalize("NFC")].length > DISPLAY_CHARS);
 };
 
-/** Ô đổi chữ cho màn hình cửa (OLED 4 dòng, mỗi dòng 16 ký tự). Mở bằng nút ở đầu hàng, hai nút X và tích ở đó đóng hoặc gửi. */
 export function DisplayEditor({ draft, onChange }: { draft: string; onChange: (text: string) => void }) {
   const tooLong = displayTextTooLong(draft);
   return (

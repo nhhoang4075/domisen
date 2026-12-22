@@ -1,8 +1,5 @@
-// Câu chữ mô tả trạng thái và gợi ý thao tác của thiết bị, dùng cho mặt bằng, thẻ gợi ý và bảng phòng.
-
 import { positionLabel, type DeviceInfo } from "./shared.ts";
 
-/** Nhãn hai trạng thái của cảm biến bool: [đúng, sai]. */
 export const BINARY_LABELS: Record<string, [string, string]> = {
   open: ["Đang mở", "Đang đóng"],
   raining: ["Đang mưa", "Không mưa"],
@@ -15,7 +12,6 @@ export function binaryLabel(field: string | undefined, value: unknown): string {
   return value ? labels[0] : labels[1];
 }
 
-/** Trạng thái hiện tại bằng một cụm chữ ngắn. */
 export function stateText(device: DeviceInfo, state: Record<string, unknown> | undefined): string {
   if (!state) return "chưa có dữ liệu";
   switch (device.kind) {
@@ -42,7 +38,6 @@ export function stateText(device: DeviceInfo, state: Record<string, unknown> | u
   }
 }
 
-/** Dòng gợi ý dưới thẻ gợi ý: bấm vào thiết bị sẽ làm gì. */
 export function tapHint(device: DeviceInfo, state: Record<string, unknown> | undefined): string {
   if (device.kind === "dimmer" || device.kind === "switch") return state?.on === true ? "Bấm để tắt" : "Bấm để bật";
   if (device.id === "entrance/door") return state?.position === "open" ? "Bấm để đóng" : "Bấm để mở, có hỏi xác nhận";

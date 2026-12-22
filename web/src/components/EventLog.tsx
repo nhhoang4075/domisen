@@ -1,5 +1,3 @@
-// Nhật ký nhà: lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy. Mới nhất trước, có lọc, xem trang cũ hơn và xuất CSV.
-
 import { useState } from "react";
 import { api } from "../api.ts";
 import { csvFileName, downloadText, eventsToCsv } from "../csv.ts";
@@ -34,7 +32,6 @@ export function matches(e: HouseEvent, filter: Filter): boolean {
   }
 }
 
-/** Biểu tượng theo loại sự kiện; loại lạ thì theo mức nghiêm trọng. */
 export function iconOf(e: HouseEvent): string {
   if (e.kind.startsWith("node")) return "wifioff";
   if (e.kind === "command") return "sliders";
@@ -43,7 +40,6 @@ export function iconOf(e: HouseEvent): string {
   return e.severity === "info" ? "check" : "bell";
 }
 
-/** "Hôm nay", "Hôm qua", hoặc "21/12". */
 export function dayLabel(iso: string, now = new Date()): string {
   const d = new Date(iso);
   const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();

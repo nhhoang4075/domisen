@@ -1,5 +1,3 @@
-// Tab Nhà: mặt bằng ở giữa (chọn phòng, bấm thiết bị, đổi chế độ), bảng phòng đang chọn và nhật ký gần đây ở bên cạnh.
-
 import { useEffect, useState } from "react";
 import type { HouseView } from "../houseState.ts";
 import { AlertActions, Chips, Happening, StatusPill } from "./Happening.tsx";
@@ -9,7 +7,6 @@ import { RoomPanel } from "./RoomPanel.tsx";
 
 export function Home({ view }: { view: HouseView }) {
   const [room, setRoom] = useState("living");
-  // Có gas thì nhảy sang bếp: chỗ cần nhìn là đó.
   const gas = view.devices["kitchen/gas"]?.state.alarm === true;
   useEffect(() => {
     if (gas) setRoom("kitchen");

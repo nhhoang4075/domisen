@@ -1,6 +1,3 @@
-// Tab Biểu đồ: nhiệt độ, độ ẩm, khí gas và ánh sáng, mỗi số đo một biểu đồ riêng (mỗi cái một trục) cho cùng khoảng thời gian.
-// Số liệu: GET /api/climate/history (nhiệt độ, độ ẩm) và GET /api/history (gas, ánh sáng), trung bình theo khoảng, lưu ở PostgreSQL.
-
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { linePath, nearest, scales, stats, type Box, type Point } from "../chart.ts";
@@ -14,14 +11,11 @@ const RANGES = [
   { id: 10080, label: "7 ngày" },
 ];
 
-/** Tải lại số liệu mỗi bấy nhiêu giây. */
 const REFRESH_SECONDS = 30;
 
-/** Ngưỡng báo gas của board (firmware/src/guard/main.cpp: kGasAlarmOnRaw, kGasAlarmOffRaw). Đổi ở firmware thì đổi cả ở đây. */
 export const GAS_ALARM_ON = 1200;
 export const GAS_ALARM_OFF = 1000;
 
-/** Ngưỡng mưa của board (firmware/src/comfort/main.cpp: kRainWetBelowRaw, kRainDryAtOrAboveRaw). Số càng thấp càng ướt. */
 export const RAIN_WET_BELOW = 3300;
 export const RAIN_DRY_FROM = 3800;
 

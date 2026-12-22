@@ -1,6 +1,3 @@
-// Mặt bằng nhà bấm được. Bấm phòng để xem thiết bị của phòng ở bảng bên cạnh; bấm đèn, quạt, còi để bật tắt,
-// bấm cửa, giàn phơi để đổi vị trí. Cảm biến chỉ cho xem. Bố cục: layout.ts.
-
 import { useLayoutEffect, useRef, useState } from "react";
 import { stateText, tapHint } from "../deviceText.ts";
 import { boardOnline, type HouseView } from "../houseState.ts";
@@ -13,7 +10,6 @@ import { send } from "./DeviceCard.tsx";
 
 export { lookOf, MARKERS };
 
-/** Lệnh khi bấm vào thiết bị trên mặt bằng; cảm biến thì không có. */
 export function tapCommand(device: DeviceInfo, state: Record<string, unknown> | undefined): Record<string, unknown> | null {
   if (isReadOnly(device.kind) || device.kind === "display") return null;
   if (device.kind === "position") {
@@ -26,7 +22,6 @@ export function tapCommand(device: DeviceInfo, state: Record<string, unknown> | 
 
 const MARK_CLASS: Record<Look, string> = { idle: "", active: "act", warning: "warn", alarm: "bad", unknown: "unk" };
 
-/** Lớp màu của biểu tượng: đèn sáng màu hổ phách, thiết bị khác đang chạy màu xanh. */
 export function markerClass(device: DeviceInfo, look: Look): string {
   return look === "active" && device.id.endsWith("-light") ? "on" : MARK_CLASS[look];
 }
@@ -37,13 +32,11 @@ interface Pill {
   w: number;
 }
 
-/** Bấm chuột hay chạm không nhận tiêu điểm (trình duyệt sẽ vẽ vòng xanh mặc định quanh thiết bị); Tab bằng bàn phím thì vẫn có. */
 const noMouseFocus = (e: React.MouseEvent) => e.preventDefault();
 
 export function HouseMap({ view, selected = "living", onSelect = () => {} }: { view: HouseView; selected?: string; onSelect?: (room: string) => void }) {
   const labels = useRef<Record<string, SVGTextElement | null>>({});
   const [pill, setPill] = useState<Pill | null>(null);
-  // Nhãn phòng đang chọn có viên thuốc xanh ôm sát chữ. Đo chữ thật vì mỗi phông một độ rộng.
   useLayoutEffect(() => {
     const measure = () => {
       const t = labels.current[selected];

@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { checkRule } from "../../server/src/core/userRules.ts";
 import { describeRule, RULE_TEMPLATES } from "../src/rulesText.ts";
 
-describe("mô tả luật", () => {
-  test("câu đọc được cho luật mẫu", () => {
+describe("rule descriptions", () => {
+  test("readable sentences for the templates", () => {
     expect(RULE_TEMPLATES.map(describeRule)).toEqual([
       "Nếu nhiệt độ > 30°C thì Quạt phòng khách: bật, mức 100%",
       "Nếu từ 22:00 đến 06:00 và nút được chạm thì Đèn trần: bật, mức 20%",
@@ -12,7 +12,7 @@ describe("mô tả luật", () => {
     ]);
   });
 
-  test("điều kiện sai, so sánh vị trí, thiết bị bật", () => {
+  test("false conditions, position comparison, device on", () => {
     const rule = {
       name: "x",
       enabled: true,
@@ -26,7 +26,7 @@ describe("mô tả luật", () => {
     expect(describeRule(rule)).toBe("Nếu trời sáng và vị trí cửa chính là mở và quạt phòng khách đang tắt thì chuyển chế độ Đi ngủ, sau 60 giây: Quạt phòng khách: tắt");
   });
 
-  test("mọi luật mẫu đều hợp lệ với server", () => {
+  test("every template is valid for the server", () => {
     for (const rule of RULE_TEMPLATES) expect(checkRule(rule).ok).toBe(true);
   });
 });

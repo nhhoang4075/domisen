@@ -26,7 +26,6 @@ afterAll(() => {
   g.localStorage = savedStorage;
 });
 
-/** Thay fetch bằng bản ghi lại các lần gọi và trả theo hàm `reply`. */
 function mockFetch(reply: (path: string, init?: RequestInit) => { status?: number; body: unknown }) {
   const calls: { path: string; init?: RequestInit }[] = [];
   g.fetch = (async (path: string, init?: RequestInit) => {
@@ -38,7 +37,7 @@ function mockFetch(reply: (path: string, init?: RequestInit) => { status?: numbe
 }
 
 describe("token", () => {
-  test("lưu, đọc, xóa; chưa có thì rỗng", () => {
+  test("save, read, clear; empty when unset", () => {
     expect(getToken()).toBe("");
     setToken("abc.def");
     expect(getToken()).toBe("abc.def");
@@ -46,7 +45,7 @@ describe("token", () => {
     expect(getToken()).toBe("");
   });
 
-  test("tiêu đề Authorization và đuôi WebSocket chỉ có khi có token", () => {
+  test("Authorization header and socket suffix only with a token", () => {
     expect(authHeaders()).toEqual({});
     expect(wsQuery()).toBe("");
     setToken("1.a b");
@@ -54,7 +53,7 @@ describe("token", () => {
     expect(wsQuery()).toBe("?token=1.a%20b");
   });
 
-  test("lock() xóa token và báo cho người đăng ký; hủy đăng ký thì không báo nữa", () => {
+  test("lock() drops the token and notifies subscribers until they unsubscribe", () => {
     setToken("x.y");
     let told = 0;
     const off = onAccessLost(() => told++);
@@ -67,15 +66,15 @@ describe("token", () => {
   });
 });
 
-describe("api() với khóa PIN", () => {
-  test("gắn token vào mọi lần gọi", async () => {
+describe("api() with a PIN lock", () => {
+  test("attaches the token to every call", async () => {
     setToken("1.sig");
     const calls = mockFetch(() => ({ body: { ok: true } }));
     await api("/api/state");
     expect((calls[0]!.init!.headers as Record<string, string>).authorization).toBe("Bearer 1.sig");
   });
 
-  test("401 khi đang có token: bỏ token và báo mất quyền", async () => {
+  test("401 with a token: drops it and reports the loss", async () => {
     setToken("1.old");
     mockFetch(() => ({ status: 401, body: { error: "cần nhập PIN" } }));
     let lost = 0;
@@ -86,7 +85,7 @@ describe("api() với khóa PIN", () => {
     expect(lost).toBe(1);
   });
 
-  test("PIN sai ở /api/login không bị tính là mất quyền", async () => {
+  test("a wrong PIN at /api/login is not treated as losing access", async () => {
     mockFetch(() => ({ status: 401, body: { error: "PIN không đúng" } }));
     let lost = 0;
     const off = onAccessLost(() => lost++);
@@ -98,18 +97,18 @@ describe("api() với khóa PIN", () => {
 });
 
 describe("checkGate", () => {
-  test("server không khóa: vào thẳng", async () => {
+  test("unlocked server: goes straight in", async () => {
     mockFetch(() => ({ body: { required: false } }));
     expect(await checkGate()).toBe("open");
   });
 
-  test("có khóa, chưa có token: màn nhập PIN, không gọi thêm API", async () => {
+  test("locked without a token: PIN screen, no further calls", async () => {
     const calls = mockFetch(() => ({ body: { required: true } }));
     expect(await checkGate()).toBe("login");
     expect(calls.map((c) => c.path)).toEqual(["/api/auth"]);
   });
 
-  test("có khóa, token còn dùng được: vào thẳng; token cũ: màn nhập PIN", async () => {
+  test("locked with a valid token: goes in; old token: PIN screen", async () => {
     setToken("1.ok");
     mockFetch((path) => (path === "/api/auth" ? { body: { required: true } } : { body: {} }));
     expect(await checkGate()).toBe("open");
@@ -120,8 +119,8 @@ describe("checkGate", () => {
   });
 });
 
-describe("màn nhập PIN", () => {
-  test("có ô nhập kiểu mật khẩu và nút Mở khóa", () => {
+describe("PIN screen", () => {
+  test("has a password field and an unlock button", () => {
     const html = renderToString(<Login onUnlocked={() => {}} />);
     expect(html).toContain("Nhập PIN");
     expect(html).toContain(">Mở</button>");

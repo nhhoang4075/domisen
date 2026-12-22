@@ -1,6 +1,3 @@
-// Thanh nổi dưới mặt bằng: bốn chế độ một chạm và nút giọng nói (docs/server.md, mục "Chế độ").
-// Rê chuột vào một chế độ thì hiện danh sách việc nó làm; trên cảm ứng thì hiện sau khi bấm.
-
 import { Icon } from "../icons.tsx";
 import { setMode } from "../mode.ts";
 import { MODE_BUTTONS, modeSentence } from "../modes.ts";

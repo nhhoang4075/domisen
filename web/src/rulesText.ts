@@ -1,5 +1,3 @@
-// Câu tiếng Việt mô tả luật người dùng, và vài luật mẫu lấy từ kế hoạch (docs/plan). Thuần, có test.
-
 import { describeCommand } from "../../server/src/core/describe.ts";
 import { findDevice } from "../../server/src/core/devices.ts";
 import type { Action, Condition, RuleInput } from "../../server/src/core/userRules.ts";
@@ -26,7 +24,6 @@ const FIELD_LABELS: Record<string, string> = {
 export const fieldLabel = (field: string) => FIELD_LABELS[field] ?? field;
 export { modeLabel };
 
-/** Câu cho điều kiện đúng/sai: [khi đúng, khi sai]. */
 const BOOLEAN_PHRASES: Record<string, [string, string]> = {
   raining: ["trời mưa", "trời không mưa"],
   open: ["cửa sổ mở", "cửa sổ đóng"],

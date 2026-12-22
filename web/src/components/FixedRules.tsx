@@ -1,6 +1,3 @@
-// Các luật tự động có sẵn của server (GET/PUT /api/settings/rules): bật tắt bằng công tắc, chỉnh ngưỡng bằng nút thanh trượt.
-// An toàn gas do bo mạch tự lo nên chỉ hiện để biết, không tắt được.
-
 import { useEffect, useState } from "react";
 import { api, put } from "../api.ts";
 import { notify, reportError } from "../notify.ts";
@@ -51,7 +48,6 @@ export function FixedRules() {
 
   const toggleEdit = (key: RuleKey) => {
     if (open === key) {
-      // Nút dấu tick: lưu ngưỡng vừa sửa rồi gấp lại.
       void save({ [key]: draft }, "Đã lưu").then(() => setOpen(null));
       return;
     }

@@ -5,7 +5,7 @@ import { BoardsPanel } from "../src/components/BoardsPanel.tsx";
 import { EMPTY_VIEW, type HouseView } from "../src/houseState.ts";
 
 describe("formatDuration", () => {
-  test("giây, phút, giờ, ngày", () => {
+  test("seconds, minutes, hours, days", () => {
     expect(formatDuration(0)).toBe("0 giây");
     expect(formatDuration(45)).toBe("45 giây");
     expect(formatDuration(60)).toBe("1 phút");
@@ -20,7 +20,7 @@ describe("formatDuration", () => {
 
 describe("formatAgo", () => {
   const now = Date.parse("2026-12-16T10:00:00Z");
-  test("chưa thấy, vừa xong, giây trước, phút trước", () => {
+  test("never seen, just now, seconds ago, minutes ago", () => {
     expect(formatAgo(null, now)).toBe("chưa thấy");
     expect(formatAgo("2026-12-16T09:59:58Z", now)).toBe("vừa xong");
     expect(formatAgo("2026-12-16T09:59:30Z", now)).toBe("30 giây trước");
@@ -31,7 +31,7 @@ describe("formatAgo", () => {
 const view = (over: Partial<HouseView>): HouseView => ({ ...EMPTY_VIEW, ...over });
 
 describe("BoardsPanel", () => {
-  test("board chạy: hiện thời gian chạy; board mất kết nối: hiện mất kết nối", () => {
+  test("running board shows uptime; lost board shows disconnected", () => {
     const html = renderToString(
       <BoardsPanel
         view={view({
@@ -49,7 +49,7 @@ describe("BoardsPanel", () => {
     expect(html).toContain("chưa thấy");
   });
 
-  test("có cảnh báo im lặng thì ghi 'có thể đã treo'; chưa có tin thì ghi chưa có tin", () => {
+  test("a silence alert says it may be hung; no data says so", () => {
     const html = renderToString(
       <BoardsPanel
         view={view({

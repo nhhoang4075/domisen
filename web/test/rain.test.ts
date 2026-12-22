@@ -6,7 +6,7 @@ afterEach(() => setRaining(false));
 
 const snapshot = (raining: boolean): ServerMessage => ({ type: "snapshot", devices: { "balcony/rain": { state: { raining }, at: "t" } }, nodes: {}, alerts: [], mode: "home" }) as ServerMessage;
 
-test("theo dõi cảm biến mưa từ ảnh chụp lúc nối và từ tin đổi trạng thái", () => {
+test("follows the rain sensor from the snapshot and from updates", () => {
   expect(isRaining()).toBe(false);
   trackRain(snapshot(true));
   expect(isRaining()).toBe(true);
@@ -16,7 +16,7 @@ test("theo dõi cảm biến mưa từ ảnh chụp lúc nối và từ tin đ�
   expect(isRaining()).toBe(true);
 });
 
-test("thiết bị khác không làm đổi, ảnh chụp không có cảm biến mưa thì coi như không mưa", () => {
+test("other devices change nothing; no rain sensor means not raining", () => {
   setRaining(true);
   trackRain({ type: "device", deviceId: "living/fan", state: { on: true }, at: "t" });
   expect(isRaining()).toBe(true);

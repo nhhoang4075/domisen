@@ -1,5 +1,3 @@
-// Tab Cài đặt: bo mạch, thẻ từ, giao diện, thông báo, bảo mật, thử nghiệm.
-
 import { getToken, lock } from "../auth.ts";
 import { chooseFont, FONT_LABELS, useFont, type FontChoice } from "../font.ts";
 import type { HouseView } from "../houseState.ts";

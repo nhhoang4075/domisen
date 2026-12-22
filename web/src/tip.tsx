@@ -1,6 +1,3 @@
-// Thẻ gợi ý nổi (rê chuột hoặc focus vào thiết bị trên mặt bằng, nút chế độ). Một thẻ dùng chung cho cả trang,
-// đặt ở ngoài mọi khung cuộn nên không bị cắt. Chạm trên điện thoại không hiện thẻ này.
-
 import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 interface Tip {
@@ -19,7 +16,6 @@ const set = (tip: Tip | null) => {
 export const showTip = (anchor: Element, content: ReactNode, list = false) => set({ anchor, content, list });
 export const hideTip = () => current && set(null);
 
-/** Gắn vào phần tử: hiện thẻ khi rê chuột (không phải chạm) hoặc focus bàn phím, ẩn khi rời. */
 export function tipProps(content: () => ReactNode, list = false) {
   return {
     onPointerEnter: (e: React.PointerEvent<Element>) => e.pointerType !== "touch" && showTip(e.currentTarget, content(), list),

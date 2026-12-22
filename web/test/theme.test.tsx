@@ -8,8 +8,8 @@ function fakeStorage() {
   return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
 }
 
-describe("giao diện sáng, tối", () => {
-  test("nhớ lựa chọn; chưa chọn hoặc giá trị lạ thì theo máy", () => {
+describe("light and dark theme", () => {
+  test("remembers the choice; follows the system when unset or unknown", () => {
     const storage = fakeStorage();
     expect(loadTheme(storage)).toBe("auto");
     saveTheme("dark", storage);
@@ -20,7 +20,7 @@ describe("giao diện sáng, tối", () => {
     expect(loadTheme(storage)).toBe("auto");
   });
 
-  test("chọn sáng hoặc tối thì đánh dấu lên thẻ gốc, theo máy thì gỡ dấu", () => {
+  test("light or dark marks the root, system removes it", () => {
     const root = { dataset: {} as Record<string, string | undefined> };
     applyTheme("dark", root);
     expect(root.dataset.theme).toBe("dark");
@@ -28,20 +28,20 @@ describe("giao diện sáng, tối", () => {
     expect("theme" in root.dataset).toBe(false);
   });
 
-  test("trình duyệt chặn localStorage thì vẫn chạy, theo máy", () => {
+  test("works with the system theme when storage is blocked", () => {
     const blocked = { getItem: () => { throw new Error("chặn"); }, setItem: () => { throw new Error("chặn"); }, removeItem: () => { throw new Error("chặn"); } };
     expect(loadTheme(blocked)).toBe("auto");
     expect(() => saveTheme("light", blocked)).not.toThrow();
   });
 
-  test("có đủ ba nút, mỗi nút có tên đọc được", () => {
+  test("three buttons, each with a readable name", () => {
     const html = renderToString(<ThemeSwitch />);
     for (const label of ["Tự động", "Sáng", "Tối"]) expect(html).toContain(`>${label}</button>`);
     expect(html).toContain('aria-label="Giao diện"');
   });
 });
 
-test("hai khối màu tối trong styles.css giống nhau", async () => {
+test("both dark blocks in styles.css match", async () => {
   const css = await Bun.file(new URL("../src/styles.css", import.meta.url)).text();
   const vars = (selector: string) => {
     const body = css.slice(css.indexOf("{", css.indexOf(selector)) + 1);

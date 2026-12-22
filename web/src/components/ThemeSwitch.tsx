@@ -1,5 +1,3 @@
-// Chọn giao diện: nút xoay vòng ở thanh trên, bộ ba nút trong Cài đặt. Cả hai dùng chung một trạng thái (theme.ts).
-
 import { useSyncExternalStore } from "react";
 import { Icon } from "../icons.tsx";
 import { chooseTheme, currentTheme, nextTheme, subscribeTheme, type Theme } from "../theme.ts";
@@ -11,7 +9,6 @@ const ICONS: Record<Theme, string> = { auto: "theme-auto", light: "sun", dark: "
 
 export const useTheme = (): Theme => useSyncExternalStore(subscribeTheme, currentTheme, () => "auto");
 
-/** Nút ở thanh trên: bấm để đổi Tự động, Sáng, Tối lần lượt. Biểu tượng cho biết đang ở kiểu nào. */
 export function ThemeButton() {
   const theme = useTheme();
   const label = `Giao diện: ${THEME_LABELS[theme]}. Bấm để đổi`;
@@ -32,7 +29,6 @@ export function ThemeButton() {
   );
 }
 
-/** Bộ ba nút trong Cài đặt. */
 export function ThemeSwitch() {
   const theme = useTheme();
   return <Seg value={theme} label="Giao diện" options={(Object.keys(THEME_LABELS) as Theme[]).map((id) => ({ id, label: THEME_LABELS[id] }))} onChange={chooseTheme} />;

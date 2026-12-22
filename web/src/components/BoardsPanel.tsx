@@ -1,5 +1,3 @@
-// Tình trạng từng bo mạch: đang chạy hay mất kết nối, chạy được bao lâu, lần cuối thấy lúc nào.
-
 import { useEffect, useState } from "react";
 import { BOARD_LABELS, formatAgo, formatDuration } from "../boards.ts";
 import type { HouseView } from "../houseState.ts";

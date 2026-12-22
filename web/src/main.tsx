@@ -5,7 +5,6 @@ import { applyFont, loadFont } from "./font.ts";
 import { registerServiceWorker } from "./pwa.ts";
 import { applyTheme, loadTheme } from "./theme.ts";
 
-// Đặt trước khi vẽ để không chớp màu hay đổi kiểu chữ.
 applyTheme(loadTheme());
 applyFont(loadFont());
 

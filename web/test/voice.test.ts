@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { parseVoice } from "../src/voice.ts";
 
-describe("hiểu câu lệnh nói", () => {
+describe("voice commands", () => {
   test.each([
     ["Bật đèn trần", { kind: "command", deviceId: "living/ceiling-light", command: { on: true } }],
     ["mở đèn phòng khách", { kind: "command", deviceId: "living/ceiling-light", command: { on: true } }],

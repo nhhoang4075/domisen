@@ -1,13 +1,9 @@
-// Hiểu câu lệnh nói tiếng Việt (chữ do Web Speech API nghe được) thành lệnh thiết bị hoặc đổi chế độ. Thuần, có test.
-// Ví dụ: "bật đèn trần", "đèn ngủ 30 phần trăm", "mở cửa", "thu giàn phơi", "chế độ đi ngủ".
-
 import type { Mode } from "../../server/src/core/modes.ts";
 
 export type VoiceIntent =
   | { kind: "command"; deviceId: string; command: Record<string, unknown> }
   | { kind: "mode"; mode: Mode };
 
-/** Tên gọi của thiết bị. Tên dài đứng trước để "quạt hút" không bị hiểu là "quạt". */
 const DEVICE_NAMES: [string, string][] = [
   ["quạt hút", "kitchen/exhaust-fan"],
   ["quạt bếp", "kitchen/exhaust-fan"],
@@ -41,7 +37,6 @@ export function parseVoice(raw: string): VoiceIntent | null {
   const text = normalize(raw);
   if (!text) return null;
 
-  // "cửa sổ" chỉ có cảm biến, không điều khiển được: đừng hiểu nhầm là cửa chính.
   if (has(text, "cửa sổ")) return null;
 
   for (const [name, mode] of MODE_NAMES) {
@@ -72,7 +67,6 @@ export function parseVoice(raw: string): VoiceIntent | null {
       if (on) return { kind: "command", deviceId, command: { on: true } };
       return null;
     default:
-      // Đèn trần, đèn ngủ, quạt phòng khách: bật, tắt, chỉnh mức.
       if (off) return { kind: "command", deviceId, command: { on: false } };
       if (level !== undefined) return { kind: "command", deviceId, command: { on: level > 0, level } };
       if (on) return { kind: "command", deviceId, command: { on: true } };

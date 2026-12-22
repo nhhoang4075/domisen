@@ -1,6 +1,3 @@
-// Bố cục nhà: phòng nào ở đâu trên mặt bằng, thiết bị nào thuộc phòng nào, tên ngắn của thiết bị.
-// Tọa độ theo khung nhìn "45 55 470 322" của HouseMap (bản vẽ gốc: docs/plan/plan.html).
-
 export interface RoomLayout {
   id: string;
   name: string;
@@ -8,9 +5,7 @@ export interface RoomLayout {
   y: number;
   w: number;
   h: number;
-  /** Ngoài trời (nét đứt, không có tường). */
   outdoor?: boolean;
-  /** Thiết bị của phòng, theo thứ tự hiện ở bảng bên phải. */
   devices: string[];
 }
 
@@ -24,7 +19,6 @@ export const ROOM_LAYOUT: RoomLayout[] = [
 
 export const roomOf = (deviceId: string): string | undefined => ROOM_LAYOUT.find((r) => r.devices.includes(deviceId))?.id;
 
-/** Tâm biểu tượng thiết bị trên mặt bằng. */
 export const MARKERS: Record<string, [number, number]> = {
   "living/ceiling-light": [160, 140],
   "bedroom/night-light": [340, 130],
@@ -43,7 +37,6 @@ export const MARKERS: Record<string, [number, number]> = {
   "living/wall-button": [225, 285],
 };
 
-/** Tên ngắn trong bảng phòng (tên đầy đủ ở server dùng cho nhật ký và luật). */
 export const SHORT_NAMES: Record<string, string> = {
   "living/ceiling-light": "Đèn trần",
   "living/fan": "Quạt",
