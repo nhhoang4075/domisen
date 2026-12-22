@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { api, put } from "../api.ts";
 import { notify, reportError } from "../notify.ts";
 import type { FixedRuleSettings } from "../../../server/src/core/ruleSettings.ts";
-import { IconButton, Panel, Row, Switch, Tag } from "../ui.tsx";
+import { IconButton, NumberInput, Panel, Row, Switch, Tag } from "../ui.tsx";
 
 type RuleKey = keyof FixedRuleSettings;
 
@@ -79,14 +79,13 @@ export function FixedRules() {
                     <label key={f.key} className="field">
                       {f.label}
                       <span className="unit">
-                        <input
+                        <NumberInput
                           className="input num"
-                          type="number"
                           min={f.min}
                           max={f.max}
                           step={f.step ?? 1}
-                          value={draft[f.key] ?? ""}
-                          onChange={(e) => e.target.value !== "" && setDraft({ ...draft, [f.key]: Number(e.target.value) })}
+                          value={draft[f.key]}
+                          onValue={(n) => n !== undefined && setDraft({ ...draft, [f.key]: n })}
                         />
                         <span className="mono">{f.unit}</span>
                       </span>

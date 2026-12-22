@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { post } from "../api.ts";
 import { notify, reportError } from "../notify.ts";
 import { isTime, SCHEDULABLE, scheduleChoices, scheduleRule } from "../schedule.ts";
-import { Modal, Select } from "../ui.tsx";
+import { Modal, NumberInput, Select } from "../ui.tsx";
 
 export function ScheduleDialog({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [time, setTime] = useState("22:00");
@@ -58,7 +58,7 @@ export function ScheduleDialog({ onClose, onSaved }: { onClose: () => void; onSa
             {dimmer && choiceIndex === 0 && (
               <label className="inline">
                 mức
-                <input className="input num" type="number" min={1} max={100} value={level} aria-label="Mức sáng hoặc tốc độ, phần trăm" onChange={(e) => setLevel(Math.max(1, Math.min(100, Number(e.target.value) || 100)))} />%
+                <NumberInput className="input num" min={1} max={100} value={level} aria-label="Mức sáng hoặc tốc độ, phần trăm" onValue={(n) => n !== undefined && setLevel(n)} />%
               </label>
             )}
           </div>
