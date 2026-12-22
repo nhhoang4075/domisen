@@ -40,6 +40,7 @@ const char* netConfigErrorText(NetConfigError error) {
     case NetConfigError::UserTooLong: return "Tên đăng nhập MQTT dài quá 64 ký tự.";
     case NetConfigError::PassTooLong: return "Mật khẩu MQTT dài quá 64 ký tự.";
     case NetConfigError::PassWithoutUser: return "Có mật khẩu MQTT thì phải có tên đăng nhập MQTT.";
+    case NetConfigError::MqttPassNeedsRetype: return "Đổi địa chỉ hoặc cổng broker thì phải nhập lại mật khẩu MQTT.";
   }
   return "";
 }
@@ -96,10 +97,24 @@ FormResult parseNetForm(const FormField& field) {
   return result;
 }
 
+// Cùng một broker: cùng địa chỉ, cổng và tên đăng nhập.
+static bool sameBroker(const NetConfig& a, const NetConfig& b) { return a.host == b.host && a.port == b.port && a.user == b.user; }
+
 NetConfig mergeKeptSecrets(NetConfig submitted, const NetConfig& current) {
   if (submitted.wifiPass.empty() && submitted.wifiSsid == current.wifiSsid) submitted.wifiPass = current.wifiPass;
-  if (submitted.pass.empty() && !submitted.user.empty() && submitted.user == current.user) submitted.pass = current.pass;
+  // Mật khẩu MQTT chỉ được giữ khi broker không đổi: nếu không, ai vào được WiFi cấu hình chỉ cần trỏ broker sang máy của họ
+  // và để trống ô mật khẩu là board tự gửi mật khẩu đã lưu cho họ.
+  if (submitted.pass.empty() && !submitted.user.empty() && sameBroker(submitted, current)) submitted.pass = current.pass;
   return submitted;
+}
+
+NetConfigError checkKeptSecrets(const NetConfig& submitted, const NetConfig& current) {
+  // Người dùng để trống ô mật khẩu MQTT và giữ nguyên tên đăng nhập, tức muốn giữ mật khẩu cũ, nhưng broker đã đổi nên không giữ được.
+  if (submitted.pass.empty() && !current.pass.empty() && !submitted.user.empty() && submitted.user == current.user &&
+      !sameBroker(submitted, current)) {
+    return NetConfigError::MqttPassNeedsRetype;
+  }
+  return NetConfigError::None;
 }
 
 }  // namespace domisen::setup

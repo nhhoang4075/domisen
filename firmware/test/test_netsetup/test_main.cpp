@@ -170,6 +170,38 @@ void test_mat_khau_moi_nhap_thi_dung_mat_khau_moi() {
   TEST_ASSERT_EQUAL_STRING("moi", out.pass.c_str());
 }
 
+void test_doi_dia_chi_hoac_cong_broker_thi_khong_giu_mat_khau_mqtt() {
+  NetConfig cur = good();
+  NetConfig toHost = cur;  // kẻ trỏ broker sang máy của họ, để trống ô mật khẩu
+  toHost.pass = "";
+  toHost.host = "192.168.9.9";
+  TEST_ASSERT_EQUAL_STRING("", mergeKeptSecrets(toHost, cur).pass.c_str());
+  NetConfig toPort = cur;
+  toPort.pass = "";
+  toPort.port = 8883;
+  TEST_ASSERT_EQUAL_STRING("", mergeKeptSecrets(toPort, cur).pass.c_str());
+  // Mật khẩu WiFi giữ theo tên WiFi như cũ, không phụ thuộc broker.
+  NetConfig onlyBroker = cur;
+  onlyBroker.wifiPass = "";
+  onlyBroker.host = "192.168.9.9";
+  TEST_ASSERT_EQUAL_STRING("matkhau123", mergeKeptSecrets(onlyBroker, cur).wifiPass.c_str());
+}
+
+void test_doi_broker_ma_de_trong_mat_khau_thi_bao_nhap_lai() {
+  NetConfig cur = good();
+  NetConfig in = cur;
+  in.pass = "";
+  TEST_ASSERT_EQUAL(NetConfigError::None, checkKeptSecrets(in, cur));      // broker không đổi: giữ, không báo
+  in.host = "192.168.9.9";
+  TEST_ASSERT_EQUAL(NetConfigError::MqttPassNeedsRetype, checkKeptSecrets(in, cur));
+  in.pass = "nhap-lai";
+  TEST_ASSERT_EQUAL(NetConfigError::None, checkKeptSecrets(in, cur));      // đã nhập lại
+  in.pass = "";
+  in.user = "";                                                              // bỏ luôn đăng nhập thì không có gì để giữ
+  TEST_ASSERT_EQUAL(NetConfigError::None, checkKeptSecrets(in, cur));
+  TEST_ASSERT_TRUE(std::string(netConfigErrorText(NetConfigError::MqttPassNeedsRetype)).find("nhập lại mật khẩu MQTT") != std::string::npos);
+}
+
 void test_khong_giu_mat_khau_mqtt_khi_khong_co_ten_dang_nhap() {
   NetConfig cur = good();
   NetConfig in = cur;
@@ -491,6 +523,8 @@ int main() {
   RUN_TEST(test_mat_khau_de_trong_giu_mat_khau_cu_khi_ten_khong_doi);
   RUN_TEST(test_mat_khau_de_trong_la_khong_co_mat_khau_khi_doi_ten);
   RUN_TEST(test_mat_khau_moi_nhap_thi_dung_mat_khau_moi);
+  RUN_TEST(test_doi_dia_chi_hoac_cong_broker_thi_khong_giu_mat_khau_mqtt);
+  RUN_TEST(test_doi_broker_ma_de_trong_mat_khau_thi_bao_nhap_lai);
   RUN_TEST(test_khong_giu_mat_khau_mqtt_khi_khong_co_ten_dang_nhap);
   RUN_TEST(test_kho_luu_gia);
   RUN_TEST(test_trang_dien_san_gia_tri_va_goi_y_wifi_manh_nhat_truoc);

@@ -33,6 +33,8 @@ class SetupPortal {
   void handleSave();
   void handleStatus();
   void redirectToRoot();
+  bool allowed();                                  // yêu cầu có đi vào qua WiFi cấu hình, đúng nguồn không
+  void guarded(void (SetupPortal::*handler)());    // chạy handler nếu được phép, không thì trả 403
   void sendPage(const setup::NetConfig& form, const std::string& error);
 
   std::string nodeName_;

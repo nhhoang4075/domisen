@@ -28,12 +28,14 @@ void SetupPortal::start() {
   dns_ = std::make_unique<DNSServer>();
   dns_->start(kDnsPort, "*", WiFi.softAPIP());
   server_ = std::make_unique<WebServer>(80);
-  server_->on("/", HTTP_GET, [this] { handleRoot(); });
-  server_->on("/scan", HTTP_GET, [this] { handleScan(); });
-  server_->on("/save", HTTP_POST, [this] { handleSave(); });
-  server_->on("/status", HTTP_GET, [this] { handleStatus(); });
+  const char* headers[] = {"Origin"};
+  server_->collectHeaders(headers, 1);
+  server_->on("/", HTTP_GET, [this] { guarded(&SetupPortal::handleRoot); });
+  server_->on("/scan", HTTP_GET, [this] { guarded(&SetupPortal::handleScan); });
+  server_->on("/save", HTTP_POST, [this] { guarded(&SetupPortal::handleSave); });
+  server_->on("/status", HTTP_GET, [this] { guarded(&SetupPortal::handleStatus); });
   // Điện thoại và máy tính dò "có internet không" bằng vài địa chỉ riêng; trả chuyển hướng về trang cấu hình thì chúng tự mở trang.
-  server_->onNotFound([this] { redirectToRoot(); });
+  server_->onNotFound([this] { guarded(&SetupPortal::redirectToRoot); });
   server_->begin();
   running_ = true;
   Serial.printf("[domisen] mở WiFi cấu hình \"%s\"%s, vào http://%s\n", ssid.c_str(), secured ? "" : " (không mật khẩu)",
@@ -56,6 +58,24 @@ void SetupPortal::loop() {
   if (!running_) return;
   dns_->processNextRequest();
   server_->handleClient();
+}
+
+// Máy chủ web nghe cả trên WiFi nhà (STA) lẫn WiFi cấu hình (AP). Chỉ phục vụ yêu cầu đến qua WiFi cấu hình: người đang ở
+// cùng WiFi nhà, hay một trang web lạ trên máy trong WiFi nhà, không đổi được cấu hình lúc WiFi cấu hình đang mở.
+// Nếu trình duyệt gửi Origin (mọi POST từ form đều có) thì phải đúng là trang của chính board, chặn kiểu gửi chéo từ trang khác.
+bool SetupPortal::allowed() {
+  const IPAddress ap = WiFi.softAPIP();
+  if (server_->client().localIP() != ap) return false;
+  const String origin = server_->header("Origin");
+  return origin.length() == 0 || origin == String("http://") + ap.toString();
+}
+
+void SetupPortal::guarded(void (SetupPortal::*handler)()) {
+  if (!allowed()) {
+    server_->send(403, "text/plain", "Chỉ dùng được qua WiFi cấu hình của bo mạch.");
+    return;
+  }
+  (this->*handler)();
 }
 
 void SetupPortal::redirectToRoot() {
@@ -110,6 +130,14 @@ void SetupPortal::handleSave() {
     form.wifiPass.clear();
     form.pass.clear();
     sendPage(form, setup::netConfigErrorText(parsed.error));
+    return;
+  }
+  const setup::NetConfigError keptError = setup::checkKeptSecrets(parsed.config, current_());
+  if (keptError != setup::NetConfigError::None) {
+    setup::NetConfig form = parsed.config;
+    form.wifiPass.clear();
+    form.pass.clear();
+    sendPage(form, setup::netConfigErrorText(keptError));
     return;
   }
   const setup::NetConfig merged = setup::mergeKeptSecrets(parsed.config, current_());

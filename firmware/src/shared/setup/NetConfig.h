@@ -27,6 +27,7 @@ enum class NetConfigError {
   UserTooLong,
   PassTooLong,
   PassWithoutUser,
+  MqttPassNeedsRetype,  // đổi broker mà để trống mật khẩu MQTT: không giữ được mật khẩu cũ
 };
 
 // Giới hạn của chuẩn: tên WiFi tối đa 32 byte, mật khẩu WPA2 từ 8 đến 63 ký tự, tên máy tối đa 63 ký tự.
@@ -65,7 +66,11 @@ struct FormResult {
 FormResult parseNetForm(const FormField& field);
 
 // Trang cấu hình không in mật khẩu đã lưu ra (ai vào được WiFi cấu hình cũng đọc được trang). Nên ô mật khẩu để trống nghĩa là
-// "giữ mật khẩu đang dùng" nếu tên WiFi (hoặc tên đăng nhập MQTT) không đổi. Đổi tên thì mật khẩu để trống là không có mật khẩu.
+// "giữ mật khẩu đang dùng" nếu tên WiFi không đổi (WiFi), hoặc địa chỉ, cổng và tên đăng nhập không đổi (MQTT). Đổi thì mật khẩu
+// để trống là không có mật khẩu. Mật khẩu không bao giờ đi theo sang một đích mới.
 NetConfig mergeKeptSecrets(NetConfig submitted, const NetConfig& current);
+// Gọi trước mergeKeptSecrets: báo lỗi khi người dùng rõ ràng muốn giữ mật khẩu MQTT cũ (cùng tên đăng nhập) nhưng đã đổi
+// địa chỉ hoặc cổng broker, để họ nhập lại thay vì board âm thầm bỏ mật khẩu rồi báo lỗi nối.
+NetConfigError checkKeptSecrets(const NetConfig& submitted, const NetConfig& current);
 
 }  // namespace domisen::setup
