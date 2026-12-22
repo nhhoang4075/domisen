@@ -1,5 +1,5 @@
 // Tab Tự động: luật có sẵn của server, luật do người dùng tạo ("Nếu ... thì ...", hẹn giờ).
-// Mô tả API: docs/server.md, "Luật người dùng tạo". Luật chạy một lần khi mọi điều kiện vừa đúng.
+// Mô tả API: docs/server.md, "Luật người dùng tạo". Luật chạy một lần khi mọi điều kiện chuyển từ sai sang đúng.
 
 import { useEffect, useState } from "react";
 import { api, del, post, put } from "../api.ts";
@@ -10,7 +10,7 @@ import { notify, reportError } from "../notify.ts";
 import { describeAction, describeCondition, fieldLabel, RULE_TEMPLATES, type Action, type Condition, type RuleInput, type UserRule } from "../rulesText.ts";
 import { asSchedule } from "../schedule.ts";
 import { DEVICES, findDevice, isReadOnly, positionLabel } from "../shared.ts";
-import { IconButton, Modal, PageHead, Panel, Select, Switch, Tag, type Option } from "../ui.tsx";
+import { IconButton, Modal, NumberInput, PageHead, Panel, Select, Switch, Tag, type Option } from "../ui.tsx";
 import { FixedRules } from "./FixedRules.tsx";
 import { ScheduleDialog } from "./ScheduleForm.tsx";
 
@@ -102,7 +102,7 @@ export function RulesEditor() {
   const enabled = rules?.filter((r) => r.enabled).length ?? 0;
   return (
     <>
-      <PageHead title="Tự động" sub="Chạy một lần mỗi khi điều kiện vừa đúng.">
+      <PageHead title="Tự động" sub="Chạy một lần mỗi khi đúng điều kiện.">
         <button type="button" className="btn ink" onClick={() => setEditing({ rule: structuredClone(EMPTY_RULE) })}>
           <Icon name="plus" size={16} />
           Thêm luật
@@ -269,7 +269,7 @@ function ConditionEditor({ value, fields, onChange }: { value: Condition; fields
       <Select label="Thiết bị" value={value.deviceId} options={fields.map((f) => ({ value: f.deviceId, label: f.label }))} onChange={(id) => pick(id, Object.keys(fields.find((f) => f.deviceId === id)?.fields ?? {})[0] ?? "")} />
       <Select label="Số đo" value={value.field} options={Object.keys(device?.fields ?? {}).map((f) => ({ value: f, label: fieldLabel(f) }))} onChange={(f) => pick(value.deviceId, f)} />
       <Select<Op> label="So sánh" value={value.op} options={OPS.filter((op) => fieldType === "number" || op === "==" || op === "!=").map((op) => ({ value: op, label: OP_LABELS[op]! }))} onChange={(op) => onChange({ ...value, op })} />
-      {fieldType === "number" && <input className="input num" type="number" step="any" aria-label="Giá trị" value={Number(value.value)} onChange={(e) => onChange({ ...value, value: Number(e.target.value) })} />}
+      {fieldType === "number" && <NumberInput className="input num" step="any" aria-label="Giá trị" value={Number(value.value)} onValue={(n) => n !== undefined && onChange({ ...value, value: n })} />}
       {fieldType === "boolean" && (
         <Select label="Giá trị" value={String(value.value)} options={[{ value: "true", label: "có" }, { value: "false", label: "không" }]} onChange={(v) => onChange({ ...value, value: v === "true" })} />
       )}
@@ -344,13 +344,13 @@ function ActionEditor({ value, onChange }: { value: Action; onChange: (a: Action
       )}
       {device && device.kind === "dimmer" && cmd.on !== false && (
         <label className="inline">
-          mức <input className="input num" type="number" min={0} max={100} value={typeof cmd.level === "number" ? cmd.level : ""} placeholder="giữ" onChange={(e) => set({ level: e.target.value === "" ? undefined : Number(e.target.value) })} />%
+          mức <NumberInput className="input num" min={0} max={100} allowEmpty value={typeof cmd.level === "number" ? cmd.level : undefined} placeholder="giữ" onValue={(n) => set({ level: n })} />%
         </label>
       )}
       {device?.kind === "position" && <Select label="Vị trí" value={String(cmd.position)} options={(device.positions ?? []).map((p) => ({ value: p, label: positionLabel(p) }))} onChange={(position) => set({ position })} />}
       {device?.kind === "display" && <input className="input grow" type="text" placeholder="Chữ (tối đa 16 ký tự)" aria-label="Chữ hiện ở màn hình" maxLength={16} value={String(cmd.text ?? "")} onChange={(e) => set({ text: e.target.value })} />}
       <label className="inline">
-        sau <input className="input num" type="number" min={0} max={86400} value={value.delaySeconds ?? 0} onChange={(e) => onChange({ ...value, delaySeconds: Number(e.target.value) || undefined })} /> giây
+        sau <NumberInput className="input num" min={0} max={86400} allowEmpty value={value.delaySeconds ?? 0} onValue={(n) => onChange({ ...value, delaySeconds: n || undefined })} /> giây
       </label>
     </>
   );

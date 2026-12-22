@@ -135,7 +135,7 @@ export function Happening({ view }: { view: HouseView }) {
           ))}
         </ol>
       )}
-      <a className="btn soft block" href="#nhat-ky">
+      <a className="btn soft block" href="#log">
         Mở nhật ký
         <Icon name="arrow" size={16} />
       </a>

@@ -1,9 +1,10 @@
 // Thành phần giao diện dùng chung: công tắc, nhóm nút chọn, menu chọn, hộp thoại, khay-thẻ.
-// Kiểu dáng ở styles.css (bản mẫu: design/ui-preview.html).
+// Kiểu dáng ở styles.css.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons.tsx";
+import { formatNumber, settled, typed, type NumberRules } from "./numberInput.ts";
 
 /** Thẻ đặt trong khay: khay xám bao ngoài, thẻ trắng bên trong. */
 export function Panel({ title, tag, action, children, className }: { title?: ReactNode; tag?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
@@ -42,9 +43,9 @@ export function Switch({ on, label, disabled, onChange }: { on: boolean; label: 
   return <button type="button" className="sw" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} />;
 }
 
-export function IconButton({ icon, label, on, size = 18, ...rest }: { icon: string; label: string; on?: boolean; size?: number } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
+export function IconButton({ icon, label, on, danger, size = 18, ...rest }: { icon: string; label: string; on?: boolean; danger?: boolean; size?: number } & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
   return (
-    <button type="button" className={`iconbtn ${on ? "on" : ""}`} aria-label={label} title={label} {...rest}>
+    <button type="button" className={`iconbtn ${on ? "on" : ""} ${danger ? "danger" : ""}`} aria-label={label} title={label} {...rest}>
       <Icon name={icon} size={size} />
     </button>
   );
@@ -174,5 +175,45 @@ export function Modal({ title, onClose, children, small }: { title: string; onCl
     >
       <div className="dialog-body">{children}</div>
     </dialog>
+  );
+}
+
+type NumberInputProps = NumberRules & {
+  value: number | undefined;
+  /** Chỉ được gọi với số hợp lệ trong khoảng (hoặc undefined khi allowEmpty và ô trống). */
+  onValue: (value: number | undefined) => void;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "type" | "min" | "max">;
+
+/** Ô nhập số xóa trống được để gõ lại. Rời ô thì chuẩn hóa: để trống mà không cho phép thì về giá trị hợp lệ gần nhất, quá khoảng thì kẹp lại. */
+export function NumberInput({ value, onValue, min, max, allowEmpty, className, onBlur, ...rest }: NumberInputProps) {
+  const rules: NumberRules = { min, max, allowEmpty };
+  const ref = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState(formatNumber(value));
+  // Giá trị từ ngoài đổi (không phải do mình đang gõ) thì cập nhật ô. Đang gõ thì để yên, kẻo xóa trống xong ô bị điền lại ngay.
+  useEffect(() => {
+    if (document.activeElement !== ref.current) setText(formatNumber(value));
+  }, [value]);
+
+  return (
+    <input
+      {...rest}
+      ref={ref}
+      className={className}
+      type="number"
+      min={min}
+      max={max}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const next = typed(e.target.value, rules);
+        if (next.commit) onValue(next.value);
+      }}
+      onBlur={(e) => {
+        const done = settled(text, value, rules);
+        setText(done.text);
+        if (done.commit) onValue(done.commit.value);
+        onBlur?.(e);
+      }}
+    />
   );
 }

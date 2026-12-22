@@ -82,7 +82,7 @@ export function EventLog({ live }: { live: HouseEvent[] }) {
 
   return (
     <div className="narrow">
-      <PageHead title="Nhật ký" sub="Mới nhất ở trên.">
+      <PageHead title="Nhật ký" sub="Lệnh, cảnh báo, chế độ và thẻ quẹt trong nhà.">
         <div className="headtools">
           <Seg value={filter} label="Lọc nhật ký" options={FILTERS.map((f) => ({ id: f.id, label: f.label }))} onChange={setFilter} />
           <button type="button" className="btn ghost sm" disabled={shown.length === 0} onClick={exportCsv}>

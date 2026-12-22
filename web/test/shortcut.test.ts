@@ -24,13 +24,13 @@ describe("mở lối tắt", () => {
 
   test("luôn hỏi xác nhận, không tự đổi chế độ, và dọn ?mode= khỏi địa chỉ", async () => {
     let url = "";
-    g.location = { search: "?mode=sleep", pathname: "/", hash: "#nha" };
+    g.location = { search: "?mode=sleep", pathname: "/", hash: "#home" };
     g.history = { replaceState: (_a: unknown, _b: string, u: string) => (url = u) };
     let shown: Question | null = null;
     const stop = onQuestion((q) => (shown = q));
     try {
       runShortcut();
-      expect(url).toBe("/#nha");
+      expect(url).toBe("/#home");
       expect(shown!.message).toContain("Chuyển sang Đi ngủ?");
       shown!.answer(false);
     } finally {

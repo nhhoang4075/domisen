@@ -26,7 +26,7 @@ function start() {
     routes: { ...fixedRuleRoutes(rules), ...modeRoutes(modes, ctx.store), ...userRuleRoutes(userRules) },
   });
   const url = (path: string) => new URL(path, server!.url).toString();
-  return { ...ctx, url };
+  return { ...ctx, url, modes };
 }
 
 const post = (url: string, body: unknown) =>
@@ -115,6 +115,18 @@ describe("chế độ, thẻ, giả lập gas", () => {
     expect(broker.sentTo("domisen/mode/state")).toEqual([{ mode: "sleep" }]);
     expect(((await (await fetch(url("/api/mode"))).json()) as { mode: string }).mode).toBe("sleep");
     expect((await post(url("/api/mode"), { mode: "party" })).status).toBe(400);
+  });
+
+  test("thẻ lạ vừa quẹt hết là thẻ lạ ngay khi được đăng ký", async () => {
+    const ctx = start();
+    ctx.domisen.use(ctx.modes);
+    const read = async () => (await (await fetch(ctx.url("/api/cards"))).json()) as { lastUnknown: { uid: string } | null };
+    expect((await read()).lastUnknown).toBeNull();
+    ctx.broker.receive("domisen/entrance/card-reader/state", { uid: "319A0F16" });
+    await flush();
+    expect((await read()).lastUnknown?.uid).toBe("319A0F16");
+    await post(ctx.url("/api/cards"), { uid: "319a0f16", name: "Hoàng" });
+    expect((await read()).lastUnknown).toBeNull();
   });
 
   test("thêm, liệt kê, xóa thẻ; uid sai thì 400", async () => {

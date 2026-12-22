@@ -358,6 +358,7 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(-
 
 .chart .tick{font:11px var(--mono)}
 .iconbtn.on{background:var(--accent-soft);color:var(--accent-soft-text)}
+.iconbtn.danger{background:var(--danger-soft);color:var(--danger-text)}.iconbtn.danger:hover{background:var(--danger-soft);color:var(--danger-text);filter:brightness(.97)}
 
 /* ---------- Bổ sung cho bản React ---------- */
 a{color:inherit;text-decoration:none}
@@ -386,10 +387,14 @@ a{color:inherit;text-decoration:none}
 .dev.offline .row{opacity:.6}
 .row.warn .chipic{background:var(--warn-soft);color:var(--warn-text)}
 .row .n small.late{color:var(--warn-text)}
-.row .v.oled{font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .v.oled{font-size:12px}
+/* Chữ trên màn hình cửa dài, để chung hàng thì tên thiết bị bị ép thành nhiều dòng (cột thiết bị hẹp cả trên máy tính): cho xuống hàng riêng, thẳng cột với tên */
+.row:has(>.v.oled){flex-wrap:wrap;row-gap:0;padding:8px 0 12px}
+.row .v.oled{order:3;flex:0 0 100%;max-width:none;padding-left:44px;white-space:normal;overflow:visible;margin-top:-8px}
 .row code.tag{font-family:var(--mono)}
 .fixed-edit.display-editor{display:grid;padding:0 0 12px 44px;gap:6px}
-.fixed-edit textarea{height:auto;padding:8px 12px;font-family:var(--mono);resize:vertical}
+.display-editor .sub{margin:8px 0 4px;color:var(--subtle);font-size:12px;line-height:18px}.display-editor .sub.danger{color:var(--danger-text)}
+.fixed-edit textarea{height:auto;padding:8px 12px;font-family:var(--mono);resize:none}
 .log{list-style:none;padding:0}
 .log li.l{display:flex;gap:10px;font-size:13px;padding:6px 0;border-top:1px solid var(--border)}
 .log li.l:first-child{border-top:0}

@@ -35,8 +35,6 @@ interface Pill {
   x: number;
   y: number;
   w: number;
-  cx: number;
-  cy: number;
 }
 
 /** Bấm chuột hay chạm không nhận tiêu điểm (trình duyệt sẽ vẽ vòng xanh mặc định quanh thiết bị); Tab bằng bàn phím thì vẫn có. */
@@ -45,14 +43,14 @@ const noMouseFocus = (e: React.MouseEvent) => e.preventDefault();
 export function HouseMap({ view, selected = "living", onSelect = () => {} }: { view: HouseView; selected?: string; onSelect?: (room: string) => void }) {
   const labels = useRef<Record<string, SVGTextElement | null>>({});
   const [pill, setPill] = useState<Pill | null>(null);
-  // Nhãn phòng đang chọn có viên thuốc xanh ôm sát chữ, chấm ở sau chữ. Đo chữ thật vì mỗi phông một độ rộng.
+  // Nhãn phòng đang chọn có viên thuốc xanh ôm sát chữ. Đo chữ thật vì mỗi phông một độ rộng.
   useLayoutEffect(() => {
     const measure = () => {
       const t = labels.current[selected];
       if (!t) return;
       const b = t.getBBox();
       const cy = b.y + b.height / 2;
-      setPill({ x: b.x - 8, y: cy - 9, w: b.width + 28.6, cx: b.x + b.width + 9, cy });
+      setPill({ x: b.x - 8, y: cy - 9, w: b.width + 16 });
     };
     measure();
     void document.fonts?.ready.then(measure);
@@ -104,7 +102,6 @@ export function HouseMap({ view, selected = "living", onSelect = () => {} }: { v
         <rect className="opening" x="246" y="240" width="5" height="30" />
       </g>
       {pill && <rect className="pill-sel" x={pill.x} y={pill.y} width={pill.w} height={18} rx={9} fill="var(--accent-soft)" pointerEvents="none" />}
-      {pill && <circle className="pill-dot" cx={pill.cx} cy={pill.cy} r={2.8} fill="var(--accent)" pointerEvents="none" />}
       {ROOM_LAYOUT.map((r) => {
         const entrance = r.id === "entrance";
         return (
