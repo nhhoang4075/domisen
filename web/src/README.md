@@ -30,7 +30,7 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 - **Stale data:** after the socket drops the page is dimmed so old values are not trusted.
 - **Pending commands:** the board always answers with state or an error, so silence after the timeout means the command was lost. Each command warns once. It is marked before the request because a local board can answer first.
 - **Confirmations:** pure functions return the question or `null`. Without a listening dialog, the answer is yes only outside a browser, so a door never opens without being asked.
-- **Schedules:** a schedule is a user rule with a one-minute window and one command. The alarm cannot be scheduled and the door can only be scheduled to close.
+- **Schedules:** a schedule is a user rule with a one-minute window and one command. The alarm cannot be scheduled and the door can only be scheduled to close. A rule opens in the schedule form only when the form can show it exactly, otherwise in the condition editor, so saving never drops anything. Editing keeps a custom name and renews an automatic one.
 - **Voice:** longer device names come first ("quạt hút" is not "quạt"); "cửa sổ" is a sensor and must not be read as the door.
 - **CSV:** a BOM makes Excel read Vietnamese. Cells starting with `= + - @` or tab get a leading `'` (OWASP CSV injection), since names in the log are user text.
 - **Charts:** round tick steps (1, 2, 5 × 10^n); `include` keeps threshold lines in view; a `null` reading breaks the line.

@@ -14,6 +14,7 @@
 
 ## Behaviour
 
+- "Add rule" has two tabs, conditions and schedule; both live in one dialog.
 - Commands are checked with the server's own function before sending.
 - A device on a lost board shows "no signal" instead of an old value; the room label says it once.
 - Sliders appear only while the device is on and send on release, not while dragging.

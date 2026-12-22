@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { checkRule } from "../../server/src/core/userRules.ts";
-import { describeRule, RULE_TEMPLATES } from "../src/rulesText.ts";
+import { describeCondition, describeRule, RULE_TEMPLATES } from "../src/rulesText.ts";
 
 describe("rule descriptions", () => {
   test("readable sentences for the templates", () => {
@@ -24,6 +24,11 @@ describe("rule descriptions", () => {
       actions: [{ type: "mode" as const, mode: "sleep" as const }, { type: "command" as const, deviceId: "living/fan", command: { on: false }, delaySeconds: 60 }],
     };
     expect(describeRule(rule)).toBe("Nếu trời sáng và vị trí cửa chính là mở và quạt phòng khách đang tắt thì chuyển chế độ Đi ngủ, sau 60 giây: Quạt phòng khách: tắt");
+  });
+
+  test("mode exclusion reads differently from mode match", () => {
+    expect(describeCondition({ type: "mode", mode: "away" })).toBe("đang ở chế độ Vắng nhà");
+    expect(describeCondition({ type: "mode", mode: "away", op: "!=" })).toBe("không ở chế độ Vắng nhà");
   });
 
   test("every template is valid for the server", () => {

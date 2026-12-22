@@ -175,7 +175,7 @@ Một luật có 1 đến 5 điều kiện (nối bằng VÀ) và 1 đến 5 vi�
 |---|---|---|
 | Thiết bị | `{"type":"device","deviceId":"living/climate","field":"temp","op":">","value":30}` | `op`: `>` `>=` `<` `<=` `==` `!=`. Trường đúng/sai và chữ chỉ dùng `==`, `!=`. Danh sách trường: `GET /api/rules/fields`. Chưa có số đo hoặc cảm biến lỗi (`null`) thì coi là sai |
 | Khung giờ | `{"type":"time","from":"22:00","to":"06:00"}` | Đúng từ `from` đến trước `to`, theo giờ máy chạy server. `to` nhỏ hơn `from` là qua nửa đêm |
-| Chế độ | `{"type":"mode","mode":"away"}` | Dùng để lọc thêm, ví dụ "chỉ khi vắng nhà" |
+| Chế độ | `{"type":"mode","mode":"away"}` | Dùng để lọc thêm, ví dụ "chỉ khi vắng nhà". Thêm `"op":"!="` để loại trừ ("khi không vắng nhà"); không ghi `op` là `==` |
 
 | Việc | Ví dụ | Ghi chú |
 |---|---|---|

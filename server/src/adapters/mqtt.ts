@@ -12,7 +12,10 @@ export class MqttBroker implements Broker {
   private handler: ((topic: string, payload: string, retained: boolean) => void) | undefined;
   private connectionHandler: ((connected: boolean) => void) | undefined;
 
-  private constructor(private readonly client: MqttClient) {
+  private constructor(
+    private readonly client: MqttClient,
+    private readonly log: Logger,
+  ) {
     client.on("message", (topic, payload, packet) => {
       this.handler?.(topic, payload.toString("utf8"), packet.retain);
     });
@@ -29,20 +32,19 @@ export class MqttBroker implements Broker {
       reconnectPeriod: 2000,
       connectTimeout: 5000,
     });
+    const broker = new MqttBroker(client, log);
     let warned = false;
     client.on("connect", () => {
       warned = false;
       log.info(`Connected to broker ${options.url}`);
-      client.subscribe(ALL, { qos: 0 }, (err) => {
-        if (err) log.error(`Could not subscribe to ${ALL}`, err);
-      });
+      broker.subscribe();
     });
     client.on("error", (err) => log.error(`MQTT error: ${err.message}`));
     client.on("offline", () => {
       if (!warned) log.warn(`Lost broker ${options.url}, reconnecting...`);
       warned = true;
     });
-    return new MqttBroker(client);
+    return broker;
   }
 
   onConnectionChange(handler: (connected: boolean) => void): void {
@@ -59,6 +61,14 @@ export class MqttBroker implements Broker {
 
   onMessage(handler: (topic: string, payload: string, retained: boolean) => void): void {
     this.handler = handler;
+    this.subscribe();
+  }
+
+  private subscribe(): void {
+    if (!this.handler || !this.client.connected) return;
+    this.client.subscribe(ALL, { qos: 0 }, (err) => {
+      if (err) this.log.error(`Could not subscribe to ${ALL}`, err);
+    });
   }
 
   async close(): Promise<void> {

@@ -55,6 +55,37 @@ export function asSchedule(rule: Pick<RuleInput, "conditions" | "actions">): { t
   return { time: (condition as TimeCondition).from, action };
 }
 
+export interface ScheduleDraft {
+  time: string;
+  deviceId: string;
+  choiceIndex: number;
+  level: number;
+}
+
+export const DEFAULT_DRAFT: ScheduleDraft = { time: "22:00", deviceId: SCHEDULABLE[0]!.id, choiceIndex: 0, level: 100 };
+
+export function scheduleDraft(rule: Pick<RuleInput, "conditions" | "actions">): ScheduleDraft | undefined {
+  const schedule = asSchedule(rule);
+  if (!schedule) return undefined;
+  const { deviceId, command } = schedule.action;
+  if (!SCHEDULABLE.some((d) => d.id === deviceId)) return undefined;
+  const level = typeof command.level === "number" ? command.level : 100;
+  const wanted = JSON.stringify(Object.entries(command).sort());
+  const choiceIndex = scheduleChoices(deviceId, level).findIndex((c) => JSON.stringify(Object.entries(c.command).sort()) === wanted);
+  return choiceIndex < 0 ? undefined : { time: schedule.time, deviceId, choiceIndex, level };
+}
+
+export function draftRule(draft: ScheduleDraft, base?: RuleInput): RuleInput | undefined {
+  if (!isTime(draft.time)) return undefined;
+  const choice = scheduleChoices(draft.deviceId, draft.level)[draft.choiceIndex];
+  if (!choice) return undefined;
+  const rule = scheduleRule(draft.time, draft.deviceId, choice);
+  if (!base) return rule;
+  const old = scheduleDraft(base);
+  const autoName = old && scheduleRule(old.time, old.deviceId, scheduleChoices(old.deviceId, old.level)[old.choiceIndex]!).name;
+  return { ...rule, enabled: base.enabled, name: base.name === autoName ? rule.name : base.name };
+}
+
 export function describeSchedule(schedule: { time: string; action: CommandAction }): string {
   const { time, action } = schedule;
   const device = findDevice(action.deviceId);

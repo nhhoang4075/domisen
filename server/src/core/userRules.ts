@@ -9,7 +9,7 @@ const OPS: readonly Op[] = [">", ">=", "<", "<=", "==", "!="];
 export type Condition =
   | { type: "device"; deviceId: string; field: string; op: Op; value: number | boolean | string }
   | { type: "time"; from: string; to: string }
-  | { type: "mode"; mode: Mode };
+  | { type: "mode"; mode: Mode; op?: "==" | "!=" };
 
 export type Action =
   | { type: "command"; deviceId: string; command: Command; delaySeconds?: number }
@@ -115,7 +115,8 @@ function checkCondition(raw: unknown): Condition | string {
     }
     case "mode":
       if (!isMode(raw.mode)) return "mode phải là home, sleep, guest hoặc away";
-      return { type: "mode", mode: raw.mode };
+      if (raw.op !== undefined && raw.op !== "==" && raw.op !== "!=") return "op của chế độ phải là == hoặc !=";
+      return raw.op === "!=" ? { type: "mode", mode: raw.mode, op: "!=" } : { type: "mode", mode: raw.mode };
     default:
       return "type phải là device, time hoặc mode";
   }
@@ -160,7 +161,7 @@ const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.
 export function conditionHolds(c: Condition, ctx: RuleContext): boolean {
   switch (c.type) {
     case "mode":
-      return ctx.mode === c.mode;
+      return c.op === "!=" ? ctx.mode !== c.mode : ctx.mode === c.mode;
     case "time": {
       const from = toMinutes(c.from);
       const to = toMinutes(c.to);

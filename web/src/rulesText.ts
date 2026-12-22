@@ -40,7 +40,7 @@ export function describeCondition(c: Condition): string {
     case "time":
       return `từ ${c.from} đến ${c.to}`;
     case "mode":
-      return `đang ở chế độ ${modeLabel(c.mode)}`;
+      return `${c.op === "!=" ? "không ở" : "đang ở"} chế độ ${modeLabel(c.mode)}`;
     case "device": {
       const device = findDevice(c.deviceId);
       if (typeof c.value === "boolean") {

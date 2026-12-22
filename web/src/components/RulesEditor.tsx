@@ -5,11 +5,11 @@ import { Icon } from "../icons.tsx";
 import { MODE_BUTTONS } from "../modes.ts";
 import { notify, reportError } from "../notify.ts";
 import { describeAction, describeCondition, fieldLabel, RULE_TEMPLATES, type Action, type Condition, type RuleInput, type UserRule } from "../rulesText.ts";
-import { asSchedule } from "../schedule.ts";
+import { asSchedule, DEFAULT_DRAFT, draftRule, scheduleDraft } from "../schedule.ts";
 import { DEVICES, findDevice, isReadOnly, positionLabel } from "../shared.ts";
-import { IconButton, Modal, NumberInput, PageHead, Panel, Select, Switch, Tag, type Option } from "../ui.tsx";
+import { IconButton, Modal, NumberInput, PageHead, Panel, Seg, Select, Switch, Tag, type Option } from "../ui.tsx";
 import { FixedRules } from "./FixedRules.tsx";
-import { ScheduleDialog } from "./ScheduleForm.tsx";
+import { ScheduleFields } from "./ScheduleForm.tsx";
 
 type FieldType = "number" | "boolean" | "string";
 interface FieldDevice {
@@ -21,6 +21,18 @@ interface FieldDevice {
 type DeviceCondition = Extract<Condition, { type: "device" }>;
 type Op = DeviceCondition["op"];
 type ModeKey = "home" | "sleep" | "guest" | "away";
+type Kind = "conditions" | "schedule";
+interface Editing {
+  id?: number;
+  rule: RuleInput;
+  kind: Kind;
+  switchable: boolean;
+}
+
+const KINDS: { id: Kind; label: string }[] = [
+  { id: "conditions", label: "Theo điều kiện" },
+  { id: "schedule", label: "Hẹn giờ" },
+];
 
 const OPS: Op[] = [">", ">=", "<", "<=", "==", "!="];
 const OP_LABELS: Record<string, string> = { ">": "lớn hơn", ">=": "từ", "<": "nhỏ hơn", "<=": "tới", "==": "bằng", "!=": "khác" };
@@ -64,8 +76,8 @@ export function ruleFlow(r: Pick<RuleInput, "conditions" | "actions">): { condit
 export function RulesEditor() {
   const [rules, setRules] = useState<UserRule[] | undefined>();
   const [fields, setFields] = useState<FieldDevice[]>([]);
-  const [editing, setEditing] = useState<{ id?: number; rule: RuleInput } | undefined>();
-  const [scheduling, setScheduling] = useState(false);
+  const [editing, setEditing] = useState<Editing | undefined>();
+  const open = (rule: RuleInput, kind: Kind, switchable: boolean, id?: number) => setEditing({ id, rule: structuredClone(rule), kind, switchable });
 
   const load = () => api<{ rules: UserRule[] }>("/api/rules").then((r) => setRules(r.rules)).catch(reportError);
   useEffect(() => {
@@ -73,12 +85,12 @@ export function RulesEditor() {
     api<{ devices: FieldDevice[] }>("/api/rules/fields").then((r) => setFields(r.devices)).catch(reportError);
   }, []);
 
-  const save = async () => {
+  const save = async (rule: RuleInput, kind: Kind) => {
     if (!editing) return;
     try {
-      if (editing.id === undefined) await post("/api/rules", editing.rule);
-      else await put(`/api/rules/${editing.id}`, editing.rule);
-      notify(`Đã lưu luật "${editing.rule.name}"`);
+      if (editing.id === undefined) await post("/api/rules", rule);
+      else await put(`/api/rules/${editing.id}`, rule);
+      notify(editing.id === undefined && kind === "schedule" ? `Đã hẹn giờ: ${rule.name.replace("Hẹn giờ ", "")}` : `Đã lưu luật "${rule.name}"`);
       setEditing(undefined);
       load();
     } catch (e) {
@@ -98,7 +110,7 @@ export function RulesEditor() {
   return (
     <>
       <PageHead title="Tự động" sub="Chạy một lần mỗi khi đúng điều kiện.">
-        <button type="button" className="btn ink" onClick={() => setEditing({ rule: structuredClone(EMPTY_RULE) })}>
+        <button type="button" className="btn ink" onClick={() => open(EMPTY_RULE, "conditions", true)}>
           <Icon name="plus" size={16} />
           Thêm luật
         </button>
@@ -120,7 +132,7 @@ export function RulesEditor() {
                     <Flow conditions={flow.conditions} actions={flow.actions} />
                   </div>
                   <Switch on={r.enabled} label={r.name} onChange={() => toggle(r)} />
-                  <IconButton icon="sliders" label={`Sửa luật ${r.name}`} onClick={() => setEditing({ id: r.id, rule: strip(r) })} />
+                  <IconButton icon="sliders" label={`Sửa luật ${r.name}`} onClick={() => open(strip(r), scheduleDraft(r) ? "schedule" : "conditions", !!scheduleDraft(r), r.id)} />
                 </div>
               );
             })}
@@ -128,24 +140,35 @@ export function RulesEditor() {
           <p className="eyebrow tplhead">Bắt đầu từ mẫu</p>
           <div className="templates">
             {RULE_TEMPLATES.map((t) => (
-              <button key={t.name} type="button" className="tpl" onClick={() => setEditing({ rule: structuredClone(t) })}>
+              <button key={t.name} type="button" className="tpl" onClick={() => open(t, "conditions", false)}>
                 {t.name}
               </button>
             ))}
-            <button type="button" className="tpl" onClick={() => setScheduling(true)}>
+            <button type="button" className="tpl" onClick={() => open(EMPTY_RULE, "schedule", true)}>
               Hẹn giờ
             </button>
           </div>
         </Panel>
       </div>
-      {editing && <RuleDialog id={editing.id} value={editing.rule} fields={fields} onChange={(rule) => setEditing({ ...editing, rule })} onSave={save} onDelete={() => editing.id !== undefined && remove(editing.id, editing.rule.name)} onClose={() => setEditing(undefined)} />}
-      {scheduling && <ScheduleDialog onClose={() => setScheduling(false)} onSaved={load} />}
+      {editing && <RuleDialog {...editing} fields={fields} onSave={save} onDelete={() => editing.id !== undefined && remove(editing.id, editing.rule.name)} onClose={() => setEditing(undefined)} />}
     </>
   );
 }
 
-function RuleDialog(props: { id?: number; value: RuleInput; fields: FieldDevice[]; onChange: (r: RuleInput) => void; onSave: () => void; onDelete: () => void; onClose: () => void }) {
-  const { value: rule, fields, onChange } = props;
+export function RuleDialog(props: Editing & { fields: FieldDevice[]; onSave: (rule: RuleInput, kind: Kind) => void; onDelete: () => void; onClose: () => void }) {
+  const { fields } = props;
+  const [rule, onChange] = useState(props.rule);
+  const [kind, setKind] = useState(props.kind);
+  const [draft, setDraft] = useState(() => scheduleDraft(props.rule) ?? DEFAULT_DRAFT);
+  const editingSaved = props.id !== undefined;
+  const canSwitch = props.switchable && (!editingSaved || kind === "schedule" || scheduleDraft(rule) !== undefined);
+  const scheduled = () => draftRule(draft, editingSaved ? rule : undefined);
+  const switchKind = (next: Kind) => {
+    if (next === kind) return;
+    if (editingSaved && next === "conditions") onChange(scheduled() ?? rule);
+    if (editingSaved && next === "schedule") setDraft(scheduleDraft(rule) ?? draft);
+    setKind(next);
+  };
   const setCondition = (i: number, c: Condition) => onChange({ ...rule, conditions: rule.conditions.map((x, j) => (j === i ? c : x)) });
   const setAction = (i: number, a: Action) => onChange({ ...rule, actions: rule.actions.map((x, j) => (j === i ? a : x)) });
   const title = props.id === undefined ? "Luật mới" : "Sửa luật";
@@ -155,51 +178,63 @@ function RuleDialog(props: { id?: number; value: RuleInput; fields: FieldDevice[
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          props.onSave();
+          const result = kind === "schedule" ? scheduled() : rule;
+          if (result) props.onSave(result, kind);
         }}
       >
         <div className="head">
           <h2>{title}</h2>
           <IconButton icon="x" label="Đóng" onClick={props.onClose} />
         </div>
-        <label className="field">
-          Tên luật
-          <input className="input" type="text" value={rule.name} maxLength={60} required onChange={(e) => onChange({ ...rule, name: e.target.value })} />
-        </label>
-        <div className="blk">
-          <p className="eyebrow">Nếu (mọi điều kiện đều đúng)</p>
-          {rule.conditions.map((c, i) => (
-            <div key={i} className="cond">
-              <ConditionEditor value={c} fields={fields} onChange={(next) => setCondition(i, next)} />
-              {rule.conditions.length > 1 && <IconButton icon="x" size={16} label="Bỏ điều kiện" onClick={() => onChange({ ...rule, conditions: rule.conditions.filter((_, j) => j !== i) })} />}
+        {canSwitch && (
+          <div className="blk">
+            <Seg label="Kiểu luật" value={kind} options={KINDS} onChange={switchKind} />
+          </div>
+        )}
+        {kind === "schedule" ? (
+          <ScheduleFields value={draft} onChange={setDraft} />
+        ) : (
+          <>
+            <label className="field">
+              Tên luật
+              <input className="input" type="text" value={rule.name} maxLength={60} required onChange={(e) => onChange({ ...rule, name: e.target.value })} />
+            </label>
+            <div className="blk">
+              <p className="eyebrow">Nếu (mọi điều kiện đều đúng)</p>
+              {rule.conditions.map((c, i) => (
+                <div key={i} className="cond">
+                  <ConditionEditor value={c} fields={fields} onChange={(next) => setCondition(i, next)} />
+                  {rule.conditions.length > 1 && <IconButton icon="x" size={16} label="Bỏ điều kiện" onClick={() => onChange({ ...rule, conditions: rule.conditions.filter((_, j) => j !== i) })} />}
+                </div>
+              ))}
+              {rule.conditions.length < 5 && (
+                <button type="button" className="btn sm ghost addbtn" onClick={() => onChange({ ...rule, conditions: [...rule.conditions, { type: "time", from: "22:00", to: "06:00" }] })}>
+                  <Icon name="plus" size={14} />
+                  Thêm điều kiện
+                </button>
+              )}
             </div>
-          ))}
-          {rule.conditions.length < 5 && (
-            <button type="button" className="btn sm ghost addbtn" onClick={() => onChange({ ...rule, conditions: [...rule.conditions, { type: "time", from: "22:00", to: "06:00" }] })}>
-              <Icon name="plus" size={14} />
-              Thêm điều kiện
-            </button>
-          )}
-        </div>
-        <div className="blk">
-          <p className="eyebrow">Thì</p>
-          {rule.actions.map((a, i) => (
-            <div key={i} className="cond">
-              <ActionEditor value={a} onChange={(next) => setAction(i, next)} />
-              {rule.actions.length > 1 && <IconButton icon="x" size={16} label="Bỏ việc" onClick={() => onChange({ ...rule, actions: rule.actions.filter((_, j) => j !== i) })} />}
+            <div className="blk">
+              <p className="eyebrow">Thì</p>
+              {rule.actions.map((a, i) => (
+                <div key={i} className="cond">
+                  <ActionEditor value={a} onChange={(next) => setAction(i, next)} />
+                  {rule.actions.length > 1 && <IconButton icon="x" size={16} label="Bỏ việc" onClick={() => onChange({ ...rule, actions: rule.actions.filter((_, j) => j !== i) })} />}
+                </div>
+              ))}
+              {rule.actions.length < 5 && (
+                <button type="button" className="btn sm ghost addbtn" onClick={() => onChange({ ...rule, actions: [...rule.actions, { type: "command", deviceId: "living/ceiling-light", command: { on: true } }] })}>
+                  <Icon name="plus" size={14} />
+                  Thêm việc
+                </button>
+              )}
             </div>
-          ))}
-          {rule.actions.length < 5 && (
-            <button type="button" className="btn sm ghost addbtn" onClick={() => onChange({ ...rule, actions: [...rule.actions, { type: "command", deviceId: "living/ceiling-light", command: { on: true } }] })}>
-              <Icon name="plus" size={14} />
-              Thêm việc
-            </button>
-          )}
-        </div>
-        <div className="blk">
-          <p className="eyebrow">Xem trước</p>
-          <Flow conditions={flow.conditions} actions={flow.actions} />
-        </div>
+            <div className="blk">
+              <p className="eyebrow">Xem trước</p>
+              <Flow conditions={flow.conditions} actions={flow.actions} />
+            </div>
+          </>
+        )}
         <div className="foot">
           {props.id !== undefined && (
             <button type="button" className="btn danger left" onClick={props.onDelete}>
@@ -209,12 +244,17 @@ function RuleDialog(props: { id?: number; value: RuleInput; fields: FieldDevice[
           <button type="button" className="btn ghost" onClick={props.onClose}>
             Huỷ
           </button>
-          <button className="btn ink">Lưu luật</button>
+          <button className="btn ink">{kind === "schedule" && !editingSaved ? "Hẹn giờ" : "Lưu luật"}</button>
         </div>
       </form>
     </Modal>
   );
 }
+
+const MODE_OPS: Option<"==" | "!=">[] = [
+  { value: "==", label: "đang là" },
+  { value: "!=", label: "không phải là" },
+];
 
 const CONDITION_TYPES: Option<Condition["type"]>[] = [
   { value: "device", label: "Thiết bị" },
@@ -246,7 +286,9 @@ function ConditionEditor({ value, fields, onChange }: { value: Condition; fields
   if (value.type === "mode") {
     return (
       <>
-        {typeSelect}đang là <Select<ModeKey> label="Chế độ" value={value.mode} options={MODE_OPTIONS} onChange={(mode) => onChange({ ...value, mode })} />
+        {typeSelect}
+        <Select label="Đang là hay không phải" value={value.op ?? "=="} options={MODE_OPS} onChange={(op) => onChange({ type: "mode", mode: value.mode, ...(op === "!=" ? { op } : {}) })} />
+        <Select<ModeKey> label="Chế độ" value={value.mode} options={MODE_OPTIONS} onChange={(mode) => onChange({ ...value, mode })} />
       </>
     );
   }
