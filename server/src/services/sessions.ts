@@ -81,7 +81,7 @@ export class Sessions {
 
   async rename(id: string, name: string): Promise<Session | undefined> {
     const session = this.get(id);
-    if (!session) return undefined;
+    if (!session || session.name === name) return session;
     const next = { ...session, name };
     await this.update(next);
     return next;

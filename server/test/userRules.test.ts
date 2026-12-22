@@ -299,3 +299,21 @@ describe("running rules", () => {
     expect(again.list().map((r) => r.name)).toEqual(["Nóng bật quạt"]);
   });
 });
+
+describe("saving a rule without changes", () => {
+  test("keeps the rule as it is, including a delayed command", async () => {
+    const { rules, send, cmds, clock } = await setupRules();
+    const added = await rules.add({
+      name: "Cửa mở thì bật đèn một phút",
+      conditions: [{ type: "device", deviceId: "entrance/door", field: "position", op: "==", value: "open" }],
+      actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: false }, delaySeconds: 60 }],
+    });
+    if (!added.ok) throw new Error("luật phải hợp lệ");
+    await send("entrance/door", { position: "open" });
+    const saved = await rules.update(added.rule.id, structuredClone(added.rule));
+    expect(saved.ok && saved.rule).toBe(added.rule);
+    clock.advance(60_000);
+    await flush();
+    expect(cmds("living/ceiling-light")).toEqual([{ on: false }]);
+  });
+});

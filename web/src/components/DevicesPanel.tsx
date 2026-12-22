@@ -20,8 +20,10 @@ export function DevicesPanel() {
   }, []);
 
   const rename = () => {
-    if (!editing?.name.trim()) return;
-    put(`/api/sessions/${editing.id}`, { name: editing.name.trim() })
+    const name = editing?.name.trim();
+    if (!editing || !name) return;
+    if (data?.sessions.some((s) => s.id === editing.id && s.name === name)) return setEditing(undefined);
+    put(`/api/sessions/${editing.id}`, { name })
       .then(() => (setEditing(undefined), load()))
       .catch(reportError);
   };

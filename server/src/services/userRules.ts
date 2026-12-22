@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Mode } from "../core/modes.ts";
 import type { Clock, Logger, Store, Timers } from "../core/ports.ts";
 import { checkRule, ruleHolds, type RuleContext, type UserRule } from "../core/userRules.ts";
@@ -68,6 +69,8 @@ export class UserRules implements Automation {
     if (!old) return { ok: false, error: `không có luật ${id}`, notFound: true };
     const checked = checkRule(body);
     if (!checked.ok) return checked;
+    const { name, enabled, conditions, actions } = old.rule;
+    if (isDeepStrictEqual({ name, enabled, conditions, actions }, checked.rule)) return { ok: true, rule: old.rule };
     const rule = await this.deps.store.updateRule(id, checked.rule);
     if (!rule) return { ok: false, error: `không có luật ${id}`, notFound: true };
     this.cancelPending(old);
