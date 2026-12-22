@@ -31,6 +31,7 @@ const PATHS: Record<string, ReactNode> = {
   rules: <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />,
   clock: <path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18ZM12 7v5l3 2" />,
   sliders: <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1M15 4v4M9 10v4M17 16v4" />,
+  pencil: <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />,
   plus: <path d="M12 5v14M5 12h14" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,

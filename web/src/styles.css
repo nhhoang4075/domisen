@@ -415,7 +415,7 @@ a{color:inherit;text-decoration:none}
 .cardlist{margin-top:6px}
 .addcard{margin-top:10px}
 .pinform{display:grid;gap:10px;padding:0 0 14px}
-.input.rename{height:30px;width:100%}
+.renamerow{gap:8px}.renamerow .input{flex:1}.renamerow .iconbtn:disabled{opacity:.4}
 .ev .who{font:inherit;color:inherit;text-align:left;padding:0}.ev .m small.ip{display:block;margin-left:0}
 .addcard .input{flex:1;min-width:110px}
 .chipic.warn{background:var(--warn-soft);color:var(--warn-text)}
