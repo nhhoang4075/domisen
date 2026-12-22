@@ -19,6 +19,13 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ ...BASE, MQTT_PASSWORD: "" })).toThrow("Missing settings: MQTT_PASSWORD");
   });
 
+  test("a public deployment refuses to start without a PIN", () => {
+    expect(() => loadConfig({ ...BASE, REQUIRE_ACCESS_PIN: "1" })).toThrow("set ACCESS_PIN");
+    expect(loadConfig({ ...BASE, REQUIRE_ACCESS_PIN: "1", ACCESS_PIN: "123456" }).accessPin).toBe("123456");
+    expect(loadConfig(BASE).trustProxy).toBe(false);
+    expect(loadConfig({ ...BASE, TRUST_PROXY: "1" }).trustProxy).toBe(true);
+  });
+
   test("a bad port stops", () => {
     expect(() => loadConfig({ ...BASE, PORT: "abc" })).toThrow(ConfigError);
   });

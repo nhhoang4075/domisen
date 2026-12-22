@@ -24,6 +24,7 @@ export interface HttpDeps {
   development?: boolean;
   tls?: { cert: string; key: string };
   access?: Access;
+  trustProxy?: boolean;
 }
 
 export class HttpError extends Error {
@@ -228,13 +229,18 @@ export function protectRoutes(routes: Record<string, unknown>, access: Access): 
   return out;
 }
 
-export function accessRoutes(access: Access) {
+function clientAddress(req: Request, server: Server<undefined> | undefined, trustProxy: boolean): string {
+  const forwarded = trustProxy ? req.headers.get("x-real-ip") : null;
+  return forwarded ?? server?.requestIP(req)?.address ?? "unknown";
+}
+
+export function accessRoutes(access: Access, trustProxy = false) {
   return {
     "/api/auth": { GET: () => json({ required: access.required }) },
     "/api/login": {
       POST: handle(async (req, server) => {
         const body = (await readJson(req)) as { pin?: unknown };
-        const who = server?.requestIP(req)?.address ?? "unknown";
+        const who = clientAddress(req, server, trustProxy);
         const result = access.login(body?.pin, who);
         if (result.ok) return json({ token: result.token });
         const headers = result.reason === "locked" ? { "retry-after": String(result.retryAfterSeconds) } : undefined;
@@ -292,7 +298,7 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
 
     "/api/*": () => errorResponse(404, "không có đường dẫn này"),
 
-    ...accessRoutes(access),
+    ...accessRoutes(access, deps.trustProxy),
     ...(deps.routes as object),
   };
 

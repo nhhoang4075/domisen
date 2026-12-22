@@ -38,6 +38,7 @@ Biến môi trường, Bun tự đọc file `server/.env` (sao từ `server/.env
 | `ACCESS_PIN` | không | PIN dùng chung, 4 đến 32 ký tự. Đặt thì web và API đòi nhập PIN (mục "Khóa truy cập"); để trống là không khóa và server ghi cảnh báo lúc khởi động. Đặt PIN quá ngắn thì server dừng |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | không | Điền cả ba để bật thông báo đẩy (mục "Thông báo đẩy"); điền một hoặc hai thì dừng và nói thiếu gì. Tạo cặp khóa bằng `bunx web-push generate-vapid-keys`. `VAPID_SUBJECT` là `mailto:<email liên hệ>` hoặc một địa chỉ `https:`. Khóa riêng không đưa lên git |
 | `TLS_CERT_FILE`, `TLS_KEY_FILE` | không | Đường dẫn chứng chỉ và khóa (PEM). Điền cả hai thì server chạy HTTPS và WebSocket `wss` ở cùng cổng; điền một thì dừng. Cần khi cài dashboard lên điện thoại (`web/README.md`) |
+| `TRUST_PROXY`, `REQUIRE_ACCESS_PIN` | không | Chỉ dùng khi deploy sau proxy (`.railway/README.vi.md`). `TRUST_PROXY=1` lấy IP khách từ `X-Real-IP` để khóa PIN đúng người; `REQUIRE_ACCESS_PIN=1` thì không có `ACCESS_PIN` server dừng |
 
 ## Khóa truy cập
 

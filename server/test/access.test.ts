@@ -100,10 +100,10 @@ afterEach(async () => {
   server = undefined;
 });
 
-function start(pin: string | undefined) {
+function start(pin: string | undefined, trustProxy = false) {
   const ctx = setup();
   const access = new Access(pin, ctx.clock);
-  server = createHttpServer({ domisen: ctx.domisen, store: ctx.store, broker: ctx.broker, port: 0, access });
+  server = createHttpServer({ domisen: ctx.domisen, store: ctx.store, broker: ctx.broker, port: 0, access, trustProxy });
   const url = (path: string) => new URL(path, server!.url).toString();
   return { ...ctx, url };
 }
@@ -185,5 +185,27 @@ describe("HTTP with a PIN", () => {
     const { url } = start(undefined);
     expect(await (await fetch(url("/api/auth"))).json()).toEqual({ required: false });
     expect((await fetch(url("/api/state"))).status).toBe(200);
+  });
+});
+
+describe("PIN lockout behind a proxy", () => {
+  const attempt = (url: (p: string) => string, ip: string, pin: string) =>
+    fetch(url("/api/login"), {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-real-ip": ip },
+      body: JSON.stringify({ pin }),
+    });
+
+  test("locks the visitor who guessed wrong, not everyone behind the proxy", async () => {
+    const { url } = start("1234", true);
+    for (let i = 0; i < 5; i++) await attempt(url, "203.0.113.1", "0000");
+    expect((await attempt(url, "203.0.113.1", "1234")).status).toBe(429);
+    expect((await attempt(url, "203.0.113.2", "1234")).status).toBe(200);
+  });
+
+  test("ignores the header without a proxy, so it cannot be spoofed", async () => {
+    const { url } = start("1234");
+    for (let i = 0; i < 5; i++) await attempt(url, `203.0.113.${i}`, "0000");
+    expect((await attempt(url, "203.0.113.9", "1234")).status).toBe(429);
   });
 });

@@ -8,6 +8,7 @@ export interface Config {
   port: number;
   tls?: { certFile: string; keyFile: string };
   accessPin?: string;
+  trustProxy: boolean;
   vapid?: { subject: string; publicKey: string; privateKey: string };
 }
 
@@ -34,6 +35,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const accessPin = env.ACCESS_PIN || undefined;
   const problem = accessPin === undefined ? undefined : pinProblem(accessPin);
   if (problem) throw new ConfigError(problem);
+  if (env.REQUIRE_ACCESS_PIN === "1" && accessPin === undefined) {
+    throw new ConfigError("REQUIRE_ACCESS_PIN is on: set ACCESS_PIN, or anyone who finds the address controls the house.");
+  }
   const vapidKeys = ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"] as const;
   const vapidSet = vapidKeys.filter((k) => env[k]);
   if (vapidSet.length > 0 && vapidSet.length < vapidKeys.length) {
@@ -47,6 +51,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     mqttPassword: env.MQTT_PASSWORD!,
     databaseUrl: env.DATABASE_URL!,
     port,
+    trustProxy: env.TRUST_PROXY === "1",
     ...(accessPin ? { accessPin } : {}),
     ...(vapidSet.length === 3
       ? { vapid: { subject: env.VAPID_SUBJECT!, publicKey: env.VAPID_PUBLIC_KEY!, privateKey: env.VAPID_PRIVATE_KEY! } }
