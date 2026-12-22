@@ -32,4 +32,6 @@ Kiểu ports and adapters. `core` và `services` chỉ biết port nên test đ�
 
 ## pwa.ts
 
+`pageRoutes` trả web ở mọi đường dẫn tab trong `web/src/pages.ts`, nên tải lại `/charts` vẫn chạy.
+
 Service worker phải ở `/sw.js` để quản lý cả trang, manifest trỏ tới `/icons/...`, nên các file này không qua bộ gói của Bun. Trả với `no-cache` để điện thoại nhận `sw.js` mới ở lần mở sau.

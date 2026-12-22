@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { ACK_TIMEOUT_MS, PendingBook } from "../src/pending.ts";
+import { ACK_TIMEOUT_MS, feedbackOf, OUTCOME_MS, PendingBook, settlePending, startPending } from "../src/pending.ts";
 
 describe("commands pending at the board", () => {
   test("a timely answer is not marked late", () => {
@@ -36,5 +36,24 @@ describe("commands pending at the board", () => {
 
   test("clearing a device with nothing pending does nothing", () => {
     expect(new PendingBook().settle("living/fan")).toBe(false);
+  });
+});
+
+describe("command feedback", () => {
+  test("waiting, then done or failed, then nothing", async () => {
+    startPending("house/alarm", () => {});
+    expect(feedbackOf("house/alarm")).toBe("wait");
+    settlePending("house/alarm");
+    expect(feedbackOf("house/alarm")).toBe("done");
+    startPending("house/alarm", () => {});
+    settlePending("house/alarm", "failed");
+    expect(feedbackOf("house/alarm")).toBe("fail");
+    await Bun.sleep(OUTCOME_MS + 50);
+    expect(feedbackOf("house/alarm")).toBeUndefined();
+  });
+
+  test("a state with nothing pending gives no feedback", () => {
+    settlePending("bedroom/night-light");
+    expect(feedbackOf("bedroom/night-light")).toBeUndefined();
   });
 });

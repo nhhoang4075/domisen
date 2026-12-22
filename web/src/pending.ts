@@ -41,7 +41,13 @@ const changed = () => {
   listeners.forEach((l) => l());
 };
 
+export const OUTCOME_MS = 700;
+export type Outcome = "done" | "failed";
+export type Feedback = "wait" | "done" | "fail";
+const outcomes = new Map<string, Outcome>();
+
 export function startPending(deviceId: string, onLate: (deviceId: string) => void): void {
+  outcomes.delete(deviceId);
   book.start(deviceId, Date.now());
   changed();
   setTimeout(() => {
@@ -52,8 +58,20 @@ export function startPending(deviceId: string, onLate: (deviceId: string) => voi
   }, ACK_TIMEOUT_MS + 50);
 }
 
-export function settlePending(deviceId: string): void {
-  if (book.settle(deviceId)) changed();
+export function settlePending(deviceId: string, outcome: Outcome = "done"): void {
+  if (!book.settle(deviceId)) return;
+  outcomes.set(deviceId, outcome);
+  setTimeout(() => {
+    if (outcomes.delete(deviceId)) changed();
+  }, OUTCOME_MS);
+  changed();
+}
+
+export function feedbackOf(deviceId: string): Feedback | undefined {
+  const status = book.status(deviceId);
+  if (status) return status === "waiting" ? "wait" : "fail";
+  const outcome = outcomes.get(deviceId);
+  return outcome && (outcome === "done" ? "done" : "fail");
 }
 
 export function pendingStatus(deviceId: string): PendingStatus | undefined {

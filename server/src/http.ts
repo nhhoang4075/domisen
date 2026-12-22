@@ -2,7 +2,7 @@ import type { BunRequest, Server } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
 import { Access } from "./core/access.ts";
 import { isHistoryField } from "./core/history.ts";
-import { checkSubscription, TEST_PAYLOAD } from "./core/push.ts";
+import { checkSubscription, testPayload } from "./core/push.ts";
 import { systemClock, type Broker, type Store } from "./core/ports.ts";
 import type { ServerMessage } from "./core/types.ts";
 import type { Domisen } from "./services/domisen.ts";
@@ -141,7 +141,7 @@ export function pushRoutes(push: { notifier: PushNotifier; store: Store; publicK
       }),
     },
     "/api/push/test": {
-      POST: handle(async () => json({ ok: true, delivered: await push.notifier.broadcast(TEST_PAYLOAD) })),
+      POST: handle(async () => json({ ok: true, delivered: await push.notifier.broadcast(testPayload(new Date())) })),
     },
   };
 }

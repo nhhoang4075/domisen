@@ -16,11 +16,11 @@ Khi chạy `bun run dev` trong `server/`, sửa file trong `web/src` thì trang 
 
 | Thẻ (địa chỉ) | Có gì |
 |---|---|
-| Nhà (`#home`) | Mặt bằng nhà bấm được (vị trí theo bản vẽ trong `docs/plan`), bấm phòng để xem và điều khiển thiết bị của phòng, "Gần đây", ai vừa về lúc nào (từ lần quẹt thẻ gần nhất), nhiệt độ, độ ẩm |
-| Biểu đồ (`#charts`) | Nhiệt độ, độ ẩm, khí gas (kèm vạch báo động 1200 và ngừng báo 1000, "mức nền"), ánh sáng và mưa (kèm vạch ướt dưới 3300, khô từ 3800); 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số |
-| Tự động (`#automation`) | Luật có sẵn của server (bật tắt, ngưỡng) và luật tự tạo "Nếu ... thì ...", hẹn giờ, luật mẫu |
-| Nhật ký (`#log`) | Lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy; chia theo ngày, lọc, xem trang cũ hơn, xuất CSV |
-| Cài đặt (`#settings`) | Bo mạch, thẻ từ, giao diện sáng/tối/tự động, thông báo đẩy, khóa PIN, nút giả lập rò gas cho demo |
+| Nhà (`/`) | Mặt bằng nhà bấm được (vị trí theo bản vẽ trong `docs/plan`), bấm phòng để xem và điều khiển thiết bị của phòng, "Gần đây", ai vừa về lúc nào (từ lần quẹt thẻ gần nhất), nhiệt độ, độ ẩm |
+| Biểu đồ (`/charts`) | Nhiệt độ, độ ẩm, khí gas (kèm vạch báo động 1200 và ngừng báo 1000, "mức nền"), ánh sáng và mưa (kèm vạch ướt dưới 3300, khô từ 3800); 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số |
+| Tự động (`/automation`) | Luật có sẵn của server (bật tắt, ngưỡng) và luật tự tạo "Nếu ... thì ...", hẹn giờ, luật mẫu |
+| Nhật ký (`/log`) | Lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy; chia theo ngày, lọc, xem trang cũ hơn, xuất CSV |
+| Cài đặt (`/settings`) | Bo mạch, thẻ từ, giao diện sáng/tối/tự động, thông báo đẩy, khóa PIN, nút giả lập rò gas cho demo |
 
 Luôn hiện: thanh bốn chế độ (rê chuột xem mỗi chế độ làm gì), nút ra lệnh bằng giọng nói, dải cảnh báo (gas, đột nhập,
 board mất kết nối, server mất broker).

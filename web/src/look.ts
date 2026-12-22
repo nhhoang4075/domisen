@@ -24,6 +24,12 @@ export function lookOf(device: DeviceInfo, state: Record<string, unknown> | unde
   }
 }
 
+export function iconOf(deviceId: string, state: Record<string, unknown> | undefined): string {
+  if (deviceId === "entrance/door" && state?.position === "open") return "entrance/door-open";
+  if (deviceId === "living/light-sensor" && state?.dark === true) return "moon";
+  return deviceId;
+}
+
 type Devices = Record<string, { state: Record<string, unknown> } | undefined>;
 
 export const clotheslineWet = (devices: Devices): boolean =>

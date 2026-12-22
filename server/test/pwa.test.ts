@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHttpServer } from "../src/http.ts";
-import { ICON_FILES, PUBLIC_DIR, pwaRoutes } from "../src/pwa.ts";
+import { ICON_FILES, pageRoutes, PUBLIC_DIR, pwaRoutes } from "../src/pwa.ts";
 import { setup } from "./helpers.ts";
 
 let server: Server<undefined> | undefined;
@@ -27,6 +27,13 @@ interface Manifest {
   prefer_related_applications?: boolean;
   icons: { src: string; sizes: string; type: string; purpose?: string }[];
 }
+
+describe("page paths", () => {
+  test("every tab path serves the same page", () => {
+    expect(Object.keys(pageRoutes("page"))).toEqual(["/", "/charts", "/automation", "/log", "/settings"]);
+    expect(new Set(Object.values(pageRoutes("page")))).toEqual(new Set(["page"]));
+  });
+});
 
 describe("PWA files", () => {
   test("/sw.js is JavaScript and not cached for long", async () => {

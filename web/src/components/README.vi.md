@@ -15,6 +15,8 @@
 ## Hành vi
 
 - "Thêm luật" có hai tab, theo điều kiện và hẹn giờ, chung một hộp thoại.
+- Mặt bằng chuyển động theo trạng thái: quạt quay nhanh hơn ở mức cao, đèn toả theo độ sáng, cửa mở đổi sang icon cửa mở, cảm biến ánh sáng hiện mặt trăng khi tối, giàn phơi trượt, mưa rơi, gas và còi phát sóng, ngọn lửa bập bùng. Mưa nhỏ giọt, nút chạm nhấn xuống, móc áo đung đưa khi đang phơi, đầu đọc thẻ, màn hình và nút chạm lan sóng khi quẹt thẻ, đổi chữ hoặc chạm. Bấm thiết bị hiện vòng xoay tới khi board trả lời, xong thì nảy, lỗi hoặc quá hạn thì lắc. Số đo cảm biến định kỳ không chuyển động, bật giảm chuyển động thì tắt hết.
+- Đường biểu đồ vẽ dần khi mở trang hoặc đổi khoảng thời gian, không vẽ lại khi cập nhật định kỳ. Số liệu trên mỗi biểu đồ hiện mờ dần khi đổi.
 - Lệnh được kiểm bằng đúng hàm của server trước khi gửi.
 - Thiết bị của board mất kết nối hiện "không có tín hiệu" thay vì giá trị cũ; nhãn phòng nói một lần.
 - Thanh trượt chỉ hiện khi thiết bị đang bật và gửi khi thả tay.

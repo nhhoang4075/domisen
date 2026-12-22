@@ -12,11 +12,11 @@ The server serves the web on the same address as the API. Follow [`server/README
 
 | Tab | Content |
 | --- | --- |
-| `#home` | Clickable floor plan, room panel, recent events, who came home, temperature and humidity. |
-| `#charts` | Temperature, humidity, gas, light and rain over 1 h, 6 h, 24 h or 7 days, with threshold lines. |
-| `#automation` | Built-in rules, user rules, schedules and templates. |
-| `#log` | Events by day, filters, older pages, CSV export. |
-| `#settings` | Boards, door cards, theme, push notifications, PIN lock, gas simulation. |
+| `/` | Clickable floor plan, room panel, recent events, who came home, temperature and humidity. |
+| `/charts` | Temperature, humidity, gas, light and rain over 1 h, 6 h, 24 h or 7 days, with threshold lines. |
+| `/automation` | Built-in rules, user rules, schedules and templates. |
+| `/log` | Events by day, filters, older pages, CSV export. |
+| `/settings` | Boards, door cards, theme, push notifications, PIN lock, gas simulation. |
 
 Always visible: the four modes, voice command button and alert strip.
 

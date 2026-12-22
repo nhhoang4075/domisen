@@ -51,8 +51,8 @@ export function Login({ onUnlocked }: { onUnlocked: () => void }) {
         <h1>Nhập PIN</h1>
         <p className="sub">Để điều khiển nhà</p>
         <div className={`pins ${shake ? "shake" : ""}`} aria-label={`Đã nhập ${pin.length} số`} role="img">
-          {Array.from({ length: Math.max(6, pin.length) }, (_, i) => (
-            <i key={i} className={i < pin.length ? "f" : ""} />
+          {Array.from(pin, (_, i) => (
+            <i key={i} />
           ))}
         </div>
         <div className="err" role="alert">

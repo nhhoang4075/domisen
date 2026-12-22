@@ -15,6 +15,8 @@
 ## Behaviour
 
 - "Add rule" has two tabs, conditions and schedule; both live in one dialog.
+- The floor plan moves with state: fans spin faster at higher levels, lights glow by brightness, an open door shows an open-door icon, the light sensor shows a moon when dark, the clothesline slides, rain falls, gas and alarm send waves and the flame flickers. Rain drops drip, a touched button taps, a hanger sways while outside, and the card reader, display and touch button send a ripple on a swipe, new text or touch. A tap shows a ring until the board answers, then a pop, or a shake on error or timeout. Periodic sensor readings never animate, and reduced motion turns everything off.
+- Chart lines draw in when the page opens or the range changes, not on the periodic refresh. The figures above each chart fade in when they change.
 - Commands are checked with the server's own function before sending.
 - A device on a lost board shows "no signal" instead of an old value; the room label says it once.
 - Sliders appear only while the device is on and send on release, not while dragging.

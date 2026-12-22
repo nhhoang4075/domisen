@@ -6,7 +6,7 @@ import { binaryLabel, BINARY_LABELS } from "../deviceText.ts";
 import { Icon } from "../icons.tsx";
 import { shortName } from "../layout.ts";
 import { notify, reportError } from "../notify.ts";
-import { lookOf } from "../look.ts";
+import { iconOf, lookOf } from "../look.ts";
 import { pendingStatus, pendingVersion, settlePending, startPending, subscribePending, type PendingStatus } from "../pending.ts";
 import { checkCommand, findDevice, positionLabel, type DeviceInfo, type DeviceSnapshot } from "../shared.ts";
 import { IconButton, Seg, Switch } from "../ui.tsx";
@@ -35,7 +35,7 @@ export function send(deviceId: string, command: Record<string, unknown>): void {
     if (!ok) return;
       startPending(deviceId, reportLate);
       sendCommand(deviceId, checked.command).catch((error) => {
-        settlePending(deviceId);
+        settlePending(deviceId, "failed");
         reportError(error);
       });
   });
@@ -65,7 +65,7 @@ export function DeviceCard({ device, snapshot, online, warning }: Props) {
     <article className={`dev ${look} ${online ? "" : "offline"}`} aria-label={device.label} aria-busy={pending === "waiting"}>
       <div className={`row ${tone}`}>
         <span className="chipic">
-          <Icon name={device.id} size={18} />
+          <Icon name={iconOf(device.id, state)} size={18} />
         </span>
         <span className="n">
           {shortName(device.id, device.label)}
@@ -118,14 +118,13 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
       );
     case "gas":
       return only(
-        state.alarm === true ? (
-          <span className="tag bad">Có gas</span>
-        ) : (
+        <>
           <span className="v">
             {typeof state.ppm_raw === "number" ? state.ppm_raw : "lỗi cảm biến"}
-            <small>bình thường</small>
+            {state.alarm !== true && <small>bình thường</small>}
           </span>
-        ),
+          {state.alarm === true && <span className="tag bad">Có gas</span>}
+        </>,
       );
     case "light-sensor":
       return only(

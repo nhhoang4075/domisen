@@ -25,7 +25,7 @@ export function reactTo(message: ServerMessage): void {
   const event = message.event;
   if (event.kind === "rule-notify") notify(event.message, event.severity);
   if (event.kind === "device-error") {
-    if (event.deviceId) settlePending(event.deviceId);
+    if (event.deviceId) settlePending(event.deviceId, "failed");
     notify(event.message, "warning");
   }
 }

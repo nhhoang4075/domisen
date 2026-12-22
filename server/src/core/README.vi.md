@@ -29,4 +29,4 @@ Luật thuần và kiểu dữ liệu: không socket, không database. `web` imp
 - **Chế độ:** `domisen/mode/set` nhận `{"mode":"away"}` hoặc chữ trần `away` (tiện trong MQTTX). Thiết bị không liệt kê thì giữ nguyên. Cửa mở do "Về nhà" tự đóng; "Vắng nhà" chờ rồi mới canh để người kịp ra.
 - **Cài đặt luật:** ghép phần sửa rồi kiểm tra; khóa lạ hay giá trị sai thì không đổi gì. Bản lưu cũ được ghép lên mặc định.
 - **Luật người dùng:** khung giờ `[from, to)` với `to < from` là qua nửa đêm, theo giờ máy chạy server. Chưa có số đo hoặc cảm biến lỗi thì điều kiện sai. Quẹt thẻ là sự kiện, không phải trạng thái.
-- **Push:** chỉ nhận `endpoint` của dịch vụ push thật, nếu không ai có token cũng bắt server gọi địa chỉ bất kỳ. Cùng `tag` thì thay thông báo cũ.
+- **Push:** chỉ nhận `endpoint` của dịch vụ push thật, nếu không ai có token cũng bắt server gọi địa chỉ bất kỳ. Cùng `tag` thì thay thông báo cũ mà không bật lên (trên macOS), nên mỗi lần báo động và mỗi lần gửi thử có một `tag` riêng.
