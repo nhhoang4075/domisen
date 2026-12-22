@@ -50,3 +50,5 @@ curl -X POST http://localhost:3000/api/devices/living/ceiling-light/cmd -d '{"on
 | `bun test` | Core, services, API, MQTT adapter (an Aedes broker runs inside the test) and the in-memory store. No broker or PostgreSQL needed. The HTTPS test needs `openssl` and is skipped without it. |
 | `TEST_DATABASE_URL=postgres://.../domisen_test bun test` | Adds the `PostgresStore` contract tests. The database name must end in `_test` because the tests wipe it. |
 | `bun run typecheck` | TypeScript type check. |
+
+`Dockerfile` builds the cloud image (context: repo root), see `.railway/README.md`.

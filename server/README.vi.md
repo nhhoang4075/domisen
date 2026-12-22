@@ -63,3 +63,5 @@ Windows PowerShell (`curl` ở đây là lệnh khác): `Invoke-RestMethod -Meth
 | `bun run typecheck` | Kiểm tra kiểu TypeScript |
 
 Windows PowerShell đặt biến môi trường kiểu khác: `$env:TEST_DATABASE_URL="postgres://..."; bun test`.
+
+`Dockerfile` build image cho bản trên mây (context là gốc repo), xem `.railway/README.vi.md`.

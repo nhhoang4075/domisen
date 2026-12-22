@@ -1,5 +1,8 @@
 {
   "name": "domisen",
   "private": true,
-  "workspaces": ["server", "web"]
+  "workspaces": ["server", "web"],
+  "devDependencies": {
+    "railway": "3.26.0"
+  }
 }

@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/test
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+.git
+.claude
+.local
+.railway
+broker/passwd
+design
+docs
+firmware
+server/certs
