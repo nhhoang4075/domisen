@@ -5,6 +5,10 @@
 Mô hình nhà thông minh dùng 2 ESP32. Các board gửi dữ liệu cảm biến và nhận lệnh qua MQTT,
 server lưu dữ liệu và đẩy lên dashboard trên web.
 
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="100%" alt="Web Domisen trên máy tính và hai điện thoại: mặt bằng nhà, thiết bị phòng khách và luật tự động">
+</p>
+
 ```
 guard   (ESP32 A: cửa, bếp)   ─┐
                       ├─ WiFi ─ Mosquitto (MQTT) ─ server (Bun + PostgreSQL) ─ web

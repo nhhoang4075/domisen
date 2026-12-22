@@ -4,6 +4,10 @@
 
 A smart home model built on two ESP32 boards. The boards send sensor data and receive commands over MQTT; a server stores the data and pushes it to a web dashboard.
 
+<p align="center">
+  <img src="docs/screenshots/overview.png" width="100%" alt="The Domisen web app on a computer and on two phones: home floor plan, living room devices and automation rules">
+</p>
+
 ```
 guard   (ESP32 A: door, kitchen)        ─┐
                                          ├─ WiFi ─ Mosquitto (MQTT) ─ server (Bun + PostgreSQL) ─ web
