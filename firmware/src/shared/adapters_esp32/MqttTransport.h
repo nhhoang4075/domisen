@@ -1,6 +1,7 @@
 #pragma once
 #include <PubSubClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <shared/adapters_esp32/NvsNetConfigStore.h>
 #include <shared/adapters_esp32/SetupPortal.h>
 #include <shared/core/Ports.h>
@@ -45,6 +46,7 @@ class MqttTransport : public core::Transport {
   void recoverLink(unsigned long nowMs);
   void applyConfig(const setup::NetConfig& config);
   void startWifi();
+  void chooseClient();
   void updatePortal(unsigned long nowMs, bool wifiUp);
   bool resolveBroker();
 
@@ -56,7 +58,9 @@ class MqttTransport : public core::Transport {
   setup::ApplyTracker apply_;
   bool mdnsStarted_ = false;
   IPAddress brokerIp_;
-  WiFiClient net_;
+  WiFiClient plain_;
+  WiFiClientSecure secure_;
+  WiFiClient* net_ = &plain_;
   mutable PubSubClient mqtt_;
   MessageHandler messageHandler_;
   ConnectHandler connectHandler_;

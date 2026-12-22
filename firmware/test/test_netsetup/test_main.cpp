@@ -18,6 +18,20 @@ static FormResult form(std::map<std::string, std::string> values) {
   return parseNetForm([&](const std::string& name) { return values.count(name) ? values[name] : std::string(); });
 }
 
+void test_home_brokers_use_plain_mqtt() {
+  for (const char* host : {"192.168.1.5", "10.0.0.2", "172.16.0.9", "172.31.255.1", "169.254.1.1", "127.0.0.1",
+                           "my-laptop.local", "MY-LAPTOP.LOCAL", "raspberrypi", "broker.lan", "broker.home"}) {
+    TEST_ASSERT_FALSE_MESSAGE(needsTls(host), host);
+  }
+}
+
+void test_brokers_outside_the_home_need_tls() {
+  for (const char* host : {"mqtt.domisen.nguyenhuyhoang.work", "shinkansen.proxy.rlwy.net", "8.8.8.8", "172.32.0.1",
+                           "172.15.0.1", "192.169.0.1", "10.example.com", "192.168.example.com"}) {
+    TEST_ASSERT_TRUE_MESSAGE(needsTls(host), host);
+  }
+}
+
 void test_config_valid() { TEST_ASSERT_EQUAL(NetConfigError::None, validateNetConfig(good())); }
 
 void test_open_wifi_and_open_broker_are_valid() {
@@ -539,5 +553,7 @@ int main() {
   RUN_TEST(test_state_codes_and_failure_texts);
   RUN_TEST(test_after_timeout_waits_a_minute_to_reopen);
   RUN_TEST(test_millis_wrap);
+  RUN_TEST(test_home_brokers_use_plain_mqtt);
+  RUN_TEST(test_brokers_outside_the_home_need_tls);
   return UNITY_END();
 }

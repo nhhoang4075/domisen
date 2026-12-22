@@ -7,7 +7,7 @@ Bản Domisen trên mây ở <https://domisen.nguyenhuyhoang.work>, viết thàn
 | Dịch vụ | Build | Việc | Mở ra ngoài |
 | --- | --- | --- | --- |
 | `server` | `server/Dockerfile` (context là gốc repo) | API, WebSocket và dashboard | `domisen.nguyenhuyhoang.work`, health check `/api/health` |
-| `mosquitto` | `broker/Dockerfile` | Broker MQTT cho board | chỉ mạng nội bộ cho tới khi có TLS |
+| `mosquitto` | `broker/Dockerfile` | Broker MQTT cho board | TCP proxy vào cổng 8883 (TLS); `server` đi cổng 1883 trong mạng nội bộ |
 | `Postgres` | Template của Railway, không nằm trong `railway.ts` | Database; `server` tự chạy migration lúc khởi động | mạng nội bộ |
 
 Cả ba chạy ở Singapore (`asia-southeast1-eqsg3a`).
@@ -30,6 +30,7 @@ Ghi sẵn trong `railway.ts`: thông tin kết nối, `TZ=Asia/Ho_Chi_Minh` (lu�
 | Dịch vụ | Biến | Giá trị |
 | --- | --- | --- |
 | `mosquitto` | `MQTT_PASSWORD` | Mật khẩu ngẫu nhiên, dài; board dùng đúng mật khẩu này. |
+| `mosquitto` | `MQTT_TLS_CERT`, `MQTT_TLS_KEY` | Base64 của `broker/certs/server.pem` và `server-key.pem` (`broker/README.vi.md`). Thiếu thì không có cổng TLS. |
 | `server` | `ACCESS_PIN` | Từ 6 chữ số. Bàn phím chỉ nhận số, tối đa 12. |
 | `server` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Không bắt buộc, để có thông báo đẩy. Dùng cặp khóa riêng, không dùng lại cặp trên laptop. |
 
@@ -44,7 +45,7 @@ Chưa có `MQTT_PASSWORD` và `ACCESS_PIN` thì hai dịch vụ không khởi đ
 
 ## Board
 
-Broker chưa có cổng ra Internet nên board chưa nối được bản trên mây. MQTT thường qua Internet sẽ gửi mật khẩu và lệnh mở cửa không mã hóa; TCP proxy sẽ thêm cùng lúc với listener TLS và hỗ trợ TLS trong firmware.
+TCP proxy của `mosquitto` có host và cổng ngẫu nhiên (dashboard, mục Networking). `mqtt.domisen.nguyenhuyhoang.work` là CNAME (DNS only) trỏ vào host đó, và chứng chỉ cấp cho đúng tên này. Chuyển board lên mây: nạp firmware có TLS, rồi nhập ở trang cấu hình tên này, cổng của proxy, user `domisen` và `MQTT_PASSWORD`. Board tự dùng TLS với mọi broker ngoài mạng nhà và chỉ tin CA của Domisen.
 
 ## Kiểm tra
 

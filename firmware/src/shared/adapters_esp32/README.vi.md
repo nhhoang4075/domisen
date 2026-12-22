@@ -26,6 +26,7 @@ Mã duy nhất đụng tới phần cứng ESP32, WiFi và thư viện. Chân v�
 - Cấu hình lưu từ trang được ưu tiên hơn mặc định; thiếu WiFi hoặc broker thì mở portal. Cấu hình mới áp ngay, không khởi động lại.
 - `disconnect()` lịch sự làm broker bỏ last will, nên board tự báo "offline" trước khi đổi cấu hình.
 - Host `.local` được dò lại trước mỗi lần thử vì IP có thể đã đổi. Thời gian chờ tăng dần tới 15 giây.
+- TLS (`setup::needsTls`) chỉ tin CA trong `BrokerCa.h`. Core ESP32 này không kiểm hạn chứng chỉ nên không cần đồng bộ giờ. Lúc nối lại qua đường truyền kém, bắt tay TLS có thể chặn tới 5 giây, quy tắc gas phải chờ trong lúc đó.
 
 ## SetupPortal
 

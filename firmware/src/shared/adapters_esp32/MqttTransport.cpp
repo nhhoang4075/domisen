@@ -1,5 +1,7 @@
 #include <shared/adapters_esp32/MqttTransport.h>
 
+#include <shared/adapters_esp32/BrokerCa.h>
+
 #include <ESPmDNS.h>
 
 #include <algorithm>
@@ -10,6 +12,7 @@ namespace domisen::adapters::esp32 {
 
 static const int32_t kBrokerConnectTimeoutMs = 1000;
 static const uint16_t kBrokerReplyTimeoutSec = 2;
+static const unsigned long kTlsHandshakeTimeoutSec = 5;
 static const unsigned long kLinkRecoverAfterMs = 30000;
 
 static const uint32_t kMdnsQueryTimeoutMs = 1000;
@@ -28,8 +31,15 @@ MqttTransport::MqttTransport(MqttConfig config)
             policy_.markSaved(millis());
           },
           [this] { return apply_.state(); }),
-      mqtt_(net_) {
+      mqtt_(plain_) {
   netCfg_ = defaultNetConfig(config_);
+  secure_.setCACert(kBrokerCa);
+  secure_.setHandshakeTimeout(kTlsHandshakeTimeoutSec);
+}
+
+void MqttTransport::chooseClient() {
+  net_ = setup::needsTls(netCfg_.host) ? &secure_ : &plain_;
+  mqtt_.setClient(*net_);
 }
 
 void MqttTransport::begin() {
@@ -58,6 +68,7 @@ void MqttTransport::startWifi() {
   WiFi.begin(netCfg_.wifiSsid.c_str(), netCfg_.wifiPass.c_str());
   mdnsStarted_ = false;
   brokerIp_ = IPAddress();
+  chooseClient();
   mqtt_.setServer(netCfg_.host.c_str(), netCfg_.port);
 }
 
@@ -65,7 +76,7 @@ void MqttTransport::applyConfig(const setup::NetConfig& config) {
   netCfg_ = config;
   if (mqtt_.connected()) mqtt_.publish(config_.willTopic.c_str(), config_.willPayload.c_str(), true);
   mqtt_.disconnect();
-  net_.stop();
+  net_->stop();
   WiFi.disconnect();
   startWifi();
   backoffMs_ = 1000;
@@ -92,9 +103,9 @@ bool MqttTransport::resolveBroker() {
 bool MqttTransport::connectBroker() {
   if (!resolveBroker()) return false;
   const bool viaMdns = setup::isMdnsName(netCfg_.host);
-  if (!net_.connected()) {
-    const bool tcp = viaMdns ? net_.connect(brokerIp_, netCfg_.port, kBrokerConnectTimeoutMs)
-                             : net_.connect(netCfg_.host.c_str(), netCfg_.port, kBrokerConnectTimeoutMs);
+  if (!net_->connected()) {
+    const bool tcp = viaMdns ? net_->connect(brokerIp_, netCfg_.port, kBrokerConnectTimeoutMs)
+                             : net_->connect(netCfg_.host.c_str(), netCfg_.port, kBrokerConnectTimeoutMs);
     if (!tcp) return false;
   }
   const char* user = netCfg_.user.empty() ? nullptr : netCfg_.user.c_str();
@@ -112,7 +123,7 @@ void MqttTransport::recoverLink(unsigned long nowMs) {
   Serial.printf("[%s] offline for over %lu s, restarting WiFi\n", config_.clientId.c_str(),
                 (nowMs - lastOkMs_) / 1000);
   mqtt_.disconnect();
-  net_.stop();
+  net_->stop();
   WiFi.disconnect();
   startWifi();
   backoffMs_ = 1000;

@@ -6,6 +6,7 @@ const REPOSITORY = "nhhoang4075/domisen";
 const REGION = "asia-southeast1-eqsg3a";
 const WEB_PORT = 3000;
 const MQTT_PORT = 1883;
+const MQTT_TLS_PORT = 8883;
 
 const source = () => github(REPOSITORY, { branch: "main", checkSuites: false });
 
@@ -28,9 +29,12 @@ export default defineRailway(() => {
       watchPatterns: ["broker/Dockerfile", "broker/railway.conf", "broker/start.sh"],
     },
     deploy: alwaysOn(0.5),
+    tcp: [MQTT_TLS_PORT],
     variables: {
       MQTT_USERNAME: "domisen",
       MQTT_PASSWORD: preserve(),
+      MQTT_TLS_CERT: preserve(),
+      MQTT_TLS_KEY: preserve(),
     },
     replicas: { [REGION]: 1 },
   });

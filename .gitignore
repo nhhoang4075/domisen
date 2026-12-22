@@ -33,3 +33,6 @@ firmware/.cache/
 
 # Old documents, kept on this machine only
 docs/legacy/
+
+# Broker TLS keys (broker/make-certs.sh), keep on one machine
+broker/certs/

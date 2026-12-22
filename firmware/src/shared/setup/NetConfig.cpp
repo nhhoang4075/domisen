@@ -45,17 +45,42 @@ const char* netConfigErrorText(NetConfigError error) {
   return "";
 }
 
-static bool endsWithLocal(const std::string& host) {
-  static const std::string kSuffix = ".local";
-  if (host.size() <= kSuffix.size()) return false;
-  return std::equal(kSuffix.rbegin(), kSuffix.rend(), host.rbegin(), [](char a, char b) {
+static bool endsWith(const std::string& host, const std::string& suffix) {
+  if (host.size() <= suffix.size()) return false;
+  return std::equal(suffix.rbegin(), suffix.rend(), host.rbegin(), [](char a, char b) {
     return a == std::tolower(static_cast<unsigned char>(b));
   });
+}
+
+static bool endsWithLocal(const std::string& host) { return endsWith(host, ".local"); }
+
+static bool isPrivateIpv4(const std::string& host) {
+  int part[4] = {0, 0, 0, 0};
+  int index = 0, digits = 0;
+  for (const char ch : host) {
+    if (ch == '.') {
+      if (digits == 0 || ++index > 3) return false;
+      digits = 0;
+    } else if (std::isdigit(static_cast<unsigned char>(ch)) && ++digits <= 3) {
+      part[index] = part[index] * 10 + (ch - '0');
+    } else {
+      return false;
+    }
+  }
+  if (index != 3 || digits == 0) return false;
+  return part[0] == 10 || part[0] == 127 || (part[0] == 172 && part[1] >= 16 && part[1] <= 31) ||
+         (part[0] == 192 && part[1] == 168) || (part[0] == 169 && part[1] == 254);
 }
 
 bool isMdnsName(const std::string& host) { return endsWithLocal(host); }
 
 std::string mdnsLabel(const std::string& host) { return endsWithLocal(host) ? host.substr(0, host.size() - 6) : host; }
+
+bool needsTls(const std::string& host) {
+  if (host.find('.') == std::string::npos) return false;
+  if (endsWithLocal(host) || endsWith(host, ".lan") || endsWith(host, ".home")) return false;
+  return !isPrivateIpv4(host);
+}
 
 NetConfig effectiveNetConfig(const std::optional<NetConfig>& saved, const NetConfig& defaults) {
   return saved && validateNetConfig(*saved) == NetConfigError::None ? *saved : defaults;

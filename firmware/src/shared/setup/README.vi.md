@@ -29,6 +29,7 @@ Cấu hình mạng và trang cấu hình (captive portal). Thư mục này thu�
 
 - Giới hạn: tên WiFi 32 byte, mật khẩu WPA2 8 đến 63 ký tự, host 63.
 - Host dạng `my-device.local` được dò qua mDNS vì router không biết tên này.
+- `needsTls`: broker ở ngoài mạng nhà (không phải IPv4 nội bộ, không phải `.local`, `.lan`, `.home` hay tên một từ) thì nối bằng TLS.
 - Lỗi WiFi và broker được báo trước lỗi cổng, theo thứ tự trên trang.
 - Chỉ nhận mã lỗi `/?r=wifi`, `/?r=broker`; không lặp lại chữ người ngoài gửi.
 - Chỗ trống `{{tên}}` được điền một lượt và không quét lại phần vừa điền, nên mạng tên `{{host}}` hiện nguyên chữ. Giá trị truyền vào phải đã escape HTML (tên WiFi do người lạ đặt).

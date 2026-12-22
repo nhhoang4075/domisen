@@ -31,6 +31,7 @@ Network settings and the setup page (captive portal). This folder is pure: it ke
 
 - Limits: SSID up to 32 bytes, WPA2 password 8 to 63 characters, host up to 63.
 - Hosts such as `my-device.local` are resolved through mDNS because the router does not know them.
+- `needsTls`: a broker outside the home network (not a private IPv4, not `.local`, `.lan`, `.home` or a single word) is reached over TLS.
 - WiFi and broker errors are reported before the port error, in page order.
 - Error codes from the address (`/?r=wifi`, `/?r=broker`) are the only ones accepted; text from outside is never echoed.
 - `{{name}}` placeholders are filled in one pass and inserted text is not scanned again, so a network named `{{host}}` shows literally. Values must already be HTML-escaped (SSIDs come from strangers).
