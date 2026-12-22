@@ -8,11 +8,9 @@ A smart home model built on two ESP32 boards. The boards send sensor data and re
   <img src="docs/screenshots/overview.png" width="100%" alt="The Domisen web app on a computer and on two phones: home floor plan, living room devices and automation rules">
 </p>
 
-```
-guard   (ESP32 A: door, kitchen)        ─┐
-                                         ├─ WiFi ─ Mosquitto (MQTT) ─ server (Bun + PostgreSQL) ─ web
-comfort (ESP32 B: living room, bedroom) ─┘
-```
+<p align="center">
+  <img src="docs/images/system.svg" width="100%" alt="Two ESP32 boards, an MQTT broker, the server with PostgreSQL and the web app">
+</p>
 
 Full diagram, the path of commands and alerts, and how to run everything: [`docs/system.md`](docs/system.md). Demo preparation and script: [`docs/demo.md`](docs/demo.md). The documents in `docs/` are in Vietnamese.
 

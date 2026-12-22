@@ -9,11 +9,9 @@ server lưu dữ liệu và đẩy lên dashboard trên web.
   <img src="docs/screenshots/overview.png" width="100%" alt="Web Domisen trên máy tính và hai điện thoại: mặt bằng nhà, thiết bị phòng khách và luật tự động">
 </p>
 
-```
-guard   (ESP32 A: cửa, bếp)   ─┐
-                      ├─ WiFi ─ Mosquitto (MQTT) ─ server (Bun + PostgreSQL) ─ web
-comfort (ESP32 B: khách, ngủ) ─┘
-```
+<p align="center">
+  <img src="docs/images/system.vi.svg" width="100%" alt="Hai board ESP32, MQTT broker, server cùng PostgreSQL và web">
+</p>
 
 Sơ đồ đầy đủ, đường đi của lệnh và cảnh báo, cách chạy cả hệ thống: [`docs/system.md`](docs/system.md).
 Chuẩn bị và kịch bản demo: [`docs/demo.md`](docs/demo.md).

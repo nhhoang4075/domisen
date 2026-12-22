@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 340" width="1040" height="340" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="Hai board ESP32 trao đổi với broker Mosquitto qua MQTT; server lưu dữ liệu vào PostgreSQL và phục vụ web">
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l8 4-8 4z" fill="#8c959f"/></marker></defs>
+<path d="M304 80C356 80 346 140 396 140" fill="none" stroke="#8c959f" stroke-width="1.800" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M304 244C356 244 346 186 396 186" fill="none" stroke="#8c959f" stroke-width="1.800" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M556 163H636" fill="none" stroke="#8c959f" stroke-width="1.800" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M804 163H900" fill="none" stroke="#8c959f" stroke-width="1.800" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M720 231V258" fill="none" stroke="#8c959f" stroke-width="1.800" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="352" y="160" font-size="12" fill="#7d8590" font-weight="600" text-anchor="middle">MQTT</text>
+<text x="352" y="176" font-size="12" fill="#7d8590" font-weight="600" text-anchor="middle">WiFi</text>
+<text x="596" y="152" font-size="12" fill="#7d8590" font-weight="600" text-anchor="middle">MQTT</text>
+<text x="852" y="152" font-size="12" fill="#7d8590" font-weight="600" text-anchor="middle">HTTPS</text>
+<text x="852" y="184" font-size="12" fill="#7d8590" font-weight="600" text-anchor="middle">WebSocket</text>
+<rect x="8" y="10" width="292" height="140" rx="16" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.500"/>
+<rect x="24" y="26" width="40" height="40" rx="11" fill="#EAF8EF"/><g transform="translate(32 34)" fill="none" stroke="#188A49" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6z"/><path d="M8.500 12l2.500 2.500 4.500-5"/></g>
+<text x="76" y="44" font-size="17" fill="#1f2328" font-weight="600" text-anchor="start">guard</text>
+<text x="76" y="63" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">ESP32 A: lối vào, bếp</text>
+<text x="24" y="102" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Cửa, đầu đọc thẻ, màn hình, cửa sổ</text>
+<text x="24" y="124" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Cảm biến gas, quạt hút, còi</text>
+<rect x="8" y="174" width="292" height="140" rx="16" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.500"/>
+<rect x="24" y="190" width="40" height="40" rx="11" fill="#EAF8EF"/><g transform="translate(32 198)" fill="none" stroke="#188A49" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 9.500V20h14V9.500"/><path d="M10 20v-6h4v6"/></g>
+<text x="76" y="208" font-size="17" fill="#1f2328" font-weight="600" text-anchor="start">comfort</text>
+<text x="76" y="227" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">ESP32 B: phòng khách, phòng ngủ</text>
+<text x="24" y="266" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Đèn, quạt, nút cảm ứng</text>
+<text x="24" y="288" font-size="13" fill="#59636e" font-weight="400" text-anchor="start">Nhiệt ẩm, ánh sáng, mưa, giàn phơi</text>
+<rect x="400" y="103" width="152" height="122" rx="16" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.500"/>
+<rect x="456.0" y="119" width="40" height="40" rx="11" fill="#EAF8EF"/><g transform="translate(464.0 127)" fill="none" stroke="#188A49" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.500"/><path d="M7.800 16.200a6 6 0 0 1 0-8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 19.100a10 10 0 0 1 0-14.200M19.100 4.900a10 10 0 0 1 0 14.200"/></g>
+<text x="476.0" y="183" font-size="16" fill="#1f2328" font-weight="600" text-anchor="middle">Mosquitto</text>
+<text x="476.0" y="203" font-size="13" fill="#59636e" font-weight="400" text-anchor="middle">MQTT broker</text>
+<rect x="640" y="103" width="160" height="122" rx="16" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.500"/>
+<rect x="700.0" y="119" width="40" height="40" rx="11" fill="#EAF8EF"/><g transform="translate(708.0 127)" fill="none" stroke="#188A49" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.500h.010M7 16.500h.010"/></g>
+<text x="720.0" y="183" font-size="16" fill="#1f2328" font-weight="600" text-anchor="middle">Server</text>
+<text x="720.0" y="203" font-size="13" fill="#59636e" font-weight="400" text-anchor="middle">Bun</text>
+<rect x="640" y="262" width="160" height="62" rx="16" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.500"/>
+<rect x="652" y="273" width="40" height="40" rx="11" fill="#EAF8EF"/><g transform="translate(660 281)" fill="none" stroke="#188A49" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.700 3.600 3 8 3s8-1.300 8-3V5M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/></g>
+<text x="702" y="298" font-size="15" fill="#1f2328" font-weight="600" text-anchor="start">PostgreSQL</text>
+<rect x="904" y="103" width="128" height="122" rx="16" fill="#ffffff" stroke="#d1d9e0" stroke-width="1.500"/>
+<rect x="948.0" y="119" width="40" height="40" rx="11" fill="#EAF8EF"/><g transform="translate(956.0 127)" fill="none" stroke="#188A49" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="16" height="12" rx="2"/><path d="M7 20h5M10 16v4"/><rect x="14" y="9" width="8" height="12" rx="2" fill="#EAF8EF"/></g>
+<text x="968.0" y="183" font-size="16" fill="#1f2328" font-weight="600" text-anchor="middle">Web app</text>
+<text x="968.0" y="203" font-size="13" fill="#59636e" font-weight="400" text-anchor="middle">điện thoại, máy tính</text>
+</svg>
