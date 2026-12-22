@@ -66,6 +66,10 @@ void SetupPortal::loop() {
 bool SetupPortal::allowed() {
   const IPAddress ap = WiFi.softAPIP();
   if (server_->client().localIP() != ap) return false;
+  // Thêm một lớp nữa, không dựa vào việc thư viện mạng có nhận gói gửi tới địa chỉ của giao diện khác hay không:
+  // người gửi phải nằm trong dải mạng của WiFi cấu hình (192.168.4.x), tức là máy đã nối vào WiFi đó.
+  const uint32_t mask = static_cast<uint32_t>(WiFi.softAPSubnetMask());
+  if ((static_cast<uint32_t>(server_->client().remoteIP()) & mask) != (static_cast<uint32_t>(ap) & mask)) return false;
   const String origin = server_->header("Origin");
   return origin.length() == 0 || origin == String("http://") + ap.toString();
 }
