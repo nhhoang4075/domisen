@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { checkCommand } from "../src/shared.ts";
-import { asSchedule, describeSchedule, isTime, plusOneMinute, SCHEDULABLE, scheduleChoices, scheduleRule } from "../src/schedule.ts";
+import { asSchedule, DEFAULT_DRAFT, describeSchedule, draftRule, isTime, plusOneMinute, SCHEDULABLE, scheduleChoices, scheduleDraft, scheduleRule } from "../src/schedule.ts";
 import { checkRule } from "../../server/src/core/userRules.ts";
 
 describe("plusOneMinute", () => {
@@ -62,5 +62,29 @@ describe("recognising schedule rules", () => {
     expect(asSchedule({ ...rule, conditions: [...rule.conditions, { type: "mode", mode: "away" }] })).toBeUndefined();
     expect(asSchedule({ ...rule, actions: [{ type: "command", deviceId: "living/fan", command: { on: true }, delaySeconds: 30 }] })).toBeUndefined();
     expect(asSchedule({ ...rule, actions: [{ type: "notify", message: "x", severity: "info" }] })).toBeUndefined();
+  });
+});
+
+describe("editing a schedule", () => {
+  test("a rule made by the form opens with the same values", () => {
+    const draft = { time: "06:30", deviceId: "living/fan", choiceIndex: 0, level: 60 };
+    expect(scheduleDraft(draftRule(draft)!)).toEqual(draft);
+    const off = { ...DEFAULT_DRAFT, deviceId: "bedroom/night-light", choiceIndex: 1 };
+    expect(scheduleDraft(draftRule(off)!)).toEqual(off);
+  });
+
+  test("keeps a custom name and the disabled state, renews an automatic name", () => {
+    const auto = draftRule(DEFAULT_DRAFT)!;
+    const later = { ...DEFAULT_DRAFT, time: "23:00" };
+    expect(draftRule(later, auto)!.name).toContain("23:00");
+    const custom = draftRule(later, { ...auto, name: "Đèn đi ngủ", enabled: false })!;
+    expect([custom.name, custom.enabled]).toEqual(["Đèn đi ngủ", false]);
+  });
+
+  test("rules the form cannot show stay in the condition editor", () => {
+    const rule = draftRule(DEFAULT_DRAFT)!;
+    expect(scheduleDraft({ ...rule, actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true } }] })).toBeUndefined();
+    expect(scheduleDraft({ ...rule, actions: [{ type: "command", deviceId: "entrance/door", command: { position: "open" } }] })).toBeUndefined();
+    expect(draftRule({ ...DEFAULT_DRAFT, time: "" })).toBeUndefined();
   });
 });

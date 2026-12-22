@@ -30,7 +30,7 @@ Logic nằm trong hàm thuần để test không cần DOM; thành phần chỉ 
 - **Số liệu cũ:** mất WebSocket thì làm mờ trang để không tin nhầm.
 - **Lệnh đang chờ:** board luôn trả state hoặc lỗi, nên im lặng quá hạn nghĩa là lệnh lạc. Mỗi lệnh chỉ báo một lần. Đánh dấu trước khi gọi vì board trong mạng nhà có thể trả lời trước.
 - **Hỏi lại:** hàm thuần trả câu hỏi hoặc `null`. Chưa có popup nghe thì chỉ đồng ý khi ở ngoài trình duyệt, để không mở cửa mà chưa ai được hỏi.
-- **Hẹn giờ:** là luật người dùng có khung giờ 1 phút và một lệnh. Không hẹn còi báo động; cửa chính chỉ hẹn đóng.
+- **Hẹn giờ:** là luật người dùng có khung giờ 1 phút và một lệnh. Không hẹn còi báo động; cửa chính chỉ hẹn đóng. Luật chỉ mở bằng form hẹn giờ khi form hiện được đúng y nguyên, nếu không thì mở trình sửa điều kiện, để lưu không làm mất gì. Khi sửa, tên tự đặt được giữ, tên tự sinh được đổi theo.
 - **Giọng nói:** tên dài đứng trước ("quạt hút" không phải "quạt"); "cửa sổ" là cảm biến, không được hiểu là cửa chính.
 - **CSV:** BOM để Excel đọc đúng tiếng Việt. Ô bắt đầu bằng `= + - @` hoặc tab được thêm `'` (CSV injection theo OWASP) vì nhật ký có chữ người dùng đặt.
 - **Biểu đồ:** vạch chia tròn (1, 2, 5 × 10^n); `include` giữ vạch ngưỡng trong khung; số đo `null` làm đứt đường.

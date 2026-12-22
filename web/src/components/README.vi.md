@@ -14,6 +14,7 @@
 
 ## Hành vi
 
+- "Thêm luật" có hai tab, theo điều kiện và hẹn giờ, chung một hộp thoại.
 - Lệnh được kiểm bằng đúng hàm của server trước khi gửi.
 - Thiết bị của board mất kết nối hiện "không có tín hiệu" thay vì giá trị cũ; nhãn phòng nói một lần.
 - Thanh trượt chỉ hiện khi thiết bị đang bật và gửi khi thả tay.

@@ -269,7 +269,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .dialog.sm{width:min(440px,100%)}
 .dialog h2{font-size:18px;line-height:28px;font-weight:500}.dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 .cond{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px;border-radius:var(--r-md);background:var(--sunken);border:1px solid var(--border)}
-.cond+.cond{margin-top:6px}.blk{margin-top:14px}.blk>.eyebrow{margin-bottom:6px}
+.cond+.cond{margin-top:6px}.blk{margin-top:14px}.blk>.eyebrow{margin-bottom:6px}.blk>.seg{width:fit-content;max-width:100%}.blk+.field{margin-top:14px}
 .summary{margin-top:14px;padding:10px 12px;border-radius:var(--r-md);background:var(--accent-soft);color:var(--accent-soft-text);font-size:13px}
 .lock{position:fixed;inset:0;z-index:600;background:var(--bg);display:grid;place-items:center;padding:16px}
 .lockcard{width:min(360px,100%);text-align:center}
