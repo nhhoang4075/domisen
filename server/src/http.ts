@@ -106,8 +106,9 @@ export function fixedRuleRoutes(rules: FixedRules, audit: Audit = silent) {
     "/api/settings/rules": {
       GET: () => json(rules.getSettings()),
       PUT: handle(async (req) => {
+        const patch = await readJson(req);
         const before = rules.getSettings();
-        const result = await rules.updateSettings(await readJson(req));
+        const result = await rules.updateSettings(patch);
         if (!result.ok) return errorResponse(400, result.error);
         if (!isDeepStrictEqual(before, result.settings)) await audit(req, "đổi cài đặt luật có sẵn");
         return json(result.settings);
@@ -140,8 +141,9 @@ export function userRuleRoutes(rules: UserRules, audit: Audit = silent) {
       PUT: handle(async (req: BunRequest<"/api/rules/:id">) => {
         const id = idOf(req.params.id);
         if (id === undefined) return errorResponse(404, "không có luật này");
+        const body = await readJson(req);
         const before = rules.list().find((r) => r.id === id);
-        const result = await rules.update(id, await readJson(req));
+        const result = await rules.update(id, body);
         if (!result.ok) return errorResponse(result.notFound ? 404 : 400, result.error);
         const change = before && before.enabled !== result.rule.enabled ? (result.rule.enabled ? "bật" : "tắt") : "sửa";
         if (result.rule !== before) await audit(req, `${change} luật "${result.rule.name}"`);
