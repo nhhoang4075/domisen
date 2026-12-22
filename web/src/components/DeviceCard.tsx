@@ -22,7 +22,7 @@ interface Props {
 
 function reportLate(deviceId: string): void {
   const label = findDevice(deviceId)?.label ?? deviceId;
-  notify(`${label}: bo mạch chưa trả lời lệnh. Kiểm tra bo mạch còn điện và WiFi.`, "warning");
+  notify(`${label}: không phản hồi. Kiểm tra bo mạch còn điện và WiFi.`, "warning");
 }
 
 export function send(deviceId: string, command: Record<string, unknown>, via?: Via): void {
@@ -46,7 +46,7 @@ export function usePending(deviceId: string): PendingStatus | undefined {
   return pendingStatus(deviceId);
 }
 
-export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "bo mạch chưa trả lời" };
+export const PENDING_LABEL: Record<PendingStatus, string> = { waiting: "đang gửi...", late: "không phản hồi" };
 
 export function DeviceCard({ device, snapshot, online, warning }: Props) {
   const state = snapshot?.state;

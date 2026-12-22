@@ -32,7 +32,7 @@ Chỉ Chrome và Edge trên Android hiện lối tắt khi nhấn giữ biểu t
 **Phản hồi khi bấm:**
 
 - Gửi lệnh xong, ô thiết bị hiện "đang gửi..." tới khi board gửi lại state. Sau 5 giây chưa thấy thì hiện
-  "board chưa trả lời" và báo ở góc màn hình (board treo, mất WiFi, chưa nạp firmware).
+  "không phản hồi" và báo ở góc màn hình (board treo, mất WiFi, chưa nạp firmware).
 - Board từ chối lệnh (ví dụ tắt quạt hút khi đang có gas) thì hiện lý do board gửi.
 - Hỏi lại trước khi mở cửa chính, chọn "Về nhà" (mở cửa) và rời "Vắng nhà" (tắt chống trộm).
 - Mất WebSocket thì phần dưới mờ đi, kèm dòng "số liệu có thể đã cũ", tới khi nối lại.
