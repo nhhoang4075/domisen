@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ask } from "../confirm.ts";
 import { api, del, post } from "../api.ts";
+import { useCached } from "../cache.ts";
 import type { LastCard } from "../houseState.ts";
 import { notify, reportError } from "../notify.ts";
 import { IconButton, Panel, Row, Switch } from "../ui.tsx";
@@ -17,7 +18,7 @@ interface CardsResponse {
 }
 
 export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
-  const [data, setData] = useState<CardsResponse | undefined>();
+  const [data, setData] = useCached<CardsResponse>("cards");
   const [uid, setUid] = useState("");
   const [name, setName] = useState("");
   const load = () => api<CardsResponse>("/api/cards").then(setData).catch(reportError);
@@ -55,6 +56,7 @@ export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
             <IconButton icon="trash" label={`Xoá ${c.name}`} onClick={() => remove(c)} />
           </Row>
         ))}
+        {!data && <Row icon="card" name="Đang tải..." sub={"\u00a0"} />}
         {data?.cards.length === 0 && <p className="sub empty">Chưa có thẻ nào.</p>}
       </div>
       <form

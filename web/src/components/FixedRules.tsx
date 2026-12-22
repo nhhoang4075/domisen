@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, put } from "../api.ts";
+import { useCached } from "../cache.ts";
 import { notify, reportError } from "../notify.ts";
 import type { FixedRuleSettings } from "../../../server/src/core/ruleSettings.ts";
 import { IconButton, NumberInput, Panel, Row, Switch, Tag } from "../ui.tsx";
@@ -30,7 +31,7 @@ const RULES: { key: RuleKey; name: string; fields: Field[] }[] = [
 ];
 
 export function FixedRules() {
-  const [settings, setSettings] = useState<FixedRuleSettings | undefined>();
+  const [settings, setSettings] = useCached<FixedRuleSettings>("rules:fixed");
   const [error, setError] = useState<string | undefined>();
   const [open, setOpen] = useState<RuleKey | null>(null);
   const [draft, setDraft] = useState<Record<string, number>>({});
@@ -58,16 +59,14 @@ export function FixedRules() {
   return (
     <Panel title="Có sẵn">
       {error && <p className="danger">{error}</p>}
-      {!settings && !error && <p className="sub">Đang tải...</p>}
-      {settings && (
-        <div className="fixedlist">
+      <div className="fixedlist" aria-busy={!settings && !error}>
           {RULES.map((rule) => (
             <div key={rule.key} className="dev">
               <Row name={rule.name}>
                 {rule.fields.length > 0 && (
-                  <IconButton icon={open === rule.key ? "check" : "sliders"} label={open === rule.key ? "Xong" : "Chỉnh"} on={open === rule.key} aria-expanded={open === rule.key} onClick={() => toggleEdit(rule.key)} />
+                  <IconButton disabled={!settings} icon={open === rule.key ? "check" : "sliders"} label={open === rule.key ? "Xong" : "Chỉnh"} on={open === rule.key} aria-expanded={open === rule.key} onClick={() => toggleEdit(rule.key)} />
                 )}
-                <Switch on={settings[rule.key].enabled} label={rule.name} onChange={(enabled) => save({ [rule.key]: { enabled } })} />
+                <Switch on={settings?.[rule.key].enabled ?? false} disabled={!settings} label={rule.name} onChange={(enabled) => save({ [rule.key]: { enabled } })} />
               </Row>
               {open === rule.key && (
                 <div className="fixed-edit">
@@ -94,8 +93,7 @@ export function FixedRules() {
           <Row name="An toàn gas" sub="Do bo mạch tự xử lý">
             <Tag tone="ok">Luôn bật</Tag>
           </Row>
-        </div>
-      )}
+      </div>
     </Panel>
   );
 }
