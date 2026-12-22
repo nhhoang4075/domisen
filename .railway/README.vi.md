@@ -48,4 +48,4 @@ Broker chưa có cổng ra Internet nên board chưa nối được bản trên 
 
 ## Kiểm tra
 
-`railway config plan` cho xem thay đổi mà chưa áp dụng. `bunx tsc -p ../.railway/tsconfig.json`, chạy trong `server/`, kiểm tra kiểu của file.
+`railway config plan` cho xem thay đổi mà chưa áp dụng. Sau khi apply nó vẫn báo chính sách restart và `sleepApplication` là `null → giá trị`, vì CLI đọc lại ra `null`. `bunx tsc -p ../.railway/tsconfig.json`, chạy trong `server/`, kiểm tra kiểu của file.

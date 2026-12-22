@@ -48,4 +48,4 @@ The broker has no public port yet, so boards cannot reach the cloud copy. Plain 
 
 ## Checking
 
-`railway config plan` shows changes without applying them. `bunx tsc -p ../.railway/tsconfig.json`, run in `server/`, type-checks the file.
+`railway config plan` shows changes without applying them. It keeps listing the restart policy and `sleepApplication` as `null → value` after an apply, because the CLI reads them back as `null`. `bunx tsc -p ../.railway/tsconfig.json`, run in `server/`, type-checks the file.
