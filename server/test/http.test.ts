@@ -33,14 +33,14 @@ const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
 
 describe("REST", () => {
-  test("GET /api/health và /api/devices", async () => {
+  test("GET /api/health and /api/devices", async () => {
     const { url } = start();
     expect(await (await fetch(url("/api/health"))).json()).toEqual({ ok: true, broker: true });
     const devices = (await (await fetch(url("/api/devices"))).json()) as { devices: { id: string }[] };
     expect(devices.devices.map((d) => d.id)).toContain("living/ceiling-light");
   });
 
-  test("GET /api/state trả trạng thái hiện tại", async () => {
+  test("GET /api/state returns the current state", async () => {
     const { url, broker } = start();
     broker.receive("domisen/living/fan/state", { on: true, level: 40 });
     await flush();
@@ -48,14 +48,14 @@ describe("REST", () => {
     expect(state.devices["living/fan"]?.state).toEqual({ on: true, level: 40 });
   });
 
-  test("POST lệnh hợp lệ: 202 và gửi xuống broker", async () => {
+  test("valid command POST: 202 and published to the broker", async () => {
     const { url, broker } = start();
     const res = await post(url("/api/devices/entrance/door/cmd"), { position: "open" });
     expect(res.status).toBe(202);
     expect(broker.sentTo("domisen/entrance/door/cmd")).toEqual([{ position: "open" }]);
   });
 
-  test("POST lệnh sai: 400 kèm lỗi tiếng Việt; JSON hỏng: 400; mất broker: 503", async () => {
+  test("bad command POST: 400 with a Vietnamese error; broken JSON: 400; no broker: 503", async () => {
     const { url, broker } = start();
     const bad = await post(url("/api/devices/living/fan/cmd"), { level: 200 });
     expect(bad.status).toBe(400);
@@ -65,7 +65,7 @@ describe("REST", () => {
     expect((await post(url("/api/devices/living/fan/cmd"), { on: true })).status).toBe(503);
   });
 
-  test("GET /api/events và kiểm tra tham số", async () => {
+  test("GET /api/events checks its parameters", async () => {
     const { url, domisen } = start();
     await domisen.sendCommand("living/fan", { on: true }, "web");
     const events = (await (await fetch(url("/api/events?limit=10"))).json()) as { message: string }[];
@@ -74,7 +74,7 @@ describe("REST", () => {
     expect((await fetch(url("/api/climate/history?minutes=abc"))).status).toBe(400);
   });
 
-  test("GET /api/history: chỉ nhận cặp thiết bị và trường được phép", async () => {
+  test("GET /api/history accepts only allowed device and field pairs", async () => {
     const { url, domisen } = start();
     expect(await (await fetch(url("/api/history?device=kitchen/gas&field=ppm_raw&minutes=60"))).json()).toEqual([]);
     expect(await (await fetch(url("/api/history?device=balcony/rain&field=rain_raw&minutes=60"))).json()).toEqual([]);
@@ -85,19 +85,19 @@ describe("REST", () => {
     void domisen;
   });
 
-  test("đường dẫn API không có: 404", async () => {
+  test("unknown API path: 404", async () => {
     const { url } = start();
     expect((await fetch(url("/api/khong-co"))).status).toBe(404);
   });
 
-  test("biểu đồ có khoảng 360 điểm, tối thiểu 10 giây một điểm", () => {
+  test("charts have about 360 points, at least 10 seconds each", () => {
     expect(bucketSecondsFor(60)).toBe(10);
     expect(bucketSecondsFor(24 * 60)).toBe(240);
   });
 });
 
-describe("cài đặt luật", () => {
-  test("GET xem, PUT đổi một phần, PUT sai thì 400", async () => {
+describe("rule settings", () => {
+  test("GET reads, PUT patches, bad PUT gives 400", async () => {
     const { url } = start();
     const get = (await (await fetch(url("/api/settings/rules"))).json()) as { autoFan: { onAtOrAbove: number } };
     expect(get.autoFan.onAtOrAbove).toBe(30);
@@ -108,8 +108,8 @@ describe("cài đặt luật", () => {
   });
 });
 
-describe("chế độ, thẻ, giả lập gas", () => {
-  test("POST /api/mode đổi chế độ; chế độ lạ thì 400", async () => {
+describe("modes, cards, gas simulation", () => {
+  test("POST /api/mode changes the mode; unknown mode gives 400", async () => {
     const { url, broker } = start();
     expect((await post(url("/api/mode"), { mode: "sleep" })).status).toBe(202);
     expect(broker.sentTo("domisen/mode/state")).toEqual([{ mode: "sleep" }]);
@@ -117,7 +117,7 @@ describe("chế độ, thẻ, giả lập gas", () => {
     expect((await post(url("/api/mode"), { mode: "party" })).status).toBe(400);
   });
 
-  test("thẻ lạ vừa quẹt hết là thẻ lạ ngay khi được đăng ký", async () => {
+  test("an unknown card stops being unknown once registered", async () => {
     const ctx = start();
     ctx.domisen.use(ctx.modes);
     const read = async () => (await (await fetch(ctx.url("/api/cards"))).json()) as { lastUnknown: { uid: string } | null };
@@ -129,7 +129,7 @@ describe("chế độ, thẻ, giả lập gas", () => {
     expect((await read()).lastUnknown).toBeNull();
   });
 
-  test("thêm, liệt kê, xóa thẻ; uid sai thì 400", async () => {
+  test("add, list and delete cards; bad uid gives 400", async () => {
     const { url } = start();
     expect((await post(url("/api/cards"), { uid: "a3f2197c", name: "Hoàng" })).status).toBe(201);
     const list = (await (await fetch(url("/api/cards"))).json()) as { cards: { uid: string }[] };
@@ -148,7 +148,7 @@ describe("chế độ, thẻ, giả lập gas", () => {
   });
 });
 
-describe("luật người dùng", () => {
+describe("user rules", () => {
   const rule = {
     name: "Nóng bật quạt",
     conditions: [{ type: "device", deviceId: "living/climate", field: "temp", op: ">", value: 30 }],
@@ -157,7 +157,7 @@ describe("luật người dùng", () => {
   const put = (url: string, body: unknown) =>
     fetch(url, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 
-  test("tạo, liệt kê, sửa, xóa", async () => {
+  test("create, list, edit, delete", async () => {
     const { url } = start();
     const created = await post(url("/api/rules"), rule);
     expect(created.status).toBe(201);
@@ -172,14 +172,14 @@ describe("luật người dùng", () => {
     expect((await fetch(url(`/api/rules/${id}`), { method: "DELETE" })).status).toBe(404);
   });
 
-  test("luật sai: 400 kèm lý do", async () => {
+  test("bad rule: 400 with a reason", async () => {
     const { url } = start();
     const res = await post(url("/api/rules"), { ...rule, actions: [] });
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "cần từ 1 đến 5 việc" });
   });
 
-  test("GET /api/rules/fields: thiết bị và trường dùng làm điều kiện được", async () => {
+  test("GET /api/rules/fields: devices and fields usable in conditions", async () => {
     const { url } = start();
     const body = (await (await fetch(url("/api/rules/fields"))).json()) as { devices: { deviceId: string; fields: object }[] };
     expect(body.devices.find((d) => d.deviceId === "living/climate")?.fields).toEqual({ temp: "number", humidity: "number" });
@@ -189,7 +189,7 @@ describe("luật người dùng", () => {
 });
 
 describe("WebSocket /ws", () => {
-  test("gửi snapshot khi mở, rồi đẩy thay đổi", async () => {
+  test("sends a snapshot on open, then pushes changes", async () => {
     const { url, broker } = start();
     broker.receive("domisen/living/ceiling-light/state", { on: false, level: 100 }, true);
     await flush();

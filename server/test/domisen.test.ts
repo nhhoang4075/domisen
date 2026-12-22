@@ -2,8 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { ServerMessage } from "../src/core/types.ts";
 import { flush, setup } from "./helpers.ts";
 
-describe("nhận state từ board", () => {
-  test("cập nhật trạng thái, lưu số đo, đẩy xuống web", async () => {
+describe("state from the board", () => {
+  test("updates the state, stores the reading, pushes to the web", async () => {
     const { broker, store, domisen } = setup();
     const sent: ServerMessage[] = [];
     domisen.subscribe((m) => sent.push(m));
@@ -17,7 +17,7 @@ describe("nhận state từ board", () => {
     expect(sent[0]).toMatchObject({ type: "device", deviceId: "living/climate", state: { temp: 27.5, humidity: 62 } });
   });
 
-  test("tin retain lúc mới nối: biết trạng thái nhưng không lưu thành số đo mới", async () => {
+  test("retained messages at connect set state without new readings", async () => {
     const { broker, store, domisen } = setup();
     broker.receive("domisen/living/ceiling-light/state", { on: true, level: 80 }, true);
     await flush();
@@ -25,7 +25,7 @@ describe("nhận state từ board", () => {
     expect(store.readings).toHaveLength(0);
   });
 
-  test("bỏ qua state không phải JSON, thiết bị lạ, topic lệnh", async () => {
+  test("ignores non-JSON state, unknown devices, command topics", async () => {
     const { broker, store, domisen } = setup();
     broker.receive("domisen/living/fan/state", "abc");
     broker.receive("domisen/garage/door/state", { on: true });
@@ -37,7 +37,7 @@ describe("nhận state từ board", () => {
 });
 
 describe("gas", () => {
-  test("alarm bật thì ghi nhật ký mức báo động và có cảnh báo; tắt thì xóa cảnh báo", async () => {
+  test("alarm on logs a danger event and an alert; off clears it", async () => {
     const { broker, store, domisen } = setup();
     broker.receive("domisen/kitchen/gas/state", { ppm_raw: 900, alarm: false });
     broker.receive("domisen/kitchen/gas/state", { ppm_raw: 1830, alarm: true });
@@ -47,7 +47,7 @@ describe("gas", () => {
 
     broker.receive("domisen/kitchen/gas/state", { ppm_raw: 1830, alarm: true });
     await flush();
-    expect(store.events).toHaveLength(1); // không ghi lặp khi alarm giữ nguyên
+    expect(store.events).toHaveLength(1);
 
     broker.receive("domisen/kitchen/gas/state", { ppm_raw: 700, alarm: false });
     await flush();
@@ -55,7 +55,7 @@ describe("gas", () => {
     expect(domisen.snapshot().alerts).toEqual([]);
   });
 
-  test("gas đang có lúc server mới nối (retain): có cảnh báo nhưng không ghi nhật ký mới", async () => {
+  test("gas already on at connect (retained): alert but no new log", async () => {
     const { broker, store, domisen } = setup();
     broker.receive("domisen/kitchen/gas/state", { ppm_raw: 1830, alarm: true }, true);
     await flush();
@@ -64,8 +64,8 @@ describe("gas", () => {
   });
 });
 
-describe("board", () => {
-  test("offline thì cảnh báo và ghi nhật ký, online lại thì xóa", async () => {
+describe("boards", () => {
+  test("offline raises an alert and logs; online clears it", async () => {
     const { broker, store, domisen } = setup();
     broker.receive("domisen/node/guard/status", "online");
     broker.receive("domisen/node/guard/status", "offline");
@@ -79,7 +79,7 @@ describe("board", () => {
     expect(domisen.snapshot().alerts).toEqual([]);
   });
 
-  test("uptime cập nhật số giây và coi board là online", async () => {
+  test("uptime updates seconds and marks the board online", async () => {
     const { broker, domisen } = setup();
     broker.receive("domisen/node/comfort/uptime", "125");
     await flush();
@@ -88,8 +88,8 @@ describe("board", () => {
   });
 });
 
-describe("nhật ký cửa và lỗi", () => {
-  test("cửa sổ, cửa chính đổi thì ghi nhật ký; lần đầu thì không", async () => {
+describe("door and error log", () => {
+  test("window and door changes are logged, the first value is not", async () => {
     const { broker, store } = setup();
     broker.receive("domisen/bedroom/window/state", { open: false });
     broker.receive("domisen/bedroom/window/state", { open: true });
@@ -99,7 +99,7 @@ describe("nhật ký cửa và lỗi", () => {
     expect(store.events.map((e) => e.message)).toEqual(["Cửa sổ phòng ngủ mở", "Cửa chính mở"]);
   });
 
-  test("board báo lỗi lệnh thì ghi nhật ký mức cảnh báo", async () => {
+  test("a command error from the board is logged as a warning", async () => {
     const { broker, store } = setup();
     broker.receive("domisen/living/fan/error", { error: "level phải là số nguyên từ 0 đến 100" });
     await flush();
@@ -111,8 +111,8 @@ describe("nhật ký cửa và lỗi", () => {
   });
 });
 
-describe("gửi lệnh", () => {
-  test("lệnh hợp lệ được gửi không retain và ghi nhật ký", async () => {
+describe("sending commands", () => {
+  test("a valid command is sent without retain and logged", async () => {
     const { broker, store, domisen } = setup();
     const result = await domisen.sendCommand("living/ceiling-light", { on: true, level: 80 }, "web");
     expect(result).toEqual({ ok: true, command: { on: true, level: 80 } });
@@ -120,14 +120,14 @@ describe("gửi lệnh", () => {
     expect(store.events[0]?.message).toBe("Web: Đèn trần: bật, mức 80%");
   });
 
-  test("lệnh sai không gửi", async () => {
+  test("a bad command is not sent", async () => {
     const { broker, domisen } = setup();
     const result = await domisen.sendCommand("living/climate", { on: true }, "web");
     expect(result).toMatchObject({ ok: false, reason: "invalid" });
     expect(broker.published).toEqual([]);
   });
 
-  test("mất broker thì từ chối, không để lệnh xếp hàng", async () => {
+  test("without a broker it is refused, not queued", async () => {
     const { broker, domisen } = setup();
     broker.isConnected = false;
     const result = await domisen.sendCommand("living/fan", { on: true }, "web");
@@ -137,7 +137,7 @@ describe("gửi lệnh", () => {
 });
 
 describe("broker", () => {
-  test("mất broker thì có cảnh báo cho web, nối lại thì xóa", () => {
+  test("losing the broker alerts the web, reconnecting clears it", () => {
     const { broker, domisen } = setup();
     const sent: ServerMessage[] = [];
     domisen.subscribe((m) => sent.push(m));
@@ -145,7 +145,6 @@ describe("broker", () => {
     broker.setConnected(false);
     expect(domisen.snapshot().alerts).toMatchObject([{ id: "broker", severity: "warning" }]);
     expect(domisen.snapshot().alerts[0]?.message).toContain("mất kết nối broker");
-    // Báo mất lần nữa (mqtt.js gửi cả "offline" lẫn "close") không đẩy thêm tin.
     broker.setConnected(false);
     expect(sent.filter((m) => m.type === "alerts")).toHaveLength(1);
 

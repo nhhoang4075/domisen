@@ -1,12 +1,6 @@
-// Cài đặt của các luật tự động cố định: bật tắt từng luật và các ngưỡng. Thuần, không lưu.
-// Giá trị mặc định ghi ở docs/server.md (mục "Luật tự động cố định"), chủ dự án đổi được trên web.
-
 export interface FixedRuleSettings {
-  /** Trời tối thì bật đèn trần, sáng lại thì tắt. */
   autoLight: { enabled: boolean; level: number };
-  /** Nóng thì bật quạt phòng khách, mát lại thì tắt (có trễ). */
   autoFan: { enabled: boolean; onAtOrAbove: number; offBelow: number; level: number };
-  /** Trời mưa thì thu giàn phơi vào. */
   autoClothesline: { enabled: boolean };
 }
 
@@ -20,10 +14,6 @@ export type SettingsResult = { ok: true; settings: FixedRuleSettings } | { ok: f
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/**
- * Ghép `patch` (một phần cài đặt, ví dụ `{"autoFan":{"onAtOrAbove":28}}`) vào `current` rồi kiểm tra.
- * Khóa lạ hoặc giá trị sai thì báo lỗi, không đổi gì.
- */
 export function mergeRuleSettings(current: FixedRuleSettings, patch: unknown): SettingsResult {
   if (!isObject(patch)) return { ok: false, error: "cài đặt phải là một đối tượng JSON" };
   const next = structuredClone(current) as unknown as Record<string, Record<string, unknown>>;
@@ -42,7 +32,6 @@ export function mergeRuleSettings(current: FixedRuleSettings, patch: unknown): S
   return error ? { ok: false, error } : { ok: true, settings };
 }
 
-/** Cài đặt đã lưu (có thể thiếu trường do bản cũ) ghép lên mặc định. Lưu sai thì dùng mặc định. */
 export function loadRuleSettings(saved: unknown): FixedRuleSettings {
   if (!isObject(saved)) return structuredClone(DEFAULT_RULE_SETTINGS);
   const merged = structuredClone(DEFAULT_RULE_SETTINGS) as unknown as Record<string, Record<string, unknown>>;

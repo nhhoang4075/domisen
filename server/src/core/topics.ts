@@ -1,9 +1,5 @@
-// Một tên, một nguồn: mọi chuỗi topic "domisen/..." của server chỉ được ghép ở file này
-// (giống protocol/Topics.h của firmware). Hợp đồng nằm ở docs/mqtt-topics.md.
-
 export const PREFIX = "domisen";
 
-/** Server nghe toàn bộ cây topic của dự án. */
 export const ALL = `${PREFIX}/#`;
 
 export const MODE_SET = `${PREFIX}/mode/set`;
@@ -21,7 +17,6 @@ export type ParsedTopic =
 
 const SEGMENT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Tách topic thành loại và tên. Topic lạ (sai dạng, ngoài dự án) trả về null. */
 export function parseTopic(topic: string): ParsedTopic | null {
   const parts = topic.split("/");
   if (parts[0] !== PREFIX) return null;

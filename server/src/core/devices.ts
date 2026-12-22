@@ -1,30 +1,23 @@
-// Danh sách thiết bị, lấy từ docs/mqtt-topics.md (bảng "Danh sách thiết bị" và mục của từng thiết bị).
-// Server dùng nó để kiểm tra lệnh từ web trước khi gửi xuống board, và để web vẽ giao diện.
-
 export type Board = "guard" | "comfort";
 
 export type DeviceKind =
-  | "dimmer" // on + level 0..100: đèn trần, đèn ngủ, quạt phòng khách (cùng lệnh với đèn)
-  | "switch" // chỉ on: còi, quạt hút bếp
-  | "position" // vị trí có tên: cửa, giàn phơi
-  | "display" // text: OLED
-  | "climate" // temp, humidity (chỉ đọc)
-  | "binary" // một trường bool (chỉ đọc): PIR, mưa, nút chạm, cửa sổ
-  | "gas" // ppm_raw, alarm (chỉ đọc)
-  | "light-sensor" // light_raw, dark (chỉ đọc)
-  | "card-reader"; // uid, sự kiện không retain (chỉ đọc)
+  | "dimmer"
+  | "switch"
+  | "position"
+  | "display"
+  | "climate"
+  | "binary"
+  | "gas"
+  | "light-sensor"
+  | "card-reader";
 
 export interface DeviceInfo {
-  /** `<phòng>/<thiết-bị>`, ví dụ `living/ceiling-light`. */
   id: string;
-  /** Số thiết bị trong kế hoạch và bản vẽ mặt bằng. */
   number: number;
   label: string;
   board: Board;
   kind: DeviceKind;
-  /** Chỉ có ở `binary`: tên trường bool trong state. */
   field?: string;
-  /** Chỉ có ở `position`: các vị trí theo đúng thứ tự trong tài liệu (vị trí đầu là vị trí lúc khởi động). */
   positions?: string[];
 }
 
@@ -63,7 +56,6 @@ export function findDevice(id: string): DeviceInfo | undefined {
 
 export const BOARDS: readonly Board[] = ["guard", "comfort"];
 
-/** Thiết bị chỉ gửi số đo hoặc sự kiện, không nhận lệnh. */
 export function isReadOnly(kind: DeviceKind): boolean {
   return kind === "climate" || kind === "binary" || kind === "gas" || kind === "light-sensor" || kind === "card-reader";
 }

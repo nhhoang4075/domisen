@@ -1,6 +1,3 @@
-// Store thật bằng PostgreSQL, dùng client có sẵn của Bun (Bun.SQL), không thêm thư viện.
-// Tài liệu: https://bun.com/docs/runtime/sql
-
 import { SQL } from "bun";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -21,7 +18,6 @@ export class PostgresStore implements Store {
     return new PostgresStore(sql);
   }
 
-  /** Chạy các file migrations/*.sql chưa chạy, theo thứ tự tên. Trả về tên các file vừa chạy. */
   async migrate(): Promise<string[]> {
     await this.sql`CREATE TABLE IF NOT EXISTS schema_migrations (
       name text PRIMARY KEY,
@@ -174,8 +170,6 @@ export class PostgresStore implements Store {
   }
 }
 
-// Tự đổi sang chuỗi JSON rồi ép `::text::jsonb`, không dùng `sql.json`: Bun 1.4.3 chưa có hàm đó.
-// Phải qua `::text` để Bun gửi nguyên chuỗi, không mã hóa JSON thêm lần nữa.
 const toJson = (value: unknown) => JSON.stringify(value);
 
 function toCard(row: { uid: string; name: string; created_at: Date }): Card {

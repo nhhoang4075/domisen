@@ -1,5 +1,3 @@
-// Kiểu tối thiểu cho thư viện web-push 4.0.0 (thư viện không kèm kiểu). Chỉ khai báo phần server dùng.
-// Tài liệu: https://github.com/web-push-libs/web-push
 declare module "web-push" {
   export interface PushSubscription {
     endpoint: string;

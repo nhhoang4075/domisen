@@ -1,6 +1,3 @@
-// Chế độ một chạm, thẻ từ ở cửa và chống trộm khi vắng nhà.
-// Mô tả: docs/server.md, mục "Chế độ", "Thẻ từ" và "Chống trộm".
-
 import type { Command } from "../core/commands.ts";
 import {
   ARM_DELAY_SECONDS,
@@ -26,10 +23,8 @@ const CARD_READER = "entrance/card-reader";
 const WINDOW = "bedroom/window";
 const GAS = "kitchen/gas";
 
-/** Chữ "Thẻ không hợp lệ" trên màn hình cửa hiện bấy nhiêu giây rồi trả lại chữ cũ. */
 export const INVALID_CARD_SECONDS = 5;
 
-/** Ai đổi chế độ, để ghi nhật ký. */
 export type ModeSource = "web" | "mqtt" | "card" | "rule";
 
 const MODE_SOURCE_LABELS: Record<ModeSource, string> = {
@@ -49,7 +44,6 @@ export interface HomeModesDeps {
 
 export class HomeModes implements Automation {
   private mode: Mode = DEFAULT_MODE;
-  /** Lúc chống trộm bắt đầu canh (bật "Vắng nhà" cộng thời gian chờ). Không ở "Vắng nhà" thì undefined. */
   private armedAt: number | undefined;
   private cancelDoorClose: (() => void) | undefined;
   private cancelDisplayRestore: (() => void) | undefined;
@@ -57,7 +51,6 @@ export class HomeModes implements Automation {
 
   constructor(private readonly deps: HomeModesDeps) {}
 
-  /** Đọc chế độ đã lưu và báo cho mọi nơi (retain), không gửi lệnh thiết bị. */
   async load(): Promise<void> {
     const saved = await this.deps.store.getSetting<string>(MODE_KEY);
     this.mode = isMode(saved) ? saved : DEFAULT_MODE;
@@ -70,7 +63,6 @@ export class HomeModes implements Automation {
     return this.mode;
   }
 
-  /** Luật tự động cố định nào được chạy trong chế độ hiện tại. */
   allows(rule: string): boolean {
     return !pausedRules(this.mode).includes(rule);
   }
@@ -79,7 +71,6 @@ export class HomeModes implements Automation {
     return this.lastUnknownCard;
   }
 
-  /** Vào chế độ và gửi lệnh của chế độ đó. Chọn lại chế độ đang ở thì làm lại từ đầu (ví dụ mở cửa lần nữa). */
   async setMode(mode: Mode, source: ModeSource): Promise<void> {
     const prev = this.mode;
     this.mode = mode;
@@ -87,7 +78,7 @@ export class HomeModes implements Automation {
     try {
       await this.deps.store.setSetting(MODE_KEY, mode);
     } catch (e) {
-      this.deps.log.error("Không lưu được chế độ", e);
+      this.deps.log.error("Could not save the mode", e);
     }
     this.publishMode();
     this.deps.domisen.emit({ type: "mode", mode });
@@ -110,14 +101,13 @@ export class HomeModes implements Automation {
   async onModeSet(payload: string): Promise<void> {
     const mode = parseModePayload(payload);
     if (!mode) {
-      this.deps.log.warn(`Bỏ qua chế độ lạ ở domisen/mode/set: ${payload}`);
+      this.deps.log.warn(`Ignoring unknown mode on domisen/mode/set: ${payload}`);
       return;
     }
     await this.setMode(mode, "mqtt");
   }
 
   onCommand(deviceId: string, _command: Command, source: CommandSource): void {
-    // Người dùng tự đóng mở cửa thì thôi hẹn giờ đóng cửa.
     if (deviceId === DOOR && source !== "mode") {
       this.cancelDoorClose?.();
       this.cancelDoorClose = undefined;
@@ -139,7 +129,6 @@ export class HomeModes implements Automation {
     }
   }
 
-  /** Bật hoặc tắt giả lập rò gas cho buổi demo (khi không được dùng bật lửa gas thật). */
   async simulateGas(on: boolean): Promise<void> {
     const domisen = this.deps.domisen;
     domisen.setAlert("gas-demo", on ? { severity: "alarm", message: "Giả lập rò gas (demo)" } : null);
@@ -181,7 +170,6 @@ export class HomeModes implements Automation {
     await this.showBriefly("Thẻ không\nhợp lệ");
   }
 
-  /** Hiện chữ trên màn hình cửa một lúc rồi trả lại chữ cũ. */
   private async showBriefly(text: string): Promise<void> {
     const domisen = this.deps.domisen;
     const before = domisen.house.device(DISPLAY)?.text;
@@ -192,7 +180,7 @@ export class HomeModes implements Automation {
       this.cancelDisplayRestore = undefined;
       domisen
         .sendCommand(DISPLAY, { text: typeof before === "string" ? before : "" }, "security", "trả lại chữ cũ")
-        .catch((e) => this.deps.log.error("Không trả lại được chữ trên màn hình", e));
+        .catch((e) => this.deps.log.error("Could not restore the display text", e));
     });
   }
 
@@ -208,7 +196,6 @@ export class HomeModes implements Automation {
     }
   }
 
-  /** Thôi canh: xóa cảnh báo đột nhập và tắt còi nếu còi đang kêu vì đột nhập (không tắt khi đang có gas). */
   private async disarm(): Promise<void> {
     this.armedAt = undefined;
     if (!this.deps.domisen.alerts.has("intrusion")) return;
@@ -233,7 +220,7 @@ export class HomeModes implements Automation {
       if (this.deps.domisen.house.device(DOOR)?.position === "closed") return;
       this.deps.domisen
         .sendCommand(DOOR, { position: "closed" }, "mode", "tự đóng cửa")
-        .catch((e) => this.deps.log.error("Không đóng được cửa", e));
+        .catch((e) => this.deps.log.error("Could not close the door", e));
     });
   }
 

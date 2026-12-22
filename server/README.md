@@ -1,11 +1,12 @@
 # server
 
-Bun + TypeScript. Nhận MQTT, lưu PostgreSQL, cung cấp API REST và WebSocket cho web.
-Hành vi, API và bảng dữ liệu: [`docs/server.md`](../docs/server.md). Hợp đồng MQTT: [`docs/mqtt-topics.md`](../docs/mqtt-topics.md).
+[Tiếng Việt](README.vi.md)
 
-## Cài đặt (một lần)
+Bun and TypeScript. Receives MQTT, stores data in PostgreSQL, serves the REST API, WebSocket and web app. Behaviour, API and tables: [`docs/server.md`](../docs/server.md). MQTT contract: [`docs/mqtt-topics.md`](../docs/mqtt-topics.md). Source files carry no comments; each folder under `src` has a README.
 
-### macOS
+## Setup (once)
+
+macOS:
 
 ```bash
 brew install oven-sh/bun/bun postgresql@16
@@ -13,51 +14,39 @@ brew services start postgresql@16
 createdb domisen
 ```
 
-Homebrew tạo sẵn người dùng PostgreSQL trùng tên tài khoản Mac, không mật khẩu, nên `DATABASE_URL=postgres://localhost:5432/domisen`.
+Homebrew creates a PostgreSQL user with your account name and no password, so `DATABASE_URL=postgres://localhost:5432/domisen`.
 
-### Windows
+Windows: install Bun (`powershell -c "irm bun.sh/install.ps1 | iex"`), install PostgreSQL 16 with the installer and note the `postgres` password, then run `CREATE DATABASE domisen;` in SQL Shell. `DATABASE_URL=postgres://postgres:PASSWORD@localhost:5432/domisen`.
 
-1. Cài Bun: mở PowerShell, chạy `powershell -c "irm bun.sh/install.ps1 | iex"`, rồi mở lại cửa sổ.
-2. Cài PostgreSQL 16 bằng bộ cài ở [postgresql.org/download/windows](https://www.postgresql.org/download/windows/). Bộ cài hỏi mật khẩu cho người dùng `postgres`: ghi lại.
-3. Tạo database: mở **SQL Shell (psql)** trong Start menu, đăng nhập `postgres`, gõ `CREATE DATABASE domisen;`.
-
-`DATABASE_URL=postgres://postgres:MẬT_KHẨU@localhost:5432/domisen`.
-
-### Cả hai
+Both:
 
 ```bash
-bun install                       # ở thư mục gốc domisen, cài cho cả server và web
+bun install                       # in the repository root, installs server and web
 cd server
 cp .env.example .env              # Windows: copy .env.example .env
 ```
 
-Mở `server/.env`, điền mật khẩu broker (người chạy broker gửi) và `DATABASE_URL`. **Không commit `.env`.**
+Fill in the broker password and `DATABASE_URL`. Never commit `.env`.
 
-## Chạy
+## Run
 
-Broker phải đang chạy (xem [`broker/`](../broker/README.md)).
+The broker must be running (see [`broker/`](../broker/README.md)).
 
 ```bash
 cd server
-bun run start      # hoặc bun run dev: tự chạy lại khi sửa code
+bun run start      # or bun run dev to restart on code changes
 ```
 
-Lần đầu server tự tạo bảng. Thấy `Server chạy ở http://localhost:3000/` và `Đã nối broker ...` là xong.
-Mở <http://localhost:3000> để dùng dashboard (thư mục `web/`). Cài lên điện thoại như một app: [`web/README.md`](../web/README.md#cài-lên-điện-thoại).
-Thử nhanh: `curl http://localhost:3000/api/state`, hoặc gửi lệnh:
+Tables are created on first run. You are done when you see `Server running at http://localhost:3000/` and `Connected to broker ...`. The dashboard is at <http://localhost:3000> (`web/`). Installing on a phone: [`web/README.md`](../web/README.md).
 
 ```bash
 curl -X POST http://localhost:3000/api/devices/living/ceiling-light/cmd -d '{"on":true,"level":70}'
 ```
 
-Windows PowerShell (`curl` ở đây là lệnh khác): `Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/devices/living/ceiling-light/cmd -Body '{"on":true,"level":70}'`.
+## Checks
 
-## Kiểm tra
-
-| Lệnh | Việc |
-|---|---|
-| `bun test` | Test lõi, dịch vụ, API, adapter MQTT (broker Aedes chạy trong test), store bản giả. Không cần broker hay PostgreSQL. Test HTTPS cần lệnh `openssl`, không có thì tự bỏ qua |
-| `TEST_DATABASE_URL=postgres://.../domisen_test bun test` | Thêm contract test của `PostgresStore`. Database phải tên kết thúc bằng `_test` vì test xóa sạch nó |
-| `bun run typecheck` | Kiểm tra kiểu TypeScript |
-
-Windows PowerShell đặt biến môi trường kiểu khác: `$env:TEST_DATABASE_URL="postgres://..."; bun test`.
+| Command | Job |
+| --- | --- |
+| `bun test` | Core, services, API, MQTT adapter (an Aedes broker runs inside the test) and the in-memory store. No broker or PostgreSQL needed. The HTTPS test needs `openssl` and is skipped without it. |
+| `TEST_DATABASE_URL=postgres://.../domisen_test bun test` | Adds the `PostgresStore` contract tests. The database name must end in `_test` because the tests wipe it. |
+| `bun run typecheck` | TypeScript type check. |

@@ -1,6 +1,3 @@
-// Luật do người dùng tạo: "Nếu <mọi điều kiện đúng> thì <làm các việc>". Thuần: kiểm tra và đánh giá, không gửi.
-// Mô tả: docs/server.md, mục "Luật người dùng tạo".
-
 import { checkCommand, type Command } from "./commands.ts";
 import { findDevice, type DeviceKind } from "./devices.ts";
 import { isMode, type Mode } from "./modes.ts";
@@ -11,7 +8,6 @@ const OPS: readonly Op[] = [">", ">=", "<", "<=", "==", "!="];
 
 export type Condition =
   | { type: "device"; deviceId: string; field: string; op: Op; value: number | boolean | string }
-  /** Đúng khi giờ hiện tại (giờ máy chạy server) trong [from, to). `to` nhỏ hơn `from` nghĩa là qua nửa đêm. */
   | { type: "time"; from: string; to: string }
   | { type: "mode"; mode: Mode };
 
@@ -34,7 +30,6 @@ export interface UserRule extends RuleInput {
 
 type FieldType = "number" | "boolean" | "string";
 
-/** Trường đọc được trong state của từng loại thiết bị (theo docs/mqtt-topics.md), để đặt điều kiện. */
 const KIND_FIELDS: Record<DeviceKind, Record<string, FieldType>> = {
   dimmer: { on: "boolean", level: "number" },
   switch: { on: "boolean" },
@@ -44,11 +39,9 @@ const KIND_FIELDS: Record<DeviceKind, Record<string, FieldType>> = {
   binary: {},
   gas: { ppm_raw: "number", alarm: "boolean" },
   "light-sensor": { light_raw: "number", dark: "boolean" },
-  // Quẹt thẻ là sự kiện, không phải trạng thái; thẻ đã xử lý ở chế độ "Về nhà".
   "card-reader": {},
 };
 
-/** Các trường dùng được trong điều kiện của một thiết bị. */
 export function ruleFields(deviceId: string): Record<string, FieldType> {
   const device = findDevice(deviceId);
   if (!device) return {};
@@ -63,7 +56,6 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 
 export type RuleCheck = { ok: true; rule: RuleInput } | { ok: false; error: string };
 
-/** Kiểm tra luật từ web. Trả luật đã làm sạch (lệnh chỉ giữ trường board hiểu). */
 export function checkRule(body: unknown): RuleCheck {
   if (!isObject(body)) return { ok: false, error: "luật phải là một đối tượng JSON" };
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -160,7 +152,6 @@ function checkAction(raw: unknown): Action | string {
 export interface RuleContext {
   device(id: string): Record<string, unknown> | undefined;
   mode: string;
-  /** Số phút từ nửa đêm theo giờ máy chạy server. */
   minuteOfDay: number;
 }
 
@@ -178,7 +169,6 @@ export function conditionHolds(c: Condition, ctx: RuleContext): boolean {
     }
     case "device": {
       const actual = ctx.device(c.deviceId)?.[c.field];
-      // Chưa có số đo, hoặc cảm biến lỗi (null): coi như điều kiện sai.
       if (actual === undefined || actual === null || typeof actual !== typeof c.value) return false;
       switch (c.op) {
         case "==":
@@ -198,7 +188,6 @@ export function conditionHolds(c: Condition, ctx: RuleContext): boolean {
   }
 }
 
-/** Mọi điều kiện đều đúng. */
 export function ruleHolds(rule: RuleInput, ctx: RuleContext): boolean {
   return rule.conditions.every((c) => conditionHolds(c, ctx));
 }

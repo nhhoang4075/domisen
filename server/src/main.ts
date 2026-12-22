@@ -1,6 +1,3 @@
-// Điểm vào của server: đọc cấu hình, nối PostgreSQL và broker, lắp các phần lại với nhau.
-// Chạy: cd server && bun run start (xem server/README.md).
-
 import { MqttBroker } from "./adapters/mqtt.ts";
 import { WebPushSender } from "./adapters/webpush.ts";
 import { PostgresStore } from "./adapters/postgres.ts";
@@ -15,17 +12,14 @@ import { FixedRules } from "./services/fixedRules.ts";
 import { HomeModes } from "./services/modes.ts";
 import { PushNotifier } from "./services/pushNotifier.ts";
 import { UserRules } from "./services/userRules.ts";
-// Trang web (thư mục web/): Bun tự gói React, TypeScript và CSS khi phục vụ trang này.
 import dashboard from "../../web/index.html";
 
-/** Tắt server lâu hơn bấy nhiêu thì thoát luôn. */
 const SHUTDOWN_TIMEOUT_MS = 5000;
 
-/** Đọc chứng chỉ HTTPS (xem web/README.md, mục "Cài lên điện thoại"). Thiếu file thì dừng và nói rõ file nào. */
 async function readTls(files: { certFile: string; keyFile: string }): Promise<{ cert: string; key: string }> {
   const read = async (path: string, name: string) => {
     const file = Bun.file(path);
-    if (!(await file.exists())) throw new ConfigError(`Không thấy file ${name}: ${path}`);
+    if (!(await file.exists())) throw new ConfigError(`File ${name} not found: ${path}`);
     return file.text();
   };
   return { cert: await read(files.certFile, "TLS_CERT_FILE"), key: await read(files.keyFile, "TLS_KEY_FILE") };
@@ -36,10 +30,10 @@ async function main(): Promise<void> {
   const tls = config.tls ? await readTls(config.tls) : undefined;
 
   const store = await PostgresStore.connect(config.databaseUrl).catch((e: unknown) => {
-    throw new ConfigError(`Không nối được PostgreSQL (${String(e)}). Kiểm tra DATABASE_URL và PostgreSQL đã chạy chưa.`);
+    throw new ConfigError(`Cannot connect to PostgreSQL (${String(e)}). Check DATABASE_URL and that PostgreSQL is running.`);
   });
   const applied = await store.migrate();
-  if (applied.length > 0) log.info(`Đã tạo bảng: ${applied.join(", ")}`);
+  if (applied.length > 0) log.info(`Applied migrations: ${applied.join(", ")}`);
 
   const broker = MqttBroker.start(
     { url: config.mqttUrl, username: config.mqttUsername, password: config.mqttPassword },
@@ -72,21 +66,20 @@ async function main(): Promise<void> {
   boardWatch.start();
 
   const access = new Access(config.accessPin, systemClock);
-  if (!access.required) log.warn("Chưa đặt ACCESS_PIN: ai vào được địa chỉ này cũng điều khiển được nhà (kể cả mở cửa).");
-  // Thông báo đẩy: khóa VAPID sai thì ném lỗi ngay lúc khởi động, không âm thầm bỏ qua.
+  if (!access.required) log.warn("ACCESS_PIN is not set: anyone who can reach this address controls the house, including the door.");
   let push: { notifier: PushNotifier; store: typeof store; publicKey: string } | undefined;
   if (config.vapid) {
     let sender: WebPushSender;
     try {
       sender = new WebPushSender(config.vapid);
     } catch (e) {
-      throw new ConfigError(`Khóa VAPID không dùng được: ${e instanceof Error ? e.message : String(e)}`);
+      throw new ConfigError(`Invalid VAPID keys: ${e instanceof Error ? e.message : String(e)}`);
     }
     const notifier = new PushNotifier({ domisen, store, sender, log });
     notifier.start();
     push = { notifier, store, publicKey: config.vapid.publicKey };
   } else {
-    log.info("Chưa đặt VAPID_*: không gửi được thông báo đẩy về điện thoại.");
+    log.info("VAPID_* is not set: push notifications are off.");
   }
   const server = createHttpServer({
     access,
@@ -105,23 +98,20 @@ async function main(): Promise<void> {
       ...pushRoutes(push),
     },
   });
-  log.info(`Server chạy ở ${server.url}`);
+  log.info(`Server running at ${server.url}`);
 
   let stopping = false;
   const stop = async () => {
-    // Bấm Ctrl+C lần hai thì thoát ngay.
     if (stopping) process.exit(1);
     stopping = true;
-    log.info("Đang tắt server...");
-    // Phòng khi một bước tắt bị treo: server treo mà vẫn nối broker sẽ gửi lệnh trùng với server mới chạy.
+    log.info("Shutting down...");
     setTimeout(() => {
-      log.error("Tắt server quá 5 giây, thoát luôn");
+      log.error("Shutdown took over 5 seconds, exiting");
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS).unref();
     userRules.stop();
     boardWatch.stop();
     push?.notifier.stop();
-    // true: đóng luôn các WebSocket đang mở (tab dashboard), nếu không stop() chờ mãi.
     await server.stop(true);
     await broker.close();
     await store.close();
@@ -135,7 +125,7 @@ main().catch((e: unknown) => {
   if (e instanceof ConfigError) {
     console.error(e.message);
   } else {
-    console.error("Server dừng vì lỗi:", e);
+    console.error("Server stopped on error:", e);
   }
   process.exit(1);
 });

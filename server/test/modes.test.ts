@@ -1,4 +1,3 @@
-// Chế độ, thẻ từ, chống trộm. Việc của từng chế độ lấy từ docs/server.md, mục "Chế độ".
 import { describe, expect, test } from "bun:test";
 import { modeActions, parseModePayload } from "../src/core/modes.ts";
 import { FixedRules } from "../src/services/fixedRules.ts";
@@ -22,8 +21,8 @@ async function setupModes(savedMode?: string) {
   return { ...ctx, modes, send, cmds };
 }
 
-describe("đọc domisen/mode/set", () => {
-  test("nhận JSON và chữ trần, từ chối chế độ lạ", () => {
+describe("reading domisen/mode/set", () => {
+  test("accepts JSON and plain text, rejects unknown modes", () => {
     expect(parseModePayload('{"mode":"away"}')).toBe("away");
     expect(parseModePayload("sleep")).toBe("sleep");
     expect(parseModePayload(" guest\n")).toBe("guest");
@@ -32,19 +31,19 @@ describe("đọc domisen/mode/set", () => {
   });
 });
 
-describe("chế độ", () => {
-  test("lúc khởi động: đọc chế độ đã lưu, báo retain lên domisen/mode/state, không gửi lệnh thiết bị", async () => {
+describe("modes", () => {
+  test("at startup: loads the saved mode, retains it on domisen/mode/state, sends no device command", async () => {
     const { broker, domisen } = await setupModes("sleep");
     expect(broker.published).toEqual([{ topic: "domisen/mode/state", payload: '{"mode":"sleep"}', retain: true }]);
     expect(domisen.snapshot().mode).toBe("sleep");
   });
 
-  test("chưa lưu thì là Về nhà", async () => {
+  test("defaults to home when nothing is saved", async () => {
     const { modes } = await setupModes();
     expect(modes.current()).toBe("home");
   });
 
-  test("Đi ngủ: tắt đèn trần, đèn ngủ 20%, đóng cửa, chúc ngủ ngon", async () => {
+  test("sleep: ceiling light off, night light 20%, door closed, good night text", async () => {
     const { modes, cmds, store, broker } = await setupModes();
     broker.clear();
     await modes.setMode("sleep", "web");
@@ -58,7 +57,7 @@ describe("chế độ", () => {
     expect(store.events[1]?.message).toBe("Chế độ (Đi ngủ): Đèn trần: tắt");
   });
 
-  test("Về nhà, Tiếp khách, Vắng nhà gửi đúng lệnh", () => {
+  test("home, guest and away send the right commands", () => {
     expect(modeActions("home")).toEqual([
       { deviceId: "entrance/door", command: { position: "open" } },
       { deviceId: "entrance/display", command: { text: "Chào mừng\nvề nhà" } },
@@ -72,7 +71,7 @@ describe("chế độ", () => {
     }
   });
 
-  test("mọi lệnh của chế độ đều hợp lệ", async () => {
+  test("every mode command is valid", async () => {
     const { modes, store } = await setupModes();
     for (const mode of ["home", "sleep", "guest", "away"] as const) await modes.setMode(mode, "web");
     expect(store.events.filter((e) => e.kind === "command")).toHaveLength(
@@ -80,7 +79,7 @@ describe("chế độ", () => {
     );
   });
 
-  test("đổi chế độ qua MQTT domisen/mode/set", async () => {
+  test("mode can be changed over MQTT domisen/mode/set", async () => {
     const { broker, modes } = await setupModes();
     broker.receive("domisen/mode/set", '{"mode":"guest"}');
     await flush();
@@ -90,7 +89,7 @@ describe("chế độ", () => {
     expect(modes.current()).toBe("guest");
   });
 
-  test("Về nhà: cửa tự đóng sau 10 giây; người dùng tự điều khiển cửa thì thôi", async () => {
+  test("home: door closes after 10 seconds unless the user controls it", async () => {
     const { modes, cmds, clock, domisen } = await setupModes();
     await modes.setMode("home", "web");
     clock.advance(9_999);
@@ -106,7 +105,7 @@ describe("chế độ", () => {
     expect(cmds("entrance/door")).toEqual([{ position: "open" }, { position: "closed" }, { position: "open" }, { position: "open" }]);
   });
 
-  test("Đi ngủ thì trời tối không bật đèn trần; Vắng nhà thì nóng không bật quạt", async () => {
+  test("sleep does not turn the ceiling light on in the dark; away does not start the fan", async () => {
     const { modes, send, cmds, broker } = await setupModes();
     await modes.setMode("sleep", "web");
     broker.clear();
@@ -119,8 +118,8 @@ describe("chế độ", () => {
   });
 });
 
-describe("thẻ từ", () => {
-  test("thẻ đã đăng ký: ghi nhật ký và vào Về nhà (mở cửa)", async () => {
+describe("door cards", () => {
+  test("registered card: logged and enters home mode (door opens)", async () => {
     const { send, store, modes, cmds } = await setupModes("away");
     await store.saveCard("A3F2197C", "Hoàng");
     await send("entrance/card-reader", { uid: "A3F2197C" });
@@ -130,7 +129,7 @@ describe("thẻ từ", () => {
     expect(store.events.map((e) => e.message)).toContain("Chế độ Về nhà (quẹt thẻ)");
   });
 
-  test("thẻ lạ: cảnh báo, hiện 'Thẻ không hợp lệ' 5 giây rồi trả lại chữ cũ, không mở cửa", async () => {
+  test("unknown card: alert, shows the invalid card text for 5 seconds, door stays closed", async () => {
     const { send, store, modes, cmds, clock } = await setupModes("away");
     await send("entrance/display", { text: "Vắng nhà" });
     await send("entrance/card-reader", { uid: "DEADBEEF" });
@@ -145,8 +144,8 @@ describe("thẻ từ", () => {
   });
 });
 
-describe("chống trộm khi vắng nhà", () => {
-  test("mở cửa sổ sau 10 giây canh: còi kêu, cảnh báo đỏ, nhật ký mức báo động", async () => {
+describe("away alarm", () => {
+  test("opening a window after the 10 second delay: buzzer, red alert, alarm log", async () => {
     const { modes, send, cmds, clock, domisen, store } = await setupModes();
     await send("bedroom/window", { open: false });
     await modes.setMode("away", "web");
@@ -157,13 +156,13 @@ describe("chống trộm khi vắng nhà", () => {
     expect(store.events.some((e) => e.kind === "intrusion" && e.severity === "alarm")).toBe(true);
   });
 
-  test("không vắng nhà thì mở cửa sổ không báo động", async () => {
+  test("no alarm when not away", async () => {
     const { send, cmds } = await setupModes();
     await send("bedroom/window", { open: true });
     expect(cmds("house/alarm")).toEqual([]);
   });
 
-  test("về nhà (quẹt thẻ) thì thôi canh: xóa cảnh báo, tắt còi", async () => {
+  test("coming home by card disarms: clears the alert and stops the buzzer", async () => {
     const { modes, send, cmds, clock, domisen, store } = await setupModes();
     await store.saveCard("A3F2197C", "Hoàng");
     await modes.setMode("away", "web");
@@ -174,7 +173,7 @@ describe("chống trộm khi vắng nhà", () => {
     expect(domisen.snapshot().alerts).toEqual([]);
   });
 
-  test("đang có gas thì thôi canh không tắt còi", async () => {
+  test("disarming during a gas alarm keeps the buzzer on", async () => {
     const { modes, send, cmds, clock } = await setupModes();
     await modes.setMode("away", "web");
     clock.advance(10_000);
@@ -184,7 +183,7 @@ describe("chống trộm khi vắng nhà", () => {
     expect(cmds("house/alarm")).toEqual([{ on: true }]);
   });
 
-  test("bật Vắng nhà khi cửa sổ đang mở thì nhắc trong nhật ký", async () => {
+  test("arming with a window open notes it in the log", async () => {
     const { modes, send, store } = await setupModes();
     await send("bedroom/window", { open: true });
     await modes.setMode("away", "web");
@@ -192,8 +191,8 @@ describe("chống trộm khi vắng nhà", () => {
   });
 });
 
-describe("giả lập rò gas", () => {
-  test("bật: cảnh báo demo, còi và quạt hút bật; tắt: xóa, tắt cả hai", async () => {
+describe("gas leak simulation", () => {
+  test("on: demo alert, buzzer and exhaust fan; off: clears and stops both", async () => {
     const { modes, cmds, domisen } = await setupModes();
     await modes.simulateGas(true);
     expect(domisen.snapshot().alerts).toMatchObject([{ id: "gas-demo", severity: "alarm" }]);

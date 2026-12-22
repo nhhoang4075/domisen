@@ -1,7 +1,3 @@
-// Luật tự động cố định chạy trên server (luật tiện nghi, không phải an toàn; xem nguyên tắc ở docs/plan):
-// trời tối thì bật đèn trần (sáng lại thì tắt), nóng thì bật quạt, mưa thì thu giàn phơi.
-// Mô tả đầy đủ: docs/server.md, mục "Luật tự động cố định".
-
 import type { Command } from "../core/commands.ts";
 import type { Logger, Store } from "../core/ports.ts";
 import {
@@ -28,13 +24,11 @@ export interface FixedRulesDeps {
   domisen: Domisen;
   store: Store;
   log: Logger;
-  /** Chế độ có thể tạm dừng một luật (ví dụ đi ngủ thì không tự bật đèn trần). Trả true nếu được chạy. */
   allowed?: (rule: FixedRuleName) => boolean;
 }
 
 export class FixedRules implements Automation {
   private settings: FixedRuleSettings = structuredClone(DEFAULT_RULE_SETTINGS);
-  /** Đèn trần, quạt đang bật do luật này: chỉ khi đó luật mới được tự tắt. Người dùng tự điều khiển thì bỏ. */
   private lightOwned = false;
   private fanOwned = false;
 
@@ -66,7 +60,6 @@ export class FixedRules implements Automation {
 
   async onDeviceChange(change: DeviceChange): Promise<void> {
     const { deviceId, prev, next, retained } = change;
-    // Tin retain là trạng thái cũ lúc server mới nối, không phải sự kiện mới: chỉ ghi nhớ, không hành động.
     if (retained) return;
     const rising = (field: string) => next[field] === true && prev?.[field] !== true;
 
@@ -76,7 +69,6 @@ export class FixedRules implements Automation {
         else if (next.dark === false && prev?.dark === true) await this.lightOffWhenBright();
         break;
       case LIGHT:
-        // Đèn tắt bằng bất cứ cách nào (nút chạm trên tường, MQTTX...) thì luật không giữ đèn nữa.
         if (next.on === false) this.releaseLight();
         break;
       case FAN:
@@ -106,7 +98,6 @@ export class FixedRules implements Automation {
     if (result.ok) this.lightOwned = true;
   }
 
-  /** Sáng lại thì tắt đèn, chỉ khi chính luật này đã bật đèn. */
   private async lightOffWhenBright(): Promise<void> {
     if (!this.lightOwned) return;
     this.lightOwned = false;

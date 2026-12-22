@@ -1,4 +1,3 @@
-// Luật người dùng tạo: kiểm tra đầu vào, đánh giá điều kiện, chạy theo sườn lên. Ví dụ lấy từ docs/plan.
 import { describe, expect, test } from "bun:test";
 import { checkRule, conditionHolds } from "../src/core/userRules.ts";
 import { HomeModes } from "../src/services/modes.ts";
@@ -35,8 +34,8 @@ const hotFan = {
   actions: [{ type: "command", deviceId: "living/fan", command: { on: true, level: 80 } }],
 };
 
-describe("kiểm tra luật", () => {
-  test("luật hợp lệ: mặc định bật, lệnh được làm sạch như lệnh từ web", () => {
+describe("rule validation", () => {
+  test("a valid rule: enabled by default, commands cleaned like web commands", () => {
     const r = checkRule({
       ...hotFan,
       actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 50, extra: 1 } }],
@@ -71,13 +70,13 @@ describe("kiểm tra luật", () => {
     expect(checkRule(body)).toEqual({ ok: false, error });
   });
 
-  test("khung giờ qua nửa đêm: 22:00 đến 06:00", () => {
+  test("a window across midnight: 22:00 to 06:00", () => {
     const c = { type: "time" as const, from: "22:00", to: "06:00" };
     const at = (h: number, m = 0) => conditionHolds(c, { device: () => undefined, mode: "home", minuteOfDay: h * 60 + m });
     expect([at(21, 59), at(22), at(23, 30), at(0), at(5, 59), at(6)]).toEqual([false, true, true, true, true, false]);
   });
 
-  test("chưa có số đo hoặc cảm biến lỗi (null) thì điều kiện sai", () => {
+  test("a missing or failed reading (null) makes the condition false", () => {
     const c = { type: "device" as const, deviceId: "living/climate", field: "temp", op: "<" as const, value: 30 };
     expect(conditionHolds(c, { device: () => undefined, mode: "home", minuteOfDay: 0 })).toBe(false);
     expect(conditionHolds(c, { device: () => ({ temp: null }), mode: "home", minuteOfDay: 0 })).toBe(false);
@@ -85,8 +84,8 @@ describe("kiểm tra luật", () => {
   });
 });
 
-describe("chạy luật", () => {
-  test("nóng hơn 30°C thì bật quạt, chỉ một lần khi vượt ngưỡng, lần sau vượt lại thì chạy lại", async () => {
+describe("running rules", () => {
+  test("above 30°C turns the fan on once per crossing, again after crossing back", async () => {
     const { rules, send, cmds, store, clock } = await setupRules();
     expect((await rules.add(hotFan)).ok).toBe(true);
     await send("living/climate", { temp: 29, humidity: 60 });
@@ -102,7 +101,7 @@ describe("chạy luật", () => {
     expect(cmds("living/fan")).toHaveLength(2);
   });
 
-  test("tạo luật khi điều kiện đã đúng: không chạy ngay, đợi lần sau", async () => {
+  test("a rule created while true does not run until next time", async () => {
     const { rules, send, cmds } = await setupRules();
     await send("living/climate", { temp: 33, humidity: 60 });
     await rules.add(hotFan);
@@ -110,7 +109,7 @@ describe("chạy luật", () => {
     expect(cmds("living/fan")).toEqual([]);
   });
 
-  test("tin retain lúc mới nối không làm luật chạy", async () => {
+  test("retained messages at connect do not run rules", async () => {
     const { rules, send, cmds } = await setupRules();
     await rules.add(hotFan);
     await send("living/climate", { temp: 33, humidity: 60 }, true);
@@ -118,14 +117,14 @@ describe("chạy luật", () => {
     expect(cmds("living/fan")).toEqual([]);
   });
 
-  test("luật đã tắt không chạy", async () => {
+  test("a disabled rule does not run", async () => {
     const { rules, send, cmds } = await setupRules();
     await rules.add({ ...hotFan, enabled: false });
     await send("living/climate", { temp: 31, humidity: 60 });
     expect(cmds("living/fan")).toEqual([]);
   });
 
-  test("ví dụ trong kế hoạch: chạm nút thì bật đèn ngủ", async () => {
+  test("example from the plan: a touch turns the night light on", async () => {
     const { rules, send, cmds } = await setupRules();
     await rules.add({
       name: "Chạm nút thì đèn ngủ",
@@ -136,7 +135,7 @@ describe("chạy luật", () => {
     expect(cmds("bedroom/night-light")).toEqual([{ on: true, level: 100 }]);
   });
 
-  test("ví dụ trong kế hoạch: sau 22:00 chạm nút thì bật đèn 20%", async () => {
+  test("example from the plan: after 22:00 a touch sets the light to 20%", async () => {
     const { rules, send, cmds, clock } = await setupRules();
     await rules.add({
       name: "Đêm chạm nút",
@@ -146,7 +145,6 @@ describe("chạy luật", () => {
       ],
       actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: true, level: 20 } }],
     });
-    // 10:00 sáng: không chạy.
     await send("living/wall-button", { pressed: true });
     await send("living/wall-button", { pressed: false });
     expect(cmds("living/ceiling-light")).toEqual([]);
@@ -156,7 +154,7 @@ describe("chạy luật", () => {
     expect(cmds("living/ceiling-light")).toEqual([{ on: true, level: 20 }]);
   });
 
-  test("điều kiện giờ được xét lại theo đồng hồ, không cần thiết bị đổi", async () => {
+  test("time conditions are re-checked by the clock without device changes", async () => {
     const { rules, cmds, clock } = await setupRules();
     await rules.add({
       name: "Mở cửa lúc 10:01",
@@ -174,14 +172,13 @@ describe("chạy luật", () => {
     expect(cmds("entrance/door")).toHaveLength(1);
   });
 
-  test("hẹn giờ (khung giờ 1 phút) chạy một lần mỗi ngày, ngày hôm sau chạy lại", async () => {
+  test("a one-minute window runs once a day, again the next day", async () => {
     const { rules, cmds, clock } = await setupRules();
     await rules.add({
       name: "Hẹn giờ 10:01: tắt đèn trần",
       conditions: [{ type: "time", from: "10:01", to: "10:02" }],
       actions: [{ type: "command", deviceId: "living/ceiling-light", command: { on: false } }],
     });
-    // Đồng hồ giả bắt đầu 10:00; chạy hơn một ngày để tới 10:01 hôm sau.
     const oneDay = (24 * 3600) / TIME_CHECK_SECONDS + 6;
     for (let i = 0; i < oneDay; i++) {
       clock.advance(TIME_CHECK_SECONDS * 1000);
@@ -190,7 +187,7 @@ describe("chạy luật", () => {
     expect(cmds("living/ceiling-light")).toEqual([{ on: false }, { on: false }]);
   });
 
-  test("điều kiện chế độ: chỉ chạy khi đang Vắng nhà; việc báo tin ghi vào nhật ký", async () => {
+  test("mode condition: runs only when away; the notify action is logged", async () => {
     const { rules, send, modes, store } = await setupRules();
     await rules.add({
       name: "Vắng nhà mà nóng",
@@ -208,7 +205,7 @@ describe("chạy luật", () => {
     expect(notice).toMatchObject({ kind: "rule-notify", severity: "warning" });
   });
 
-  test("việc đổi chế độ: trời mưa thì chuyển Đi ngủ (ví dụ thử)", async () => {
+  test("mode action: rain switches to sleep mode (trial example)", async () => {
     const { rules, send, modes } = await setupRules();
     await rules.add({
       name: "Mưa thì đi ngủ",
@@ -219,7 +216,7 @@ describe("chạy luật", () => {
     expect(modes.current()).toBe("sleep");
   });
 
-  test("lệnh hẹn giờ: bật đèn ngay, 60 giây sau tắt; sửa luật thì hủy lệnh đang chờ", async () => {
+  test("delayed command: on now, off after 60 seconds; editing cancels it", async () => {
     const { rules, send, cmds, clock } = await setupRules();
     const added = await rules.add({
       name: "Cửa mở thì bật đèn một phút",
@@ -246,7 +243,7 @@ describe("chạy luật", () => {
     expect(cmds("living/ceiling-light")).toHaveLength(3);
   });
 
-  test("một luật không chạy dày hơn mỗi 2 giây", async () => {
+  test("a rule runs at most once every 2 seconds", async () => {
     const { rules, send, cmds, clock } = await setupRules();
     await rules.add(hotFan);
     for (const temp of [31, 29, 31]) await send("living/climate", { temp, humidity: 60 });
@@ -256,7 +253,7 @@ describe("chạy luật", () => {
     expect(cmds("living/fan")).toHaveLength(2);
   });
 
-  test("broker mất kết nối: ghi cảnh báo vào nhật ký thay vì im lặng", async () => {
+  test("broker lost: logs a warning instead of staying silent", async () => {
     const { rules, send, broker, store } = await setupRules();
     await rules.add(hotFan);
     broker.isConnected = false;
@@ -266,7 +263,7 @@ describe("chạy luật", () => {
     });
   });
 
-  test("đọc lại luật đã lưu khi server khởi động", async () => {
+  test("rules saved earlier are loaded at startup", async () => {
     const ctx = await setupRules();
     await ctx.rules.add(hotFan);
     const again = new UserRules({ ...ctx, timers: ctx.clock, setMode: async () => {}, minuteOfDay: utcMinute });

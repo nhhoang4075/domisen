@@ -1,6 +1,3 @@
-// Bốn chế độ một chạm và việc mỗi chế độ làm. Thuần: chỉ trả danh sách lệnh, không gửi.
-// Mô tả: docs/server.md, mục "Chế độ". Tên chế độ trong MQTT: docs/mqtt-topics.md (domisen/mode/set).
-
 import type { Command } from "./commands.ts";
 
 export type Mode = "home" | "sleep" | "guest" | "away";
@@ -14,10 +11,8 @@ export const MODES: readonly { id: Mode; label: string }[] = [
 
 export const DEFAULT_MODE: Mode = "home";
 
-/** Cửa mở do chế độ "Về nhà" tự đóng sau bấy nhiêu giây. */
 export const DOOR_AUTO_CLOSE_SECONDS = 10;
 
-/** Bật "Vắng nhà" rồi bấy nhiêu giây sau mới canh chống trộm, để người trong nhà kịp ra ngoài. */
 export const ARM_DELAY_SECONDS = 10;
 
 export function isMode(value: unknown): value is Mode {
@@ -28,7 +23,6 @@ export function modeLabel(mode: Mode): string {
   return MODES.find((m) => m.id === mode)?.label ?? mode;
 }
 
-/** Đọc nội dung `domisen/mode/set`: `{"mode":"away"}`, hoặc chữ trần `away` cho tiện gõ trong MQTTX. */
 export function parseModePayload(payload: string): Mode | null {
   const text = payload.trim();
   if (isMode(text)) return text;
@@ -38,7 +32,6 @@ export function parseModePayload(payload: string): Mode | null {
       return (value as { mode: Mode }).mode;
     }
   } catch {
-    // không phải JSON
   }
   return null;
 }
@@ -50,7 +43,6 @@ export interface ModeAction {
 
 const a = (deviceId: string, command: Command): ModeAction => ({ deviceId, command });
 
-/** Lệnh gửi khi vào chế độ. Thiết bị không có trong danh sách thì giữ nguyên. */
 export function modeActions(mode: Mode): ModeAction[] {
   switch (mode) {
     case "home":
@@ -84,7 +76,6 @@ export function modeActions(mode: Mode): ModeAction[] {
   }
 }
 
-/** Luật tự động cố định nào bị tạm dừng trong chế độ này. */
 export function pausedRules(mode: Mode): string[] {
   if (mode === "sleep") return ["autoLight"];
   if (mode === "away") return ["autoLight", "autoFan"];

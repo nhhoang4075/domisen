@@ -1,6 +1,3 @@
-// Bản giả của các port để test chạy không cần broker hay PostgreSQL.
-// Giống adapters_fake của firmware: ghi lại những gì đã gửi, cho test giả lập tin đến và tua đồng hồ.
-
 import type { Broker, Clock, Logger, PushSender, Store, Timers } from "../core/ports.ts";
 import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, ReadingPoint } from "../core/types.ts";
 import type { RuleInput, UserRule } from "../core/userRules.ts";
@@ -33,18 +30,15 @@ export class FakeBroker implements Broker {
     this.connectionHandler = handler;
   }
 
-  /** Giả lập mất kết nối hoặc nối lại broker. */
   setConnected(connected: boolean): void {
     this.isConnected = connected;
     this.connectionHandler?.(connected);
   }
 
-  /** Giả lập một tin đến từ broker. */
   receive(topic: string, payload: string | object, retained = false): void {
     this.handler?.(topic, typeof payload === "string" ? payload : JSON.stringify(payload), retained);
   }
 
-  /** Các lệnh đã gửi tới một topic, đã giải JSON. */
   sentTo(topic: string): unknown[] {
     return this.published.filter((p) => p.topic === topic).map((p) => JSON.parse(p.payload));
   }
@@ -54,7 +48,6 @@ export class FakeBroker implements Broker {
   }
 }
 
-/** Đồng hồ và hẹn giờ giả: `advance` tua đồng hồ và chạy các việc đã đến giờ, theo đúng thứ tự. */
 export class FakeClock implements Clock, Timers {
   private timers: { at: number; seq: number; fn: () => void }[] = [];
   private seq = 0;
@@ -246,7 +239,6 @@ function avg(values: number[]): number | null {
   return Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10;
 }
 
-/** Bản giả của PushSender: ghi lại các lần gửi. Đặt `gone` hoặc `fail` để giả lỗi cho một `endpoint`. */
 export class FakePushSender implements PushSender {
   readonly sent: { endpoint: string; payload: string }[] = [];
   readonly gone = new Set<string>();

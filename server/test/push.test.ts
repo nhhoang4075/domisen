@@ -12,7 +12,6 @@ import { PushNotifier } from "../src/services/pushNotifier.ts";
 import { flush, setup } from "./helpers.ts";
 
 const b64url = (b: Buffer) => b.toString("base64url");
-/** Dữ liệu đăng ký thật (khóa P-256 hợp lệ) như trình duyệt đưa, endpoint tùy chọn. */
 function subscription(endpoint = "https://fcm.googleapis.com/fcm/send/abc"): PushSubscription {
   const ecdh = createECDH("prime256v1");
   ecdh.generateKeys();
@@ -20,8 +19,8 @@ function subscription(endpoint = "https://fcm.googleapis.com/fcm/send/abc"): Pus
 }
 const vapid = { ...webpush.generateVAPIDKeys(), subject: "mailto:nguoi-dung@example.org" };
 
-describe("địa chỉ dịch vụ push", () => {
-  test("chỉ nhận https của Chrome, Firefox, Edge, Safari", () => {
+describe("push service addresses", () => {
+  test("accepts only https of Chrome, Firefox, Edge and Safari", () => {
     for (const ok of [
       "https://fcm.googleapis.com/fcm/send/x",
       "https://updates.push.services.mozilla.com/wpush/v2/x",
@@ -43,7 +42,7 @@ describe("địa chỉ dịch vụ push", () => {
     }
   });
 
-  test("checkSubscription: hợp lệ trả đúng dữ liệu; thiếu khóa hoặc sai dạng thì lỗi", () => {
+  test("checkSubscription: returns valid data, errors on missing keys or bad shape", () => {
     const sub = subscription();
     expect(checkSubscription({ ...sub, expirationTime: null })).toEqual({ ok: true, subscription: sub });
     expect(checkSubscription(null).ok).toBe(false);
@@ -66,7 +65,7 @@ describe("PushNotifier", () => {
     return { ...ctx, sender, sub, notifier, bodies };
   }
 
-  test("cảnh báo nguy hiểm bật thì gửi một lần, bật tiếp không gửi lại", async () => {
+  test("a danger alert is sent once, raising it again does not resend", async () => {
     const { domisen, bodies, flushAll } = Object.assign(await start(), { flushAll: flush });
     domisen.setAlert("gas", { severity: "alarm", message: "Phát hiện gas trong bếp" });
     await flushAll();
@@ -75,7 +74,7 @@ describe("PushNotifier", () => {
     expect(bodies()).toEqual([{ title: "Domisen: báo động", body: "Phát hiện gas trong bếp", tag: "gas" }]);
   });
 
-  test("cảnh báo mức thường không gửi; tắt rồi bật lại thì gửi lại", async () => {
+  test("normal alerts are not sent; a re-raised alert is sent again", async () => {
     const { domisen, bodies } = await start();
     domisen.setAlert("node:guard", { severity: "warning", message: "Board guard mất kết nối" });
     await flush();
@@ -89,7 +88,7 @@ describe("PushNotifier", () => {
     expect(bodies().map((b) => b.body)).toEqual(["gas", "gas lần hai"]);
   });
 
-  test("cảnh báo đã có lúc server khởi động không bị báo lại", async () => {
+  test("alerts present at startup are not sent again", async () => {
     const ctx = setup();
     ctx.domisen.setAlert("gas", { severity: "alarm", message: "gas" });
     const sender = new FakePushSender();
@@ -101,7 +100,7 @@ describe("PushNotifier", () => {
     expect(JSON.parse(sender.sent[0]!.payload).tag).toBe("intrusion");
   });
 
-  test("thiết bị đã hủy đăng ký (gone) bị xóa; lỗi tạm thời thì giữ lại", async () => {
+  test("unsubscribed devices are removed, temporary errors keep them", async () => {
     const { notifier, store, sender, sub } = await start();
     const other = subscription("https://fcm.googleapis.com/fcm/send/khac");
     await store.savePushSubscription(other);
@@ -111,7 +110,7 @@ describe("PushNotifier", () => {
     expect((await store.listPushSubscriptions()).map((s) => s.endpoint)).toEqual([other.endpoint]);
   });
 
-  test("broadcast trả số thiết bị nhận được; stop thì thôi nghe", async () => {
+  test("broadcast returns the number delivered; stop ends listening", async () => {
     const { notifier, domisen, sender } = await start();
     expect(await notifier.broadcast({ title: "t", body: "b", tag: "x" })).toBe(1);
     notifier.stop();
@@ -126,25 +125,25 @@ describe("WebPushSender", () => {
   const sub = subscription();
   const make = (fn: (...a: never[]) => Promise<unknown>) => new WebPushSender(vapid, fn as never);
 
-  test("gửi được: ok", async () => {
+  test("delivers: ok", async () => {
     expect(await make(async () => ({ statusCode: 201 })).send(sub, "x")).toEqual({ ok: true });
   });
-  test("dịch vụ push trả 404 hoặc 410: gone", async () => {
+  test("404 or 410 from the push service: gone", async () => {
     for (const statusCode of [404, 410]) {
       const err = Object.assign(new Error(`Received unexpected response code ${statusCode}`), { statusCode });
       expect(await make(async () => Promise.reject(err)).send(sub, "x")).toMatchObject({ ok: false, gone: true });
     }
   });
-  test("lỗi khác (429, 500, mất mạng): không phải gone", async () => {
+  test("other errors (429, 500, network): not gone", async () => {
     const e429 = Object.assign(new Error("quá tải"), { statusCode: 429 });
     expect(await make(async () => Promise.reject(e429)).send(sub, "x")).toMatchObject({ ok: false, gone: false });
     expect(await make(async () => Promise.reject(new Error("ECONNREFUSED"))).send(sub, "x")).toMatchObject({ ok: false, gone: false, error: "ECONNREFUSED" });
   });
-  test("khóa VAPID hoặc subject sai thì ném lỗi ngay lúc dựng", () => {
+  test("bad VAPID keys or subject throw on construction", () => {
     expect(() => new WebPushSender({ ...vapid, subject: "không phải url" })).toThrow();
     expect(() => new WebPushSender({ ...vapid, publicKey: "sai" })).toThrow();
   });
-  test("chạy được trên Bun: thư viện mã hóa nội dung và ký VAPID cho đăng ký thật", () => {
+  test("runs on Bun: encrypts and signs for a real subscription", () => {
     const d = webpush.generateRequestDetails(sub, JSON.stringify({ title: "t" }), { TTL: 60 });
     expect(d.endpoint).toBe(sub.endpoint);
     expect(d.method).toBe("POST");
@@ -154,9 +153,9 @@ describe("WebPushSender", () => {
   });
 });
 
-describe("cấu hình VAPID", () => {
+describe("VAPID settings", () => {
   const base = { MQTT_URL: "mqtt://x", MQTT_USERNAME: "u", MQTT_PASSWORD: "p", DATABASE_URL: "postgres://x" };
-  test("bỏ trống cả ba thì không bật; đủ ba thì đọc được; thiếu một thì dừng và nói thiếu gì", () => {
+  test("off when all empty, read when all set, stops naming what is missing", () => {
     expect(loadConfig(base).vapid).toBeUndefined();
     expect(loadConfig({ ...base, VAPID_PUBLIC_KEY: "a", VAPID_PRIVATE_KEY: "b", VAPID_SUBJECT: "mailto:x@example.org" }).vapid).toEqual({
       publicKey: "a",
@@ -190,8 +189,8 @@ function startHttp(enabled: boolean) {
   return { ...ctx, sender, url, post };
 }
 
-describe("API thông báo đẩy", () => {
-  test("chưa cấu hình: /api/push/key trả 404 kèm lý do, các đường khác không có", async () => {
+describe("push API", () => {
+  test("not configured: /api/push/key returns 404 with a reason, other routes absent", async () => {
     const { url, post } = startHttp(false);
     const res = await fetch(url("/api/push/key"));
     expect(res.status).toBe(404);
@@ -199,14 +198,13 @@ describe("API thông báo đẩy", () => {
     expect((await post("/api/push/subscribe", {})).status).toBe(404);
   });
 
-  test("đăng ký, gửi thử, hủy đăng ký", async () => {
+  test("subscribe, send a test, unsubscribe", async () => {
     const { url, post, store, sender } = startHttp(true);
     expect(await (await fetch(url("/api/push/key"))).json()).toEqual({ publicKey: "PUBLIC-KEY" });
 
     const sub = subscription();
     expect((await post("/api/push/subscribe", sub)).status).toBe(201);
     expect(await store.listPushSubscriptions()).toEqual([sub]);
-    // Đăng ký lại cùng endpoint không tạo dòng thứ hai.
     expect((await post("/api/push/subscribe", sub)).status).toBe(201);
     expect(await store.listPushSubscriptions()).toHaveLength(1);
 
@@ -219,7 +217,7 @@ describe("API thông báo đẩy", () => {
     expect(await store.listPushSubscriptions()).toEqual([]);
   });
 
-  test("đăng ký sai: 400, không lưu", async () => {
+  test("bad subscription: 400, nothing saved", async () => {
     const { post, store } = startHttp(true);
     const res = await post("/api/push/subscribe", { ...subscription(), endpoint: "https://127.0.0.1/x" });
     expect(res.status).toBe(400);

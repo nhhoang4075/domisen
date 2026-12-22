@@ -1,16 +1,9 @@
-// Canh board: im lặng quá lâu (có thể treo dù broker chưa báo offline) hoặc mất kết nối quá lâu.
-// Board gửi uptime 5 giây một lần (docs/mqtt-topics.md), nên im lặng 30 giây là đã lỡ khoảng 6 tin.
-// Cảnh báo ghi ở docs/server.md, mục "Cảnh báo".
-
 import { BOARDS } from "../core/devices.ts";
 import type { Clock, Logger, Timers } from "../core/ports.ts";
 import type { Domisen } from "./domisen.ts";
 
-/** Board đang online mà im lặng quá bấy nhiêu giây thì báo. */
 export const SILENT_AFTER_SECONDS = 30;
-/** Board offline quá bấy nhiêu giây thì nâng cảnh báo lên mức nguy hiểm. */
 export const DOWN_AFTER_SECONDS = 5 * 60;
-/** Bao lâu xét một lần. */
 export const WATCH_TICK_SECONDS = 10;
 
 export interface BoardWatchDeps {
@@ -22,7 +15,6 @@ export interface BoardWatchDeps {
 
 export class BoardWatch {
   private cancel: (() => void) | undefined;
-  /** Board đã ghi nhật ký "mất kết nối lâu", để mỗi lần mất chỉ ghi một dòng. */
   private readonly loggedDown = new Set<string>();
 
   constructor(private readonly deps: BoardWatchDeps) {}
@@ -36,7 +28,6 @@ export class BoardWatch {
     this.cancel = undefined;
   }
 
-  /** Xét mọi board một lượt. Public để test gọi thẳng, không cần đợi đồng hồ. */
   async check(): Promise<void> {
     const { domisen, clock } = this.deps;
     const now = clock.now().getTime();
@@ -80,7 +71,7 @@ export class BoardWatch {
   private schedule(): void {
     this.cancel = this.deps.timers.after(WATCH_TICK_SECONDS * 1000, () => {
       this.check()
-        .catch((e) => this.deps.log.error("Lỗi khi canh board", e))
+        .catch((e) => this.deps.log.error("Board watch failed", e))
         .finally(() => this.schedule());
     });
   }
