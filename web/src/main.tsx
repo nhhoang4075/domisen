@@ -5,6 +5,7 @@ import { applyFont, loadFont } from "./font.ts";
 import { applyMotion, loadMotion } from "./motion.ts";
 import { registerServiceWorker } from "./pwa.ts";
 import { applyTheme, loadTheme } from "./theme.ts";
+import { keepBarsInPlace } from "./viewport.ts";
 
 applyTheme(loadTheme());
 applyFont(loadFont());
@@ -17,3 +18,4 @@ createRoot(document.getElementById("root")!).render(
 );
 
 registerServiceWorker();
+keepBarsInPlace();

@@ -20,6 +20,7 @@ Logic nằm trong hàm thuần để test không cần DOM; thành phần chỉ 
 | `voice.ts` | Câu nói tiếng Việt thành lệnh. |
 | `rulesText.ts`, `schedule.ts` | Câu mô tả luật, luật mẫu và hẹn giờ. |
 | `chart.ts`, `csv.ts`, `boards.ts`, `deviceText.ts`, `look.ts` | Tính biểu đồ, CSV, câu chữ board và thiết bị, vẻ ngoài thiết bị. |
+| `viewport.ts` | Trả các thanh cố định về chỗ cũ sau khi bàn phím iPhone đóng. |
 | `numberInput.ts` | Logic ô nhập số. |
 | `layout.ts` | Phòng và vị trí thiết bị, theo khung `45 55 470 322` của bản vẽ `docs/plan/plan.html`. |
 | `theme.ts`, `font.ts`, `motion.ts` | Giao diện, kiểu chữ và giảm chuyển động, nhớ theo trình duyệt. |
