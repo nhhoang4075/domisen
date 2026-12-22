@@ -55,7 +55,7 @@ export function App() {
       </header>
       <main className="page">
         {connection !== "open" && (
-          <div className="banner">
+          <div className="banner netbanner">
             <span className="pill warn" role="status">
               <i className="dot" aria-hidden />
               {connection === "connecting" ? "Đang nối máy chủ..." : "Mất kết nối máy chủ, đang nối lại"}
@@ -80,9 +80,8 @@ export function App() {
 }
 
 function Boards({ view, connection }: { view: HouseView; connection: Connection }) {
-  if (connection !== "open") return null;
   return (
-    <div className="boards" title="Tình trạng bo mạch">
+    <div className={`boards ${connection === "open" ? "" : "hide"}`} title="Tình trạng bo mạch">
       {Object.entries(BOARD_LABELS).map(([board, label]) => (
         <span key={board}>
           <i className={`dot ${boardOnline(view, board) ? "" : "off"}`} aria-hidden />

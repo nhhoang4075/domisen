@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
+import { useCached } from "../cache.ts";
 import { linePath, nearest, scales, stats, type Box, type Point } from "../chart.ts";
 import type { ClimatePoint } from "../shared.ts";
 import { PageHead, Panel, Seg, Tag } from "../ui.tsx";
@@ -32,11 +33,11 @@ interface Loaded<T> {
 const toPoints = (rows: ReadingPoint[]): Point[] => rows.map((r) => ({ t: Date.parse(r.at), v: r.value }));
 
 export function ClimateChart() {
-  const [minutes, setMinutes] = useState(60);
-  const [climate, setClimate] = useState<Loaded<ClimatePoint> | undefined>();
-  const [gas, setGas] = useState<Loaded<ReadingPoint> | undefined>();
-  const [light, setLight] = useState<Loaded<ReadingPoint> | undefined>();
-  const [rain, setRain] = useState<Loaded<ReadingPoint> | undefined>();
+  const [minutes = 60, setMinutes] = useCached<number>("chart:minutes");
+  const [climate, setClimate] = useCached<Loaded<ClimatePoint>>("chart:climate");
+  const [gas, setGas] = useCached<Loaded<ReadingPoint>>("chart:gas");
+  const [light, setLight] = useCached<Loaded<ReadingPoint>>("chart:light");
+  const [rain, setRain] = useCached<Loaded<ReadingPoint>>("chart:rain");
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
@@ -127,18 +128,19 @@ function ChartCard({ title, room, note, range, points, unit, decimals, color, lo
   return (
     <Panel title={title} tag={<Tag>{room}</Tag>}>
       {note && <p className="sub chartnote">{note}</p>}
-      {!points && <p className="sub">Đang tải...</p>}
-      {points && !s && <p className="sub">Chưa có số đo trong khoảng này.</p>}
-      {points && s && (
-        <>
-          <div className="stats">
-            <Stat label="Hiện tại" value={value(s.last)} />
-            <Stat label="Cao nhất" value={value(s.max)} />
-            <Stat label="Thấp nhất" value={value(s.min)} />
-            {baseline && <Stat label="Mức nền" value={value(s.median)} />}
-          </div>
-          <LineChart key={range} title={title} points={points} unit={unit} decimals={decimals} color={color} long={long} lines={lines} summary={`hiện tại ${value(s.last)}, cao nhất ${value(s.max)}, thấp nhất ${value(s.min)}`} />
-        </>
+      <div className="stats">
+        <Stat label="Hiện tại" value={s ? value(s.last) : "–"} />
+        <Stat label="Cao nhất" value={s ? value(s.max) : "–"} />
+        <Stat label="Thấp nhất" value={s ? value(s.min) : "–"} />
+        {baseline && <Stat label="Mức nền" value={s ? value(s.median) : "–"} />}
+      </div>
+      {points && s ? (
+        <LineChart key={range} title={title} points={points} unit={unit} decimals={decimals} color={color} long={long} lines={lines} summary={`hiện tại ${value(s.last)}, cao nhất ${value(s.max)}, thấp nhất ${value(s.min)}`} />
+      ) : (
+        <div className="chart blank">
+          <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} aria-hidden />
+          <p className="sub">{points ? "Chưa có số đo trong khoảng này." : "Đang tải..."}</p>
+        </div>
       )}
     </Panel>
   );

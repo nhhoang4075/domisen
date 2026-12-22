@@ -145,6 +145,7 @@
   --series-violet:#A892E8;
 }
 *{box-sizing:border-box;margin:0}
+html{scrollbar-gutter:stable}
 body{background:var(--bg);color:var(--text);font:14px/22px var(--font);-webkit-font-smoothing:antialiased;min-height:100vh}
 button,input,select{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
@@ -161,14 +162,14 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tab:hover{background:var(--hover);color:var(--text)}
 .tab[aria-current=page]{background:var(--accent-soft);color:var(--accent-soft-text)}
 .tools{display:flex;align-items:center;gap:2px}
-.boards{display:flex;gap:10px;padding:0 8px;font-size:12px;color:var(--muted)}
+.boards{display:flex;gap:10px;padding:0 8px;font-size:12px;color:var(--muted)}.boards.hide{visibility:hidden}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block;margin-right:5px}
 .dot.off{background:var(--danger)}
 .iconbtn{width:36px;height:36px;border-radius:99px;display:grid;place-items:center;color:var(--muted)}
 .iconbtn:hover{background:var(--hover);color:var(--text)}
 
 .page{max-width:1240px;width:calc(100% - 32px);margin:12px auto 64px}
-.banner{display:flex;justify-content:center;margin-bottom:12px}
+.banner{display:flex;justify-content:center;margin-bottom:12px}.banner.netbanner{position:fixed;left:8px;right:8px;top:calc(76px + env(safe-area-inset-top));z-index:120;pointer-events:none;animation:fade .2s .6s backwards}
 .stale{opacity:.5;pointer-events:none;filter:saturate(.6)}
 
 .tray{background:var(--tray);border-radius:var(--r-2xl);padding:8px}
@@ -245,7 +246,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 
 .stats{display:flex;gap:24px;flex-wrap:wrap;margin:4px 0 8px}
 .stat b{display:block;font:500 28px/36px var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--subtle)}
-.chart{position:relative;touch-action:none}.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart{position:relative;touch-action:none}.chart svg{width:100%;height:auto;display:block;overflow:visible}.chart.blank{touch-action:auto}.chart.blank p{position:absolute;inset:0;margin:0;display:grid;place-items:center}
 .stat b{animation:fade .6s ease-out}
 .chart .draw{stroke-dasharray:1;animation:draw .9s cubic-bezier(.65,0,.35,1)}.chart .area{animation:fade .9s ease-in}@keyframes draw{from{stroke-dashoffset:1}}@keyframes fade{from{opacity:0}}
 .chart .grid{stroke:var(--border);stroke-width:1}.chart .tick{font:11px var(--mono);fill:var(--subtle)}

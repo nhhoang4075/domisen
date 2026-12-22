@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, del, post, put } from "../api.ts";
+import { useCached } from "../cache.ts";
 import { ask } from "../confirm.ts";
 import { Icon } from "../icons.tsx";
 import { MODE_BUTTONS } from "../modes.ts";
@@ -74,8 +75,8 @@ export function ruleFlow(r: Pick<RuleInput, "conditions" | "actions">): { condit
 }
 
 export function RulesEditor() {
-  const [rules, setRules] = useState<UserRule[] | undefined>();
-  const [fields, setFields] = useState<FieldDevice[]>([]);
+  const [rules, setRules] = useCached<UserRule[]>("rules:user");
+  const [fields = [], setFields] = useCached<FieldDevice[]>("rules:fields");
   const [editing, setEditing] = useState<Editing | undefined>();
   const open = (rule: RuleInput, kind: Kind, switchable: boolean, id?: number) => setEditing({ id, rule: structuredClone(rule), kind, switchable });
 
@@ -118,7 +119,7 @@ export function RulesEditor() {
       <div className="grid2">
         <FixedRules />
         <Panel title="Của bạn" tag={rules && rules.length > 0 ? <Tag>{enabled}/{rules.length} đang bật</Tag> : undefined}>
-          {rules?.length === 0 && <p className="sub">Chưa có luật nào.</p>}
+          {!rules?.length && <p className="sub">{rules ? "Chưa có luật nào." : "Đang tải..."}</p>}
           <div className="rulelist">
             {rules?.map((r) => {
               const flow = ruleFlow(r);

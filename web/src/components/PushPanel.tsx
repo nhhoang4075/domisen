@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useCached } from "../cache.ts";
 import { notify, reportError } from "../notify.ts";
 import { currentPushEnv, currentSubscription, disablePush, enablePush, NoServiceWorkerError, pushSupport, sendTestPush, serverPushKey } from "../push.ts";
 import { Panel, Row, Switch } from "../ui.tsx";
@@ -23,7 +24,7 @@ const REASONS: Partial<Record<State["kind"], string>> = {
 };
 
 export function PushPanel() {
-  const [state, setState] = useState<State>({ kind: "checking" });
+  const [state = { kind: "checking" }, setState] = useCached<State>("push");
   const [busy, setBusy] = useState(false);
 
   const refresh = async () => {

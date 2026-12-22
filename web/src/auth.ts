@@ -1,3 +1,4 @@
+import { forgetAll } from "./cache.ts";
 const KEY = "domisen-token";
 
 export function getToken(): string {
@@ -26,6 +27,7 @@ export function onAccessLost(fn: Listener): () => void {
 
 export function lock(): void {
   setToken("");
+  forgetAll();
   for (const fn of [...lostListeners]) fn();
 }
 

@@ -14,6 +14,7 @@ Logic nằm trong hàm thuần để test không cần DOM; thành phần chỉ 
 | `confirm.ts`, `mode.ts`, `rain.ts` | Hỏi lại trước việc nguy hiểm. |
 | `pages.ts`, `route.ts` | Đường dẫn các tab (server cũng phục vụ đúng danh sách này) và chuyển tab trong trang. Link `#` cũ tự đổi sang path. |
 | `modes.ts`, `shortcut.ts` | Bốn chế độ (khớp `server/src/core/modes.ts`) và lối tắt `?mode=`. |
+| `cache.ts` | Dữ liệu của trang được giữ khi đổi tab, để tab mở ra đúng kích thước ngay. Khoá lại thì xoá. |
 | `listen.ts` | Một lượt nhận giọng nói. iOS hay không đánh dấu kết quả đã xong, nên 1,5 giây không có chữ mới thì coi là hết câu, và nút dừng chạy câu đã nghe. |
 | `voice.ts` | Câu nói tiếng Việt thành lệnh. |
 | `rulesText.ts`, `schedule.ts` | Câu mô tả luật, luật mẫu và hẹn giờ. |
