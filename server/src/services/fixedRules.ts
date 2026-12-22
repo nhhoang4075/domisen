@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { Command } from "../core/commands.ts";
 import type { Logger, Store } from "../core/ports.ts";
 import {
@@ -44,7 +45,7 @@ export class FixedRules implements Automation {
 
   async updateSettings(patch: unknown): Promise<SettingsResult> {
     const result = mergeRuleSettings(this.settings, patch);
-    if (!result.ok) return result;
+    if (!result.ok || isDeepStrictEqual(result.settings, this.settings)) return result;
     await this.deps.store.setSetting(RULE_SETTINGS_KEY, result.settings);
     this.settings = result.settings;
     if (!this.settings.autoLight.enabled) this.releaseLight();

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type { BunRequest, Server, ServerWebSocket } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
 import { Access, APP_PIN } from "./core/access.ts";
@@ -105,9 +106,11 @@ export function fixedRuleRoutes(rules: FixedRules, audit: Audit = silent) {
     "/api/settings/rules": {
       GET: () => json(rules.getSettings()),
       PUT: handle(async (req) => {
-        const result = await rules.updateSettings(await readJson(req));
+        const patch = await readJson(req);
+        const before = rules.getSettings();
+        const result = await rules.updateSettings(patch);
         if (!result.ok) return errorResponse(400, result.error);
-        await audit(req, "đổi cài đặt luật có sẵn");
+        if (!isDeepStrictEqual(before, result.settings)) await audit(req, "đổi cài đặt luật có sẵn");
         return json(result.settings);
       }),
     },
@@ -138,11 +141,12 @@ export function userRuleRoutes(rules: UserRules, audit: Audit = silent) {
       PUT: handle(async (req: BunRequest<"/api/rules/:id">) => {
         const id = idOf(req.params.id);
         if (id === undefined) return errorResponse(404, "không có luật này");
+        const body = await readJson(req);
         const before = rules.list().find((r) => r.id === id);
-        const result = await rules.update(id, await readJson(req));
+        const result = await rules.update(id, body);
         if (!result.ok) return errorResponse(result.notFound ? 404 : 400, result.error);
         const change = before && before.enabled !== result.rule.enabled ? (result.rule.enabled ? "bật" : "tắt") : "sửa";
-        await audit(req, `${change} luật "${result.rule.name}"`);
+        if (result.rule !== before) await audit(req, `${change} luật "${result.rule.name}"`);
         return json(result.rule);
       }),
       DELETE: handle(async (req: BunRequest<"/api/rules/:id">) => {
@@ -213,6 +217,8 @@ export function modeRoutes(modes: HomeModes, store: Store, audit: Audit = silent
         const name = typeof body?.name === "string" ? body.name.trim() : "";
         if (!CARD_UID.test(uid)) return errorResponse(400, "uid phải là chuỗi hex 4 đến 20 ký tự, ví dụ A3F2197C");
         if (name.length < 1 || name.length > 40) return errorResponse(400, "name phải từ 1 đến 40 ký tự");
+        const known = await store.findCard(uid);
+        if (known?.name === name) return json(known, 201);
         const card = await store.saveCard(uid, name);
         await audit(req, `thêm thẻ "${name}" (${uid})`);
         return json(card, 201);
@@ -357,7 +363,7 @@ export function sessionRoutes(sessions: Sessions, audit: Audit = silent) {
         const before = sessions.get(req.params.id)?.name;
         const session = await sessions.rename(req.params.id, name);
         if (!session) return errorResponse(404, "không có thiết bị này");
-        await audit(req, `đổi tên thiết bị "${before}" thành "${name}"`);
+        if (before !== name) await audit(req, `đổi tên thiết bị "${before}" thành "${name}"`);
         return json(view(session, actorOf(req).sessionId));
       }),
       DELETE: handle(async (req: BunRequest<"/api/sessions/:id">) => {

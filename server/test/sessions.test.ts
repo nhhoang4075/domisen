@@ -126,6 +126,17 @@ describe("sessions", () => {
     expect((await call(`/api/sessions/${list.sessions[0]!.id}`, { token, method: "PUT", body: { name: " " } })).status).toBe(400);
   });
 
+  test("saving what is already there changes nothing and is not logged", async () => {
+    const { signIn, call, sessions, messages } = start();
+    const token = await signIn(PHONE_KEY, IPHONE);
+    const id = sessions.list()[0]!.id;
+    expect((await call(`/api/sessions/${id}`, { token, method: "PUT", body: { name: " iPhone, Safari " } })).status).toBe(200);
+    await call("/api/cards", { token, body: { uid: "A3F2197C", name: "Khách" } });
+    await call("/api/cards", { token, body: { uid: "a3f2197c", name: "Khách" } });
+    expect(messages().filter((m) => m.includes("đổi tên thiết bị"))).toEqual([]);
+    expect(messages().filter((m) => m.includes("thêm thẻ"))).toHaveLength(1);
+  });
+
   test("sessions survive a restart", async () => {
     const { signIn, store, clock, log } = start();
     await signIn(PHONE_KEY, IPHONE);
