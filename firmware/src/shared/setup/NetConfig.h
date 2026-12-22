@@ -41,6 +41,7 @@ const char* netConfigErrorText(NetConfigError error);
 
 bool isMdnsName(const std::string& host);
 std::string mdnsLabel(const std::string& host);
+bool needsTls(const std::string& host);
 
 NetConfig effectiveNetConfig(const std::optional<NetConfig>& saved, const NetConfig& defaults);
 

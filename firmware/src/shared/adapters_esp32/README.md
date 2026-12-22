@@ -28,6 +28,7 @@ The only code that touches ESP32 hardware, WiFi and libraries. Pins and channels
 - Settings saved from the setup page override the defaults; without WiFi or broker the portal opens. New settings apply without reboot.
 - A clean `disconnect()` drops the last will, so the board publishes "offline" itself before changing settings.
 - `.local` hosts are resolved again before every attempt because the IP may have changed. Backoff grows up to 15 s.
+- TLS (`setup::needsTls`) trusts only the CA in `BrokerCa.h`. The certificate dates are not checked by this ESP32 core, so no clock sync is needed. The handshake can block up to 5 s when reconnecting over a bad link, and the gas rule waits during it.
 
 ## SetupPortal
 

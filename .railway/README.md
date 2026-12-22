@@ -7,7 +7,7 @@ The cloud copy of Domisen at <https://domisen.nguyenhuyhoang.work>, written as c
 | Service | Build | Role | Exposure |
 | --- | --- | --- | --- |
 | `server` | `server/Dockerfile` (context: repo root) | API, WebSocket and dashboard | `domisen.nguyenhuyhoang.work`, health check `/api/health` |
-| `mosquitto` | `broker/Dockerfile` | MQTT broker for the boards | private network only until it serves TLS |
+| `mosquitto` | `broker/Dockerfile` | MQTT broker for the boards | TCP proxy to port 8883 (TLS); `server` uses port 1883 on the private network |
 | `Postgres` | Railway template, not in `railway.ts` | Database; `server` runs its migrations on start | private network |
 
 All three run in Singapore (`asia-southeast1-eqsg3a`).
@@ -30,6 +30,7 @@ Set once in the dashboard and kept with `preserve()`:
 | Service | Variable | Value |
 | --- | --- | --- |
 | `mosquitto` | `MQTT_PASSWORD` | A long random password; the boards use the same one. |
+| `mosquitto` | `MQTT_TLS_CERT`, `MQTT_TLS_KEY` | Base64 of `broker/certs/server.pem` and `server-key.pem` (`broker/README.md`). Without them there is no TLS listener. |
 | `server` | `ACCESS_PIN` | 6 digits or more. The keypad accepts digits only, up to 12. |
 | `server` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional, for push notifications. Use a pair of its own, not the one of a laptop. |
 
@@ -44,7 +45,7 @@ Until `MQTT_PASSWORD` and `ACCESS_PIN` exist, both services refuse to start.
 
 ## Boards
 
-The broker has no public port yet, so boards cannot reach the cloud copy. Plain MQTT over the internet would send the password and the door commands unencrypted; a TCP proxy is added together with a TLS listener and TLS support in the firmware.
+The TCP proxy of `mosquitto` has a random host and port (dashboard, Networking). `mqtt.domisen.nguyenhuyhoang.work` is a CNAME (DNS only) to that host, and the certificate is issued for this name. To move a board to the cloud: flash firmware with TLS support, then enter in its setup page that name, the proxy port, user `domisen` and `MQTT_PASSWORD`. The board uses TLS by itself for any broker outside the home network and trusts only the Domisen CA.
 
 ## Checking
 

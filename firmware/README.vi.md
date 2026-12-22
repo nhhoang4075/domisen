@@ -34,7 +34,7 @@ Chép `include/domisen_config.example.h` thành `include/domisen_config.h` (git 
 | Tên | Ý nghĩa |
 | --- | --- |
 | `WIFI_SSID`, `WIFI_PASS` | Mạng mặc định, dùng khi board chưa lưu gì. |
-| `MQTT_HOST`, `MQTT_PORT` | Địa chỉ broker. Host là IP máy chạy Mosquitto (macOS: `ipconfig getifaddr en0`, Windows: `ipconfig`). |
+| `MQTT_HOST`, `MQTT_PORT` | Địa chỉ broker. Host là IP máy chạy Mosquitto (macOS: `ipconfig getifaddr en0`, Windows: `ipconfig`). Tên ở ngoài mạng nhà thì nối bằng TLS, xem `.railway/README.vi.md`. |
 | `MQTT_USER`, `MQTT_PASS` | Để trống nếu broker chưa bật mật khẩu. |
 | `SETUP_AP_PASS` | Mật khẩu WiFi cấu hình của board (`Domisen-guard`, `Domisen-comfort`), ít nhất 8 ký tự. Ngắn hơn thì WiFi cấu hình mở. Không khai báo thì mặc định là `domisen-setup`. |
 

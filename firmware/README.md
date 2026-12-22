@@ -36,7 +36,7 @@ Copy `include/domisen_config.example.h` to `include/domisen_config.h` (git-ignor
 | Name | Meaning |
 | --- | --- |
 | `WIFI_SSID`, `WIFI_PASS` | Default network, used while nothing is saved on the board. |
-| `MQTT_HOST`, `MQTT_PORT` | Broker address. The host is the IP of the machine running Mosquitto (macOS: `ipconfig getifaddr en0`, Windows: `ipconfig`). |
+| `MQTT_HOST`, `MQTT_PORT` | Broker address. The host is the IP of the machine running Mosquitto (macOS: `ipconfig getifaddr en0`, Windows: `ipconfig`). A name outside the home network is reached over TLS, see `.railway/README.md`. |
 | `MQTT_USER`, `MQTT_PASS` | Leave empty if the broker has no password. |
 | `SETUP_AP_PASS` | Password of the board's setup WiFi (`Domisen-guard`, `Domisen-comfort`), at least 8 characters. A shorter one leaves the setup WiFi open. Without the define the default is `domisen-setup`. |
 
