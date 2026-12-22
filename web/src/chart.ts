@@ -27,6 +27,15 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return ticks;
 }
 
+export function tickDecimals(ticks: number[]): number {
+  const step = (ticks[1] ?? 1) - (ticks[0] ?? 0);
+  return Math.max(0, Math.ceil(-Math.log10(step) - 1e-6));
+}
+
+export function timeTicks(t0: number, t1: number): number[] {
+  return t0 === t1 ? [t0] : [0, 1, 2, 3, 4].map((i) => t0 + ((t1 - t0) * i) / 4);
+}
+
 export function scales(points: Point[], box: Box, include: number[] = []) {
   const values = [...points.map((p) => p.v).filter((v): v is number => v !== null), ...include];
   const ticks = niceTicks(Math.min(...values), Math.max(...values));

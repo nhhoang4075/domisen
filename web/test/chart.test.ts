@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { linePath, nearest, niceTicks, scales } from "../src/chart.ts";
+import { linePath, nearest, niceTicks, scales, tickDecimals, timeTicks } from "../src/chart.ts";
 import { reconnectDelay } from "../src/useHouse.ts";
 
 describe("chart", () => {
@@ -34,4 +34,23 @@ describe("chart", () => {
 
 test("reconnects the WebSocket after 1, 2, 4, then at most 5 seconds", () => {
   expect([0, 1, 2, 3, 10].map(reconnectDelay)).toEqual([1000, 2000, 4000, 5000, 5000]);
+});
+
+describe("axis labels", () => {
+  test("tick labels stay distinct when the readings barely differ", () => {
+    for (const [min, max] of [[27.5, 27.5], [65, 65], [2310, 2310], [27.1, 27.4]] as const) {
+      const ticks = niceTicks(min, max);
+      const labels = ticks.map((v) => v.toFixed(tickDecimals(ticks)));
+      expect(new Set(labels).size).toBe(ticks.length);
+    }
+  });
+
+  test("whole steps need no decimals", () => {
+    expect(tickDecimals(niceTicks(400, 1200))).toBe(0);
+  });
+
+  test("five time labels over a span, one when every reading shares a time", () => {
+    expect(timeTicks(0, 400)).toEqual([0, 100, 200, 300, 400]);
+    expect(timeTicks(1000, 1000)).toEqual([1000]);
+  });
 });

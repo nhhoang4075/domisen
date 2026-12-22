@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.ts";
 import { useCached } from "../cache.ts";
-import { linePath, nearest, scales, stats, type Box, type Point } from "../chart.ts";
+import { linePath, nearest, scales, stats, tickDecimals, timeTicks, type Box, type Point } from "../chart.ts";
 import type { ClimatePoint } from "../shared.ts";
 import { PageHead, Panel, Seg, Tag } from "../ui.tsx";
 
@@ -164,7 +164,8 @@ function LineChart({ title, points, unit, decimals, color, long, lines, summary 
     const px = ((e.clientX - rect.left) / rect.width) * BOX.width;
     setHover(nearest(points, t0 + ((px - BOX.left) / (plotRight - BOX.left)) * (t1 - t0)));
   };
-  const xTicks = [0, 1, 2, 3, 4].map((i) => t0 + ((t1 - t0) * i) / 4);
+  const xTicks = timeTicks(t0, t1);
+  const yDecimals = tickDecimals(ticks);
   const firstValid = points.find((p) => p.v !== null);
   const lastValid = [...points].reverse().find((p) => p.v !== null);
   return (
@@ -174,18 +175,19 @@ function LineChart({ title, points, unit, decimals, color, long, lines, summary 
           <g key={v}>
             <line className="grid" x1={BOX.left} x2={plotRight} y1={y(v)} y2={y(v)} />
             <text className="tick" x={BOX.left - 8} y={y(v) + 4} textAnchor="end">
-              {fmt(v, 0)}
+              {fmt(v, yDecimals)}
               {unit === "°C" ? "°" : unit}
             </text>
           </g>
         ))}
         {xTicks.map((t, i) => (
-          <text key={i} className="tick" x={x(t)} y={BOX.height - 6} textAnchor={i === 0 ? "start" : i === 4 ? "end" : "middle"}>
-            {i === 4 && !long ? "Bây giờ" : formatTime(t, long)}
+          <text key={i} className="tick" x={x(t)} y={BOX.height - 6} textAnchor={xTicks.length === 1 ? "middle" : i === 0 ? "start" : i === xTicks.length - 1 ? "end" : "middle"}>
+            {i === xTicks.length - 1 && !long ? "Bây giờ" : formatTime(t, long)}
           </text>
         ))}
         {line && firstValid && lastValid && <path className="area" d={`${line}L${x(lastValid.t)},${baseY}L${x(firstValid.t)},${baseY}Z`} fill={color} opacity={0.1} />}
         <path className="draw" pathLength={1} d={line} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
+        {firstValid && firstValid === lastValid && <circle cx={x(firstValid.t)} cy={y(firstValid.v!)} r={4} fill={color} />}
         {lines.map((l) => (
           <g key={l.label}>
             <line x1={BOX.left} x2={plotRight} y1={y(l.value)} y2={y(l.value)} stroke={l.color} strokeWidth={1.5} strokeDasharray="5 4" />
