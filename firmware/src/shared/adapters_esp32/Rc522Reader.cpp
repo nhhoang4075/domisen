@@ -12,10 +12,10 @@ void Rc522Reader::begin() {
   mfrc_.PCD_Init();
   const byte version = mfrc_.PCD_ReadRegister(MFRC522::VersionReg);
   if (version == 0x91 || version == 0x92) {
-    Serial.printf("RC522 phản hồi, phiên bản chip 0x%02X\n", version);
+    Serial.printf("RC522 responding, chip version 0x%02X\n", version);
   } else {
     Serial.printf(
-        "RC522 không phản hồi (đọc được 0x%02X, chip thật trả 0x91 hoặc 0x92). Kiểm tra nguồn 3,3V và dây SPI: "
+        "RC522 not responding (read 0x%02X, a real chip returns 0x91 or 0x92). Check 3.3V power and SPI wiring: "
         "SS GPIO%d, SCK GPIO%d, MOSI GPIO%d, MISO GPIO%d\n",
         version, ssPin_, sckPin_, mosiPin_, misoPin_);
   }

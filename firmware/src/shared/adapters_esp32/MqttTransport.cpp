@@ -41,7 +41,7 @@ void MqttTransport::begin() {
     startWifi();
   } else {
     WiFi.mode(WIFI_STA);
-    Serial.println("[domisen] chưa có WiFi hoặc broker, mở WiFi cấu hình.");
+    Serial.println("[domisen] no WiFi or broker yet, opening the setup access point.");
   }
   lastOkMs_ = millis();
   lastRecoverMs_ = lastOkMs_;
@@ -71,7 +71,7 @@ void MqttTransport::applyConfig(const setup::NetConfig& config) {
   backoffMs_ = 1000;
   lastOkMs_ = millis();
   lastRecoverMs_ = lastOkMs_;
-  Serial.printf("[%s] đã lưu cấu hình mới, nối WiFi \"%s\" và broker %s:%u\n", config_.clientId.c_str(),
+  Serial.printf("[%s] new settings saved, joining WiFi \"%s\" and broker %s:%u\n", config_.clientId.c_str(),
                 config.wifiSsid.c_str(), config.host.c_str(), config.port);
 }
 
@@ -83,7 +83,7 @@ bool MqttTransport::resolveBroker() {
   if (ip == IPAddress()) return false;
   if (ip != brokerIp_) {
     brokerIp_ = ip;
-    Serial.printf("[%s] %s là %s\n", config_.clientId.c_str(), netCfg_.host.c_str(), ip.toString().c_str());
+    Serial.printf("[%s] %s is %s\n", config_.clientId.c_str(), netCfg_.host.c_str(), ip.toString().c_str());
   }
   mqtt_.setServer(ip, netCfg_.port);
   return true;
@@ -109,7 +109,7 @@ bool MqttTransport::connectBroker() {
 }
 
 void MqttTransport::recoverLink(unsigned long nowMs) {
-  Serial.printf("[%s] mất kết nối quá %lu giây, nối lại WiFi từ đầu\n", config_.clientId.c_str(),
+  Serial.printf("[%s] offline for over %lu s, restarting WiFi\n", config_.clientId.c_str(),
                 (nowMs - lastOkMs_) / 1000);
   mqtt_.disconnect();
   net_.stop();
@@ -156,10 +156,10 @@ void MqttTransport::loop() {
   const bool ok = connectBroker();
   const unsigned long tookMs = millis() - lastTry_;
   if (ok) {
-    Serial.printf("[%s] đã nối broker %s (mất %lu ms)\n", config_.clientId.c_str(), netCfg_.host.c_str(), tookMs);
+    Serial.printf("[%s] connected to broker %s (took %lu ms)\n", config_.clientId.c_str(), netCfg_.host.c_str(), tookMs);
   } else {
     backoffMs_ = std::min<unsigned long>(backoffMs_ * 2, 15000);
-    Serial.printf("[%s] chưa nối được broker (mã %d, chặn %lu ms), thử lại sau %lu ms\n", config_.clientId.c_str(),
+    Serial.printf("[%s] broker connection failed (code %d, blocked %lu ms), retrying in %lu ms\n", config_.clientId.c_str(),
                   mqtt_.state(), tookMs, backoffMs_);
   }
 }

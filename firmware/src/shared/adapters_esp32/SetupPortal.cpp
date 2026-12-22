@@ -36,7 +36,7 @@ void SetupPortal::start() {
   server_->onNotFound([this] { guarded(&SetupPortal::redirectToRoot); });
   server_->begin();
   running_ = true;
-  Serial.printf("[domisen] mở WiFi cấu hình \"%s\"%s, vào http://%s\n", ssid.c_str(), secured ? "" : " (không mật khẩu)",
+  Serial.printf("[domisen] setup access point \"%s\"%s open, visit http://%s\n", ssid.c_str(), secured ? "" : " (no password)",
                 WiFi.softAPIP().toString().c_str());
 }
 
@@ -49,7 +49,7 @@ void SetupPortal::stop() {
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
   running_ = false;
-  Serial.println("[domisen] đã tắt WiFi cấu hình");
+  Serial.println("[domisen] setup access point closed");
 }
 
 void SetupPortal::loop() {

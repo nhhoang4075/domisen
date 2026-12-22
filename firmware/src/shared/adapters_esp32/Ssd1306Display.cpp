@@ -18,7 +18,7 @@ void Ssd1306Display::begin() {
   Wire.begin(sdaPin_, sclPin_);
   Wire.beginTransmission(address_);
   if (Wire.endTransmission() != 0) {
-    Serial.printf("OLED không phản hồi ở địa chỉ 0x%02X (SDA GPIO%d, SCL GPIO%d), kiểm tra dây I2C\n", address_, sdaPin_,
+    Serial.printf("OLED not responding at 0x%02X (SDA GPIO%d, SCL GPIO%d), check the I2C wiring\n", address_, sdaPin_,
                   sclPin_);
     return;
   }
