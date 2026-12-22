@@ -79,3 +79,19 @@ test("a wrong password does not connect and reports the loss", async () => {
   expect(changes).not.toContain(true);
   await server.close();
 });
+
+test("retained messages are not lost when the handler is registered after connecting", async () => {
+  const board = connect(url, { username: "domisen", password: "bi-mat" });
+  await new Promise<void>((resolve) => board.on("connect", () => resolve()));
+  await board.publishAsync("domisen/bedroom/night-light/state", '{"on":true,"level":20}', { retain: true });
+
+  const server = MqttBroker.start({ url, username: "domisen", password: "bi-mat" }, new SilentLogger());
+  await waitFor(() => server.connected());
+  await Bun.sleep(100);
+  const got: string[] = [];
+  server.onMessage((t) => got.push(t));
+  await waitFor(() => got.includes("domisen/bedroom/night-light/state"), 1000);
+
+  await server.close();
+  await board.endAsync();
+});
