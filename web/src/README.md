@@ -19,14 +19,14 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 | `chart.ts`, `csv.ts`, `boards.ts`, `deviceText.ts`, `look.ts` | Chart maths, CSV, board and device wording, device appearance. |
 | `numberInput.ts` | Number field logic. |
 | `layout.ts` | Rooms and device positions, in the `45 55 470 322` view box of the plan in `docs/plan/plan.html`. |
-| `theme.ts`, `font.ts` | Theme and font, remembered per browser. |
+| `theme.ts`, `font.ts`, `motion.ts` | Theme, font and reduced motion, remembered per browser. |
 | `pwa.ts`, `push.ts` | Service worker registration and Web Push. |
-| `ui.tsx`, `tip.tsx`, `icons.tsx`, `logo.tsx`, `notify.ts`, `styles.css` | Shared pieces. The logo source is `design/logo/mark.svg`. |
+| `ui.tsx`, `tip.tsx`, `icons.tsx`, `logo.tsx`, `notify.ts`, `styles.css` | Shared pieces. The logo source is `design/logo/mark.svg`; the door icons follow Lucide (ISC). |
 
 ## Rules
 
 - **Auth:** a rejected token (expired or PIN changed) returns to the PIN screen. Blocked `localStorage` (private mode) keeps the token until reload. Browsers cannot set WebSocket headers, so the token goes in `?token=`.
-- **Stored preferences:** accessing `localStorage` can throw, so every access is wrapped; theme falls back to the system, font to Geist. `styles.css` reads `data-theme` and `data-font` on `<html>`.
+- **Stored preferences:** accessing `localStorage` can throw, so every access is wrapped; theme falls back to the system, font to Geist. `styles.css` reads `data-theme`, `data-font` and `data-motion` on `<html>`.
 - **Routing:** tabs use the URL hash; old Vietnamese hashes still work.
 - **Stale data:** after the socket drops the page is dimmed so old values are not trusted.
 - **Pending commands:** the board always answers with state or an error, so silence after the timeout means the command was lost. Each command warns once. It is marked before the request because a local board can answer first.

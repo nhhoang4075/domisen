@@ -2,7 +2,8 @@ import { getToken, lock } from "../auth.ts";
 import { chooseFont, FONT_LABELS, useFont, type FontChoice } from "../font.ts";
 import type { HouseView } from "../houseState.ts";
 import { Icon } from "../icons.tsx";
-import { PageHead, Panel, Row, Seg, Tag } from "../ui.tsx";
+import { chooseMotion, useMotion } from "../motion.ts";
+import { PageHead, Panel, Row, Seg, Switch, Tag } from "../ui.tsx";
 import { BoardsPanel } from "./BoardsPanel.tsx";
 import { CardsPanel, ExperimentPanel } from "./Cards.tsx";
 import { PushPanel } from "./PushPanel.tsx";
@@ -11,6 +12,11 @@ import { ThemeSwitch } from "./ThemeSwitch.tsx";
 function FontSwitch() {
   const font = useFont();
   return <Seg value={font} label="Kiểu chữ" options={(Object.keys(FONT_LABELS) as FontChoice[]).map((id) => ({ id, label: FONT_LABELS[id] }))} onChange={chooseFont} />;
+}
+
+function MotionSwitch() {
+  const motion = useMotion();
+  return <Switch on={motion === "reduced"} label="Giảm chuyển động" onChange={(on) => chooseMotion(on ? "reduced" : "auto")} />;
 }
 
 export function Settings({ view }: { view: HouseView }) {
@@ -28,8 +34,11 @@ export function Settings({ view }: { view: HouseView }) {
             <Row name="Màu giao diện">
               <ThemeSwitch />
             </Row>
-            <Row className="noline" name="Kiểu chữ">
+            <Row name="Kiểu chữ">
               <FontSwitch />
+            </Row>
+            <Row name="Giảm chuyển động">
+              <MotionSwitch />
             </Row>
           </Panel>
           <PushPanel />

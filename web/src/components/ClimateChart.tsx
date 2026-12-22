@@ -24,27 +24,32 @@ interface ReadingPoint {
   value: number | null;
 }
 
+interface Loaded<T> {
+  range: number;
+  rows: T[];
+}
+
 const toPoints = (rows: ReadingPoint[]): Point[] => rows.map((r) => ({ t: Date.parse(r.at), v: r.value }));
 
 export function ClimateChart() {
   const [minutes, setMinutes] = useState(60);
-  const [climate, setClimate] = useState<ClimatePoint[] | undefined>();
-  const [gas, setGas] = useState<ReadingPoint[] | undefined>();
-  const [light, setLight] = useState<ReadingPoint[] | undefined>();
-  const [rain, setRain] = useState<ReadingPoint[] | undefined>();
+  const [climate, setClimate] = useState<Loaded<ClimatePoint> | undefined>();
+  const [gas, setGas] = useState<Loaded<ReadingPoint> | undefined>();
+  const [light, setLight] = useState<Loaded<ReadingPoint> | undefined>();
+  const [rain, setRain] = useState<Loaded<ReadingPoint> | undefined>();
   const [error, setError] = useState<string | undefined>();
 
   useEffect(() => {
     let alive = true;
-    const run = <T,>(path: string, set: (v: T) => void) =>
-      api<T>(path)
-        .then((v) => alive && (set(v), setError(undefined)))
+    const run = <T,>(path: string, set: (v: Loaded<T>) => void) =>
+      api<T[]>(path)
+        .then((rows) => alive && (set({ range: minutes, rows }), setError(undefined)))
         .catch((e: Error) => alive && setError(e.message));
     const load = () => {
-      void run<ClimatePoint[]>(`/api/climate/history?minutes=${minutes}`, setClimate);
-      void run<ReadingPoint[]>(`/api/history?device=kitchen/gas&field=ppm_raw&minutes=${minutes}`, setGas);
-      void run<ReadingPoint[]>(`/api/history?device=living/light-sensor&field=light_raw&minutes=${minutes}`, setLight);
-      void run<ReadingPoint[]>(`/api/history?device=balcony/rain&field=rain_raw&minutes=${minutes}`, setRain);
+      void run<ClimatePoint>(`/api/climate/history?minutes=${minutes}`, setClimate);
+      void run<ReadingPoint>(`/api/history?device=kitchen/gas&field=ppm_raw&minutes=${minutes}`, setGas);
+      void run<ReadingPoint>(`/api/history?device=living/light-sensor&field=light_raw&minutes=${minutes}`, setLight);
+      void run<ReadingPoint>(`/api/history?device=balcony/rain&field=rain_raw&minutes=${minutes}`, setRain);
     };
     load();
     const t = setInterval(load, REFRESH_SECONDS * 1000);
@@ -55,8 +60,8 @@ export function ClimateChart() {
   }, [minutes]);
 
   const long = minutes > 1440;
-  const temp = (climate ?? []).map((p) => ({ t: Date.parse(p.at), v: p.temp }));
-  const humidity = (climate ?? []).map((p) => ({ t: Date.parse(p.at), v: p.humidity }));
+  const temp = (climate?.rows ?? []).map((p) => ({ t: Date.parse(p.at), v: p.temp }));
+  const humidity = (climate?.rows ?? []).map((p) => ({ t: Date.parse(p.at), v: p.humidity }));
   return (
     <>
       <PageHead title="Biểu đồ" sub={`Cập nhật mỗi ${REFRESH_SECONDS} giây`}>
@@ -64,14 +69,15 @@ export function ClimateChart() {
       </PageHead>
       {error && <p className="danger">{error}</p>}
       <div className="grid2">
-        <ChartCard title="Nhiệt độ" room="Phòng khách" points={climate && temp} unit="°C" decimals={1} color="var(--accent)" long={long} />
-        <ChartCard title="Độ ẩm" room="Phòng khách" points={climate && humidity} unit="%" decimals={0} color="var(--series-blue)" long={long} />
+        <ChartCard title="Nhiệt độ" room="Phòng khách" range={climate?.range} points={climate && temp} unit="°C" decimals={1} color="var(--accent)" long={long} />
+        <ChartCard title="Độ ẩm" room="Phòng khách" range={climate?.range} points={climate && humidity} unit="%" decimals={0} color="var(--series-blue)" long={long} />
       </div>
       <div className="grid2 second">
         <ChartCard
           title="Khí gas"
           room="Bếp"
-          points={gas && toPoints(gas)}
+          range={gas?.range}
+          points={gas && toPoints(gas.rows)}
           unit=""
           decimals={0}
           color="var(--warn)"
@@ -82,14 +88,15 @@ export function ClimateChart() {
             { value: GAS_ALARM_OFF, label: `Ngừng báo ${GAS_ALARM_OFF}`, color: "var(--control)" },
           ]}
         />
-        <ChartCard title="Ánh sáng" room="Phòng khách" points={light && toPoints(light)} unit="" decimals={0} color="var(--series-violet)" long={long} />
+        <ChartCard title="Ánh sáng" room="Phòng khách" range={light?.range} points={light && toPoints(light.rows)} unit="" decimals={0} color="var(--series-violet)" long={long} />
       </div>
       <div className="second">
         <ChartCard
           title="Mưa"
           room="Ban công"
           note="Số càng thấp càng ướt"
-          points={rain && toPoints(rain)}
+          range={rain?.range}
+          points={rain && toPoints(rain.rows)}
           unit=""
           decimals={0}
           color="var(--series-blue)"
@@ -114,7 +121,7 @@ interface Line {
 
 const fmt = (v: number, decimals: number) => v.toFixed(decimals).replace(".", ",");
 
-function ChartCard({ title, room, note, points, unit, decimals, color, long, lines = [], baseline }: { title: string; note?: string; room: string; points: Point[] | undefined; unit: string; decimals: number; color: string; long: boolean; lines?: Line[]; baseline?: boolean }) {
+function ChartCard({ title, room, note, range, points, unit, decimals, color, long, lines = [], baseline }: { title: string; note?: string; room: string; range: number | undefined; points: Point[] | undefined; unit: string; decimals: number; color: string; long: boolean; lines?: Line[]; baseline?: boolean }) {
   const s = points && stats(points);
   const value = (v: number) => `${fmt(v, decimals)}${unit}`;
   return (
@@ -130,7 +137,7 @@ function ChartCard({ title, room, note, points, unit, decimals, color, long, lin
             <Stat label="Thấp nhất" value={value(s.min)} />
             {baseline && <Stat label="Mức nền" value={value(s.median)} />}
           </div>
-          <LineChart title={title} points={points} unit={unit} decimals={decimals} color={color} long={long} lines={lines} summary={`hiện tại ${value(s.last)}, cao nhất ${value(s.max)}, thấp nhất ${value(s.min)}`} />
+          <LineChart key={range} title={title} points={points} unit={unit} decimals={decimals} color={color} long={long} lines={lines} summary={`hiện tại ${value(s.last)}, cao nhất ${value(s.max)}, thấp nhất ${value(s.min)}`} />
         </>
       )}
     </Panel>
@@ -139,7 +146,7 @@ function ChartCard({ title, room, note, points, unit, decimals, color, long, lin
 
 const Stat = ({ label, value }: { label: string; value: string }) => (
   <div className="stat">
-    <b>{value}</b>
+    <b key={value}>{value}</b>
     <span>{label}</span>
   </div>
 );
@@ -175,8 +182,8 @@ function LineChart({ title, points, unit, decimals, color, long, lines, summary 
             {i === 4 && !long ? "Bây giờ" : formatTime(t, long)}
           </text>
         ))}
-        {line && firstValid && lastValid && <path d={`${line}L${x(lastValid.t)},${baseY}L${x(firstValid.t)},${baseY}Z`} fill={color} opacity={0.1} />}
-        <path d={line} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
+        {line && firstValid && lastValid && <path className="area" d={`${line}L${x(lastValid.t)},${baseY}L${x(firstValid.t)},${baseY}Z`} fill={color} opacity={0.1} />}
+        <path className="draw" pathLength={1} d={line} fill="none" stroke={color} strokeWidth={2.4} strokeLinejoin="round" strokeLinecap="round" />
         {lines.map((l) => (
           <g key={l.label}>
             <line x1={BOX.left} x2={plotRight} y1={y(l.value)} y2={y(l.value)} stroke={l.color} strokeWidth={1.5} strokeDasharray="5 4" />
