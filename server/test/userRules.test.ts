@@ -62,11 +62,12 @@ describe("rule validation", () => {
     [{ ...hotFan, conditions: [{ type: "device", deviceId: "entrance/card-reader", field: "uid", op: "==", value: "A" }] }, "điều kiện 1: entrance/card-reader không dùng làm điều kiện được"],
     [{ ...hotFan, conditions: [{ type: "time", from: "22:00", to: "25:00" }] }, "điều kiện 1: from và to phải có dạng HH:MM, ví dụ 22:00"],
     [{ ...hotFan, conditions: [{ type: "mode", mode: "away" }] }, "cần ít nhất một điều kiện thiết bị hoặc giờ (chế độ dùng để lọc thêm)"],
+    [{ ...hotFan, conditions: [...hotFan.conditions, { type: "mode", mode: "away", op: ">" }] }, "điều kiện 2: op của chế độ phải là == hoặc !="],
     [{ ...hotFan, actions: [{ type: "command", deviceId: "living/fan", command: { level: 120 } }] }, "việc 1: level phải là số nguyên từ 0 đến 100"],
     [{ ...hotFan, actions: [{ type: "command", deviceId: "living/fan", command: { on: false }, delaySeconds: -1 }] }, "việc 1: delaySeconds phải là số nguyên từ 0 đến 86400"],
     [{ ...hotFan, actions: [{ type: "mode", mode: "party" }] }, "việc 1: mode phải là home, sleep, guest hoặc away"],
     [{ ...hotFan, actions: [{ type: "notify", message: "Nóng", severity: "loud" }] }, "việc 1: severity phải là info, warning hoặc alarm"],
-  ])("từ chối %#", (body, error) => {
+  ])("rejects %#", (body, error) => {
     expect(checkRule(body)).toEqual({ ok: false, error });
   });
 
@@ -203,6 +204,33 @@ describe("running rules", () => {
     await flush();
     const notice = store.events.find((e) => e.message === "Nhà đang rất nóng");
     expect(notice).toMatchObject({ kind: "rule-notify", severity: "warning" });
+  });
+
+  test("mode exclusion: dark turns the light on unless away or sleeping", async () => {
+    const { rules, send, modes, cmds, clock } = await setupRules();
+    await rules.add({
+      name: "Tối thì bật đèn ngủ",
+      conditions: [
+        { type: "device", deviceId: "living/light-sensor", field: "dark", op: "==", value: true },
+        { type: "mode", mode: "away", op: "!=" },
+        { type: "mode", mode: "sleep", op: "!=" },
+      ],
+      actions: [{ type: "command", deviceId: "bedroom/night-light", command: { on: true } }],
+    });
+    await modes.setMode("away", "web");
+    await flush();
+    const byRule = () => cmds("bedroom/night-light").filter((c) => JSON.stringify(c) === '{"on":true}').length;
+    await send("living/light-sensor", { dark: true });
+    expect(byRule()).toBe(0);
+
+    await modes.setMode("home", "web");
+    await flush();
+    expect(byRule()).toBe(1);
+
+    clock.advance(COOLDOWN_SECONDS * 1000 + 1);
+    await modes.setMode("guest", "web");
+    await flush();
+    expect(byRule()).toBe(1);
   });
 
   test("mode action: rain switches to sleep mode (trial example)", async () => {
