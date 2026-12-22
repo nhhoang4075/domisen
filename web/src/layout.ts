@@ -1,5 +1,5 @@
 // Bố cục nhà: phòng nào ở đâu trên mặt bằng, thiết bị nào thuộc phòng nào, tên ngắn của thiết bị.
-// Tọa độ theo khung nhìn "45 55 470 322" của HouseMap (bản vẽ gốc: docs/plan/ke-hoach.html).
+// Tọa độ theo khung nhìn "45 55 470 322" của HouseMap (bản vẽ gốc: docs/plan/plan.html).
 
 export interface RoomLayout {
   id: string;

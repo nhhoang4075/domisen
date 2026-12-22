@@ -8,11 +8,11 @@ Quy ước màu theo kế hoạch: đỏ là 5V, cam là 3,3V, đen là GND, xan
 
 ## guard (ESP32 A): lối vào, bếp, an ninh
 
-![Sơ đồ nối dây board guard](hinh/noi-day-guard.svg)
+![Sơ đồ nối dây board guard](images/wiring-guard.svg)
 
 ## comfort (ESP32 B): phòng khách, phòng ngủ, ban công
 
-![Sơ đồ nối dây board comfort](hinh/noi-day-comfort.svg)
+![Sơ đồ nối dây board comfort](images/wiring-comfort.svg)
 
 ## Điều cần kiểm tra trên board thật
 
@@ -25,7 +25,7 @@ Nếu nhóm đang cấp khác, sửa `gpio.md` trước (chủ dự án duyệt)
 ## Vẽ lại khi đổi chân
 
 ```bash
-python3 docs/hinh/ve_so_do_noi_day.py
+python3 docs/images/draw_wiring.py
 ```
 
 Script chỉ cần Python 3, không cần thư viện ngoài. Sửa bảng `BOARDS` ở đầu script cho khớp `gpio.md`, chạy lại, commit cả script và hai file SVG.

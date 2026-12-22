@@ -10,6 +10,8 @@ import type { Action, Condition, RuleInput, UserRule } from "../core/userRules.t
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
 
+const migrationId = (fileName: string): string => fileName.split("_")[0]!;
+
 export class PostgresStore implements Store {
   constructor(readonly sql: SQL) {}
 
@@ -25,11 +27,12 @@ export class PostgresStore implements Store {
       name text PRIMARY KEY,
       applied_at timestamptz NOT NULL DEFAULT now()
     )`;
-    const done = new Set((await this.sql`SELECT name FROM schema_migrations`).map((r: { name: string }) => r.name));
+    const rows = await this.sql`SELECT name FROM schema_migrations`;
+    const done = new Set(rows.map((r: { name: string }) => migrationId(r.name)));
     const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
     const applied: string[] = [];
     for (const name of files) {
-      if (done.has(name)) continue;
+      if (done.has(migrationId(name))) continue;
       const text = await Bun.file(join(MIGRATIONS_DIR, name)).text();
       await this.sql.begin(async (tx) => {
         await tx.unsafe(text);

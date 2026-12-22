@@ -1,7 +1,7 @@
 # Bảng gán chân GPIO
 
 Đây là nguồn sự thật khi viết firmware và khi đấu dây. Nếu đổi chân thì sửa file này trước, rồi mới sửa code.
-Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ngày 07/11/2026 (xem cuối file). Sơ đồ trực quan theo đúng thứ tự chân board mở rộng: `docs/so-do-noi-chan.html`.
+Bảng gốc lấy từ `docs/plan/plan.html`, đã được đổi chân ngày 07/11/2026 (xem cuối file). Sơ đồ trực quan theo đúng thứ tự chân board mở rộng: `docs/pinout.html`.
 
 ## guard (ESP32 A: cửa, bếp, an ninh)
 
@@ -44,7 +44,7 @@ Bảng gốc lấy từ `docs/plan/ke-hoach.html`, đã được đổi chân ng
 
 **16/12/2026, chủ dự án và Hoàng quyết định khi lắp mạch xong:** bỏ servo rèm (#14, GPIO13), vòng LED WS2812 (#15, GPIO33) và servo giàn phơi (#17, GPIO32) khỏi comfort. **21/12/2026, chủ dự án quyết định lắp lại servo giàn phơi (#17, GPIO32)**, nên giàn phơi được khôi phục ở firmware, server và web; rèm và WS2812 vẫn bỏ. Các chân GPIO13 và GPIO33 không còn dùng cho thiết bị đã bỏ; số thiết bị không đánh số lại. Các bảng đổi chân bên dưới là lịch sử, giữ nguyên.
 
-**07/11/2026, chủ dự án duyệt** (đề xuất trong `docs/so-do-noi-chan.html`). Mục tiêu: dây của cùng một thiết bị nằm sát nhau, đúng thứ tự chân trên module, ít bắt chéo, thiết bị cùng phòng nằm gần nhau. Với bảng cũ, guard có 11 chỗ dây bắt chéo, bảng mới còn 1 (SDA/SCL của OLED, do thứ tự chân module khác cổng I2C); comfort cả hai bảng đều 0.
+**07/11/2026, chủ dự án duyệt** (đề xuất trong `docs/pinout.html`). Mục tiêu: dây của cùng một thiết bị nằm sát nhau, đúng thứ tự chân trên module, ít bắt chéo, thiết bị cùng phòng nằm gần nhau. Với bảng cũ, guard có 11 chỗ dây bắt chéo, bảng mới còn 1 (SDA/SCL của OLED, do thứ tự chân module khác cổng I2C); comfort cả hai bảng đều 0.
 
 | Thiết bị | Board | Cũ | Mới | Lý do |
 |---|---|---|---|---|

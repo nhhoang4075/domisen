@@ -148,3 +148,10 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(left).toMatchObject({ id: a.id, conditions: input.conditions, actions: input.actions });
   });
 });
+
+test.skipIf(!TEST_URL)("a renamed migration file is not applied again", async () => {
+  const store = await freshPostgres();
+  opened.push(store);
+  await store.sql`UPDATE schema_migrations SET name = split_part(name, '_', 1) || '_previous_name.sql'`;
+  expect(await store.migrate()).toEqual([]);
+});

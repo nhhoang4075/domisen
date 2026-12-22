@@ -134,5 +134,5 @@
 <text x="40" y="1039" font-size="12" text-anchor="start" font-weight="normal" fill="#444">Đường thẳng cắt nhau mà không có chấm tròn là không nối. Chấm tròn trên thanh nguồn là chỗ nối.</text>
 <text x="40" y="1059" font-size="12" text-anchor="start" font-weight="normal" fill="#444">GND của adapter 5V, GND của ESP32 và GND của mọi module nối chung một chỗ. Gắn tụ 1000 µF ở cầu đấu 5V.</text>
 <text x="40" y="1079" font-size="12" text-anchor="start" font-weight="normal" fill="#444">Board mở rộng: jumper 3.3/5V để ở 3,3V. Servo, relay, buzzer, MQ-2: rút dây V khỏi đầu cắm 3 chân, nối riêng vào 5V adapter.</text>
-<text x="40" y="1099" font-size="12" text-anchor="start" font-weight="normal" fill="#b00020">Sinh tự động từ docs/hinh/ve_so_do_noi_day.py theo docs/gpio.md. Chưa đối chiếu với mạch thật: kiểm tra từng dây trước khi cấp điện.</text>
+<text x="40" y="1099" font-size="12" text-anchor="start" font-weight="normal" fill="#b00020">Sinh tự động từ docs/images/draw_wiring.py theo docs/gpio.md. Chưa đối chiếu với mạch thật: kiểm tra từng dây trước khi cấp điện.</text>
 </svg>

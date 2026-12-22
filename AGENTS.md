@@ -8,7 +8,7 @@ Domisen là mô hình nhà thông minh gồm 2 board ESP32 (`guard` và `comfort
 2. `docs/architecture.md`: **luật kiến trúc, bắt buộc**. Lõi thuần, thiết bị không biết phần cứng.
 3. `docs/mqtt-topics.md`: tên topic và nội dung tin của từng thiết bị. Đây là hợp đồng.
 4. `docs/gpio.md`: chân GPIO và cách đấu dây.
-5. `docs/giai-thich-code.html`: giải thích code và các linh kiện (mở bằng trình duyệt).
+5. `docs/code-walkthrough.html`: giải thích code và các linh kiện (mở bằng trình duyệt).
 6. `docs/server.md`: hành vi, API, WebSocket và bảng dữ liệu của server. Làm server thì đọc file này như `docs/architecture.md`.
 
 ## Luật không được phá

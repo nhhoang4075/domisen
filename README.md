@@ -9,7 +9,7 @@ guard   (ESP32 A: cửa, bếp)   ─┐
 comfort (ESP32 B: khách, ngủ) ─┘
 ```
 
-Sơ đồ đầy đủ, đường đi của lệnh và cảnh báo, cách chạy cả hệ thống: [`docs/he-thong.md`](docs/he-thong.md).
+Sơ đồ đầy đủ, đường đi của lệnh và cảnh báo, cách chạy cả hệ thống: [`docs/system.md`](docs/system.md).
 Chuẩn bị và kịch bản demo: [`docs/demo.md`](docs/demo.md).
 
 | Thư mục | Nội dung |
@@ -18,7 +18,7 @@ Chuẩn bị và kịch bản demo: [`docs/demo.md`](docs/demo.md).
 | `broker/` | Cấu hình Mosquitto (có mật khẩu), chạy giống nhau trên Mac và Windows |
 | `server/` | Bun + PostgreSQL: nhận MQTT, lưu số đo và nhật ký, API và WebSocket cho web. Cách chạy: [`server/README.md`](server/README.md) |
 | `web/` | Dashboard React, server phục vụ ở <http://localhost:3000>. Xem [`web/README.md`](web/README.md) |
-| `docs/` | Bảng GPIO, quy ước MQTT, kiến trúc firmware, tổng quan hệ thống ([`docs/he-thong.md`](docs/he-thong.md)), server ([`docs/server.md`](docs/server.md)), demo ([`docs/demo.md`](docs/demo.md)), kế hoạch. Mở `docs/giai-thich-code.html` bằng trình duyệt để xem giải thích code bằng hình |
+| `docs/` | Bảng GPIO, quy ước MQTT, kiến trúc firmware, tổng quan hệ thống ([`docs/system.md`](docs/system.md)), server ([`docs/server.md`](docs/server.md)), demo ([`docs/demo.md`](docs/demo.md)), kế hoạch. Mở `docs/code-walkthrough.html` bằng trình duyệt để xem giải thích code bằng hình |
 
 ## Tên board
 
@@ -54,7 +54,7 @@ Nó không phải broker: Mosquitto chuyển tin, MQTTX chỉ là một "ngườ
 Tạo kết nối với Host `localhost` (máy khác trong nhóm dùng IP máy chạy broker), Port `1883`, Username `domisen`,
 Password do người chạy broker đặt, SSL tắt. **Đừng dùng broker `broker.emqx.io` mà MQTTX điền sẵn**, đó là broker công cộng.
 Subscribe `domisen/#` để nghe, gửi lệnh bằng ô ở dưới cùng, **để Retain tắt** khi gửi lệnh.
-Hướng dẫn đầy đủ kèm các thử nghiệm: tab MQTTX của [`docs/giai-thich-code.html`](docs/giai-thich-code.html).
+Hướng dẫn đầy đủ kèm các thử nghiệm: tab MQTTX của [`docs/code-walkthrough.html`](docs/code-walkthrough.html).
 
 ### Xem tin nhắn không cần giao diện
 

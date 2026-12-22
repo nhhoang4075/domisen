@@ -4,9 +4,9 @@
 Nguồn sự thật là docs/gpio.md. Đổi chân ở gpio.md thì sửa bảng DEVICES dưới đây cho khớp,
 rồi chạy lại (chỉ cần Python 3, không cần thư viện ngoài):
 
-    python3 docs/hinh/ve_so_do_noi_day.py
+    python3 docs/images/draw_wiring.py
 
-Ra hai file docs/hinh/noi-day-guard.svg và docs/hinh/noi-day-comfort.svg.
+Ra hai file docs/images/wiring-guard.svg và docs/images/wiring-comfort.svg.
 Quy ước màu dây theo kế hoạch: đỏ là 5V, cam là 3,3V, đen là GND, màu khác là tín hiệu.
 """
 
@@ -150,7 +150,7 @@ def draw(board: str) -> str:
                                 "Gắn tụ 1000 µF ở cầu đấu 5V.", 12, fill="#444"),
         text(40, legend_y + 40, "Board mở rộng: jumper 3.3/5V để ở 3,3V. Servo, relay, buzzer, MQ-2: "
                                 "rút dây V khỏi đầu cắm 3 chân, nối riêng vào 5V adapter.", 12, fill="#444"),
-        text(40, legend_y + 60, "Sinh tự động từ docs/hinh/ve_so_do_noi_day.py theo docs/gpio.md. "
+        text(40, legend_y + 60, "Sinh tự động từ docs/images/draw_wiring.py theo docs/gpio.md. "
                                 "Chưa đối chiếu với mạch thật: kiểm tra từng dây trước khi cấp điện.", 12, fill="#b00020"),
     ]
     head = [
@@ -165,7 +165,7 @@ def draw(board: str) -> str:
 
 def main() -> None:
     for board in BOARDS:
-        path = OUT / f"noi-day-{board}.svg"
+        path = OUT / f"wiring-{board}.svg"
         path.write_text(draw(board), encoding="utf-8")
         print(f"Đã ghi {path.relative_to(OUT.parent.parent)}")
 
