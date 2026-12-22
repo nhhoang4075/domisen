@@ -24,6 +24,11 @@
 
 using namespace domisen;
 
+// Mật khẩu WiFi cấu hình (tối thiểu 8 ký tự), đặt SETUP_AP_PASS trong domisen_config.h để đổi.
+#ifndef SETUP_AP_PASS
+#define SETUP_AP_PASS "domisen-setup"
+#endif
+
 static const char* NODE = "guard";
 
 static adapters::esp32::MqttTransport transport({
@@ -36,6 +41,7 @@ static adapters::esp32::MqttTransport transport({
     .user = MQTT_USER,
     .pass = MQTT_PASS,
     .willTopic = protocol::nodeStatusTopic(NODE),
+    .setupApPass = SETUP_AP_PASS,
 });
 static adapters::esp32::ArduinoClock clock_;
 

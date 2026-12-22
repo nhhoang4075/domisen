@@ -11,3 +11,6 @@
 // Để trống nếu broker chưa bật mật khẩu
 #define MQTT_USER ""
 #define MQTT_PASS ""
+
+// Mật khẩu WiFi cấu hình của board (WiFi Domisen-guard, Domisen-comfort), tối thiểu 8 ký tự.
+#define SETUP_AP_PASS "mat-khau-wifi-cau-hinh"

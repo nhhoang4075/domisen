@@ -12,7 +12,8 @@ Code dùng chung nằm trong `src/shared/`, điểm vào của từng board nằ
 | `shared/core` | Luật thuần (độ sáng, gamma, chuyển trạng thái đèn) và **port**: `Transport`, `PwmOutput`, `Clock`, `ClimateSensor`, `DigitalOutput`, `DigitalInput`, `AnalogInput`, `TextDisplay`, `CardReader` | Chỉ thư viện chuẩn C++ |
 | `shared/protocol` | Tên topic, mã hóa và giải mã JSON của lệnh, trạng thái, lỗi | ArduinoJson, thư viện chuẩn |
 | `shared/services` | `Hub` (đăng ký thiết bị, chuyển lệnh, báo trạng thái, nhịp uptime), `Device`, `DimmableLight`, `SpeedFan`, `ClimateDevice`, `SwitchDevice`, `BinarySensorDevice`, `GasSensorDevice`, `GasSafety`, `LightSensorDevice`, `PositionDevice`, `DisplayDevice`, `CardReaderDevice`, nhận port qua constructor | `shared/core`, `shared/protocol` |
-| `shared/adapters_esp32` | Cài đặt port bằng phần cứng thật: `MqttTransport` (WiFi + PubSubClient), `Esp32Pwm`, `ArduinoClock`, `Dht22Sensor` (thư viện DHT của Adafruit), `Esp32DigitalOut`, `Esp32DigitalIn`, `Esp32AnalogIn`, `Esp32ToneOutput`, `Ssd1306Display`, `Rc522Reader` | `shared/core`, Arduino, PubSubClient |
+| `shared/setup` | Cấu hình mạng không cần nạp lại firmware: `NetConfig` (kiểm tra WiFi, broker, đọc form, giữ mật khẩu cũ), `SetupPage` (điền dữ liệu vào các file HTML trong `shared/setup/web/`), `SetupPortalPolicy` (khi nào mở, đóng WiFi cấu hình), cổng `NetConfigStore`. Thuần, được dùng chữ "WiFi" nhưng không dính thư viện phần cứng | không |
+| `shared/adapters_esp32` | Cài đặt port bằng phần cứng thật: `MqttTransport` (WiFi + PubSubClient + dò tên `.local` qua mDNS), `SetupPortal` (WiFi cấu hình, trang web, DNS bắt cổng), `NvsNetConfigStore` (lưu flash), `Esp32Pwm`, `ArduinoClock`, `Dht22Sensor` (thư viện DHT của Adafruit), `Esp32DigitalOut`, `Esp32DigitalIn`, `Esp32AnalogIn`, `Esp32ToneOutput`, `Ssd1306Display`, `Rc522Reader` | `shared/core`, Arduino, PubSubClient |
 | `shared/adapters_fake` | Bản giả để test trên laptop: `FakeTransport`, `FakePwm`, `FakeClock`, `FakeClimateSensor`, `FakeDigitalOutput`, `FakeDigitalInput`, `FakeAnalogInput`, `FakeTextDisplay`, `FakeCardReader` | `shared/core` |
 | `guard/`, `comfort/` | Chỉ **lắp ráp**: tạo adapter, tạo thiết bị, đưa vào `Hub` | Tất cả |
 
@@ -98,3 +99,14 @@ pio test -e native        # test lõi, protocol, services, contract trên laptop
 pio run                   # biên dịch cả hai board
 tools/check-purity.sh     # lõi không dính phần cứng
 ```
+
+## Cấu hình WiFi và broker ngay trên board
+
+Board nhớ WiFi và broker trong flash (NVS). Flash chưa có gì thì dùng mặc định trong `domisen_config.h`.
+
+- **Giao diện trang cấu hình** là file thường trong `firmware/src/shared/setup/web/`: `setup.html`, `saved.html`, `page.css`, `favicon.svg`. Sửa giao diện là sửa các file này, mở thẳng `setup.html` bằng trình duyệt để xem khung. Chỗ `{{tên}}` trong HTML do `SetupPage.cpp` điền lúc chạy (giá trị từ ngoài luôn qua `htmlEscape`, và chữ `{{...}}` trong tên WiFi không bị điền lại). Trước mỗi lần build, `firmware/tools/embed_web.py` gộp CSS và favicon vào HTML, bỏ chú thích rồi chuyển thành chuỗi C++ (`domisen_web.h` trong thư mục build, không nằm trong git), nên trang đi cùng firmware trong một lần nạp, không cần nạp thêm hệ thống file.
+- **Khi nào mở WiFi cấu hình:** board chưa có WiFi hoặc broker nào, mất WiFi liên tục 1 phút, hoặc giữ nút BOOT (GPIO0) 3 giây. Luật nằm ở `shared/setup/SetupPortalPolicy` và có test native.
+- **Cách dùng:** nối điện thoại vào WiFi `Domisen-guard` hoặc `Domisen-comfort` (mật khẩu mặc định `domisen-setup`, đổi bằng `SETUP_AP_PASS` trong `domisen_config.h`). Trang cấu hình tự mở, nếu không thì vào `http://192.168.4.1`. Chọn WiFi, nhập broker, bấm Lưu: board nối ngay, không khởi động lại, nên guard không phải làm nóng lại cảm biến gas.
+- **Broker dạng `my-device.local`:** board dò IP qua mDNS mỗi lần thử nối, nên IP máy đổi thì không phải cấu hình lại.
+- **Mật khẩu đã lưu không hiện lại trên trang.** Để trống ô mật khẩu là giữ mật khẩu cũ nếu tên WiFi hoặc tên đăng nhập MQTT không đổi.
+- **Hạn chế:** mật khẩu lưu trong flash dạng chữ thường, như `domisen_config.h`. Mở WiFi cấu hình không dừng thiết bị nào, quy tắc gas của guard vẫn chạy.

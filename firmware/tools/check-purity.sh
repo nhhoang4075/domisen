@@ -10,5 +10,7 @@ check src/shared/core 'Arduino\.h|WiFi|PubSubClient|ArduinoJson|<shared/(adapter
 check src/shared/protocol 'Arduino\.h|WiFi|PubSubClient|<shared/(adapters_esp32|adapters_fake|services)/'
 check src/shared/services 'Arduino\.h|WiFi|PubSubClient|ArduinoJson|<shared/(adapters_esp32|adapters_fake)/'
 check src/shared/adapters_fake 'Arduino\.h|WiFi|PubSubClient|ArduinoJson|<shared/adapters_esp32/'
+# Cấu hình mạng và trang cấu hình: nói về WiFi nên được dùng chữ "WiFi", nhưng không được dính thư viện phần cứng hay adapter.
+check src/shared/setup 'Arduino\.h|WiFi\.h|WiFiClient|WiFiUDP|WebServer|DNSServer|Preferences|ESPmDNS|PubSubClient|ArduinoJson|<shared/(adapters_esp32|adapters_fake|services|protocol)/'
 [ $bad -eq 0 ] && echo "Lõi thuần, không vi phạm."
 exit $bad

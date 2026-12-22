@@ -40,6 +40,8 @@ Nếu chỉ có mức cơ bản: bỏ các bước 1:30, 3:00, 3:45, còn khoả
 
 ## Khi có sự cố
 
+- **Đổi mạng hoặc IP máy chạy broker mà không muốn nạp lại board:** giữ nút BOOT trên board 3 giây, nối điện thoại vào WiFi `Domisen-guard` (hoặc `Domisen-comfort`), điền WiFi và broker trên trang hiện ra, bấm Lưu. Chi tiết ở `docs/architecture.md`, mục "Cấu hình WiFi và broker ngay trên board".
+
 | Thấy | Làm |
 |---|---|
 | Dải vàng "Board ... mất kết nối" | Kiểm tra board có điện và cùng WiFi; đợi board tự nối lại |
