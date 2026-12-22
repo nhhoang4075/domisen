@@ -21,4 +21,4 @@ void GasSafety::onAlarmChange(bool alarm) {
   }
 }
 
-}  // namespace domisen::services
+}

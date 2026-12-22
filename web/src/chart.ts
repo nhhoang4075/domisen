@@ -1,5 +1,3 @@
-// Tính toán cho biểu đồ đường (thuần, test được): thang đo, vạch chia, đường SVG, điểm gần con trỏ.
-
 export interface Point {
   t: number;
   v: number | null;
@@ -14,7 +12,6 @@ export interface Box {
   bottom: number;
 }
 
-/** Vạch chia "đẹp" (bước 1, 2, 5 × 10^n) bao trọn [min, max]. */
 export function niceTicks(min: number, max: number, count = 4): number[] {
   if (min === max) {
     min -= 1;
@@ -30,7 +27,6 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   return ticks;
 }
 
-/** `include`: những giá trị phải nằm trong khung (ví dụ vạch ngưỡng báo động), dù số đo chưa chạm tới. */
 export function scales(points: Point[], box: Box, include: number[] = []) {
   const values = [...points.map((p) => p.v).filter((v): v is number => v !== null), ...include];
   const ticks = niceTicks(Math.min(...values), Math.max(...values));
@@ -45,7 +41,6 @@ export function scales(points: Point[], box: Box, include: number[] = []) {
   return { x, y, ticks, t0, t1 };
 }
 
-/** Đường SVG; điểm null (cảm biến lỗi) làm đứt đường thay vì nối qua. */
 export function linePath(points: Point[], x: (t: number) => number, y: (v: number) => number): string {
   let d = "";
   let pen = false;
@@ -60,7 +55,6 @@ export function linePath(points: Point[], x: (t: number) => number, y: (v: numbe
   return d;
 }
 
-/** Điểm có giá trị gần thời điểm t nhất (cho tooltip khi rê chuột). */
 export function nearest(points: Point[], t: number): Point | undefined {
   let best: Point | undefined;
   for (const p of points) {
@@ -77,7 +71,6 @@ export interface Stats {
   median: number;
 }
 
-/** Số đo mới nhất, lớn nhất, nhỏ nhất, trung vị (bỏ điểm lỗi). Không có số đo nào thì undefined. */
 export function stats(points: Point[]): Stats | undefined {
   const values = points.filter((p) => p.v !== null);
   if (values.length === 0) return undefined;

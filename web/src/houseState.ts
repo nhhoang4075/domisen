@@ -1,8 +1,5 @@
-// Trạng thái nhà phía web, dựng từ các tin WebSocket của server. Hàm thuần để test được.
-
 import type { Alert, DeviceSnapshot, HouseEvent, NodeSnapshot, ServerMessage } from "./shared.ts";
 
-/** Giữ bấy nhiêu dòng nhật ký mới nhất trên web. */
 export const MAX_EVENTS = 200;
 
 export interface LastCard {
@@ -17,7 +14,6 @@ export interface HouseView {
   nodes: Record<string, NodeSnapshot>;
   alerts: Alert[];
   mode: string;
-  /** Mới nhất trước. */
   events: HouseEvent[];
   lastCard: LastCard | null;
 }
@@ -43,14 +39,12 @@ export function applyMessage(view: HouseView, message: ServerMessage): HouseView
   }
 }
 
-/** Gộp nhật ký, bỏ dòng trùng id, mới nhất trước, giữ tối đa MAX_EVENTS dòng. */
 export function mergeEvents(current: HouseEvent[], incoming: HouseEvent[]): HouseEvent[] {
   const byId = new Map<number, HouseEvent>();
   for (const e of [...current, ...incoming]) byId.set(e.id, e);
   return [...byId.values()].sort((a, b) => b.id - a.id).slice(0, MAX_EVENTS);
 }
 
-/** Board của thiết bị đang mất kết nối thì giao diện làm mờ và khóa nút. */
 export function boardOnline(view: HouseView, board: string): boolean {
   return view.nodes[board]?.status === "online";
 }

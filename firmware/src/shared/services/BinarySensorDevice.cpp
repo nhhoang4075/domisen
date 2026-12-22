@@ -42,4 +42,4 @@ std::string BinarySensorDevice::stateJson() const {
   return protocol::encodeBinarySensorState(key_, state_);
 }
 
-}  // namespace domisen::services
+}

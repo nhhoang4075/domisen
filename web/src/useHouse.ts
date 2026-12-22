@@ -1,5 +1,3 @@
-// Nối WebSocket /ws của server, giữ trạng thái nhà luôn mới. Mất kết nối thì tự nối lại.
-
 import { useEffect, useReducer, useState } from "react";
 import { api } from "./api.ts";
 import { wsQuery } from "./auth.ts";
@@ -11,7 +9,6 @@ import type { HouseEvent, ServerMessage } from "./shared.ts";
 
 export type Connection = "connecting" | "open" | "closed";
 
-/** Chờ bấy nhiêu mili giây trước lần nối lại thứ n (1, 2, 4, rồi 5 giây). */
 export const reconnectDelay = (attempt: number) => Math.min(5000, 1000 * 2 ** attempt);
 
 type Action = { kind: "message"; message: ServerMessage } | { kind: "history"; events: HouseEvent[] };
@@ -21,7 +18,6 @@ function reducer(view: HouseView, action: Action): HouseView {
   return applyMessage(view, action.message);
 }
 
-/** Việc phụ khi có tin mới: gỡ lệnh đang chờ, hiện thông báo cho tin người dùng cần biết ngay. */
 export function reactTo(message: ServerMessage): void {
   trackRain(message);
   if (message.type === "device") settlePending(message.deviceId);
@@ -29,7 +25,6 @@ export function reactTo(message: ServerMessage): void {
   const event = message.event;
   if (event.kind === "rule-notify") notify(event.message, event.severity);
   if (event.kind === "device-error") {
-    // Board từ chối lệnh, ví dụ tắt quạt hút khi đang có gas: báo lý do và thôi chờ.
     if (event.deviceId) settlePending(event.deviceId);
     notify(event.message, "warning");
   }

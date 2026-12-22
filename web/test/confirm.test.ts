@@ -1,22 +1,22 @@
 import { describe, expect, test } from "bun:test";
 import { ask, commandConfirm, modeConfirm, onQuestion, splitQuestion, type Question } from "../src/confirm.ts";
 
-describe("hỏi lại trước việc khó rút lại", () => {
-  test("mở cửa chính thì hỏi, đóng cửa và thiết bị khác thì không", () => {
+describe("confirmation before risky actions", () => {
+  test("opening the door asks, closing it and other devices do not", () => {
     expect(commandConfirm("entrance/door", { position: "open" })).toContain("Mở cửa chính");
     expect(commandConfirm("entrance/door", { position: "closed" })).toBeNull();
     expect(commandConfirm("kitchen/exhaust-fan", { on: true })).toBeNull();
     expect(commandConfirm("living/fan", { on: true })).toBeNull();
   });
 
-  test("đưa giàn phơi ra lúc đang mưa thì hỏi; thu vào hoặc trời không mưa thì không", () => {
+  test("extending the clothesline in rain asks; pulling in or dry weather does not", () => {
     expect(commandConfirm("balcony/clothesline", { position: "out" }, true)).toContain("Trời đang mưa");
     expect(commandConfirm("balcony/clothesline", { position: "out" }, false)).toBeNull();
     expect(commandConfirm("balcony/clothesline", { position: "in" }, true)).toBeNull();
     expect(commandConfirm("living/fan", { on: true }, true)).toBeNull();
   });
 
-  test("Về nhà mở cửa nên luôn hỏi; từ Vắng nhà thì nói rõ là tắt chống trộm", () => {
+  test(`"home" opens the door so it always asks; from away it says it disarms`, () => {
     expect(modeConfirm("sleep", "home")).toContain("mở cửa chính");
     expect(modeConfirm(undefined, "home")).toContain("mở cửa chính");
     const fromAway = modeConfirm("away", "home");
@@ -24,7 +24,7 @@ describe("hỏi lại trước việc khó rút lại", () => {
     expect(fromAway).toContain("mở cửa chính");
   });
 
-  test("rời Vắng nhà sang chế độ khác thì hỏi; các trường hợp còn lại không hỏi", () => {
+  test("leaving away for another mode asks; other changes do not", () => {
     expect(modeConfirm("away", "sleep")).toContain("tắt chống trộm");
     expect(modeConfirm("away", "guest")).toContain("tắt chống trộm");
     expect(modeConfirm("home", "away")).toBeNull();
@@ -33,12 +33,12 @@ describe("hỏi lại trước việc khó rút lại", () => {
     expect(modeConfirm("away", "away")).toBeNull();
   });
 
-  test("không có câu hỏi thì coi như đồng ý; ngoài trình duyệt cũng vậy", async () => {
+  test("no question means yes, outside a browser too", async () => {
     expect(await ask(null)).toBe(true);
     expect(await ask("Mở cửa chính?")).toBe(true);
   });
 
-  test("có popup thì chờ người bấm, và trả đúng câu trả lời", async () => {
+  test("with a dialog, waits for the user and returns the answer", async () => {
     let shown: Question | null = null;
     const stop = onQuestion((q) => (shown = q));
     try {
@@ -52,7 +52,7 @@ describe("hỏi lại trước việc khó rút lại", () => {
     }
   });
 
-  test("hỏi câu mới khi câu cũ chưa trả lời thì câu cũ coi như Hủy", async () => {
+  test("a new question cancels the unanswered one", async () => {
     let shown: Question | null = null;
     const stop = onQuestion((q) => (shown = q));
     try {
@@ -66,7 +66,7 @@ describe("hỏi lại trước việc khó rút lại", () => {
     }
   });
 
-  test("tách câu hỏi thành tiêu đề và phần giải thích", () => {
+  test("splits a question into title and explanation", () => {
     expect(splitQuestion("Mở cửa chính? Cửa sẽ tự đóng sau 10 giây.")).toEqual(["Mở cửa chính?", "Cửa sẽ tự đóng sau 10 giây."]);
     expect(splitQuestion("Xoá luật này?")).toEqual(["Xoá luật này?", ""]);
   });

@@ -1,4 +1,3 @@
-// Dựng HTML của các ô thiết bị (không cần trình duyệt) để chắc mọi loại thiết bị hiện được, kể cả khi thiếu số đo.
 import { describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { DeviceCard } from "../src/components/DeviceCard.tsx";
@@ -15,8 +14,8 @@ const SAMPLE: Record<string, Record<string, unknown>> = {
   "card-reader": { uid: "A3F2197C" },
 };
 
-describe("ô thiết bị", () => {
-  test.each(DEVICES.map((d) => [d.id, d] as const))("%s: có số đo, chưa có số đo, board mất kết nối", (_id, device) => {
+describe("device tile", () => {
+  test.each(DEVICES.map((d) => [d.id, d] as const))("%s: with a reading, without one, board lost", (_id, device) => {
     const state = device.kind === "binary" ? { [device.field!]: true } : SAMPLE[device.kind]!;
     const html = renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online />);
     expect(html).toContain(`aria-label="${device.label}"`);
@@ -24,7 +23,7 @@ describe("ô thiết bị", () => {
     expect(renderToString(<DeviceCard device={device} snapshot={{ state, at: "t" }} online={false} />)).toContain("Không có tín hiệu");
   });
 
-  test("cảm biến lỗi (null) hiện chữ lỗi, gas hiện cảnh báo", () => {
+  test("a failed sensor (null) shows an error, gas shows a warning", () => {
     const climate = DEVICES.find((d) => d.id === "living/climate")!;
     expect(renderToString(<DeviceCard device={climate} snapshot={{ state: SAMPLE.climate!, at: "t" }} online />)).toContain("lỗi cảm biến");
     const gas = DEVICES.find((d) => d.id === "kitchen/gas")!;
@@ -32,10 +31,10 @@ describe("ô thiết bị", () => {
   });
 });
 
-describe("cảm biến mưa", () => {
+describe("rain sensor", () => {
   const rain = DEVICES.find((d) => d.id === "balcony/rain")!;
 
-  test("hiện số đo cùng nhãn mưa, không chỉ nhãn", () => {
+  test("shows the reading and the rain label", () => {
     const html = renderToString(<DeviceCard device={rain} snapshot={{ state: { rain_raw: 1999, raining: true }, at: "t" }} online />);
     expect(html).toContain("1999");
     expect(html).toContain("đang mưa");
@@ -44,7 +43,7 @@ describe("cảm biến mưa", () => {
     expect(dry).toContain("không mưa");
   });
 
-  test("board cũ chưa gửi số đo thì vẫn hiện nhãn", () => {
+  test("an old board without a reading still shows the label", () => {
     const html = renderToString(<DeviceCard device={rain} snapshot={{ state: { raining: false }, at: "t" }} online />);
     expect(html).toContain("Không mưa");
   });

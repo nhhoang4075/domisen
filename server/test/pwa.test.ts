@@ -1,5 +1,3 @@
-// File của app trên điện thoại (PWA): server phục vụ đúng đường dẫn, manifest đủ điều kiện cài,
-// và server chạy được HTTPS (cần để cài app và dùng micro khi mở bằng IP).
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import type { Server } from "bun";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -30,8 +28,8 @@ interface Manifest {
   icons: { src: string; sizes: string; type: string; purpose?: string }[];
 }
 
-describe("file PWA", () => {
-  test("/sw.js là JavaScript, không lưu đệm lâu", async () => {
+describe("PWA files", () => {
+  test("/sw.js is JavaScript and not cached for long", async () => {
     const s = start();
     const res = await fetch(new URL("/sw.js", s.url));
     expect(res.status).toBe(200);
@@ -40,7 +38,7 @@ describe("file PWA", () => {
     expect(await res.text()).toContain('addEventListener("fetch"');
   });
 
-  test("mọi biểu tượng đều có file và tải được", async () => {
+  test("every icon has a file and loads", async () => {
     const s = start();
     for (const name of ICON_FILES) {
       expect(await Bun.file(join(PUBLIC_DIR, "icons", name)).exists()).toBe(true);
@@ -50,7 +48,7 @@ describe("file PWA", () => {
     }
   });
 
-  test("manifest có đủ mục Chrome cần để cài (MDN, Making PWAs installable)", async () => {
+  test("the manifest has what Chrome needs to install (MDN, Making PWAs installable)", async () => {
     const manifest = (await Bun.file(join(PUBLIC_DIR, "manifest.webmanifest")).json()) as Manifest;
     expect(manifest.name ?? manifest.short_name).toBeTruthy();
     expect(manifest.start_url).toBe("/");
@@ -59,28 +57,24 @@ describe("file PWA", () => {
     const sizes = manifest.icons.map((i) => i.sizes);
     expect(sizes).toContain("192x192");
     expect(sizes).toContain("512x512");
-    // Mọi biểu tượng manifest trỏ tới đều được server phục vụ.
     const routes = Object.keys(pwaRoutes());
     for (const icon of manifest.icons) expect(routes).toContain(icon.src);
   });
 
-  test("kích thước PNG khớp với manifest", async () => {
+  test("PNG sizes match the manifest", async () => {
     const manifest = (await Bun.file(join(PUBLIC_DIR, "manifest.webmanifest")).json()) as Manifest;
     for (const icon of manifest.icons) {
       const bytes = await Bun.file(join(PUBLIC_DIR, icon.src)).bytes();
-      // PNG: chiều rộng và cao ở byte 16 đến 23 (khối IHDR).
       const view = new DataView(bytes.buffer, bytes.byteOffset);
       expect(`${view.getUint32(16)}x${view.getUint32(20)}`).toBe(icon.sizes);
     }
   });
 });
 
-// Cần lệnh openssl để tạo chứng chỉ thử (CI và Mac có sẵn; Windows có trong Git Bash).
 describe.skipIf(!Bun.which("openssl"))("HTTPS", () => {
   let cert = "";
   let key = "";
   beforeAll(() => {
-    // Chứng chỉ tự ký cho localhost, chỉ dùng trong test.
     const dir = mkdtempSync(join(tmpdir(), "domisen-tls-"));
     const out = Bun.spawnSync([
       "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1", "-subj", "/CN=localhost",
@@ -92,7 +86,7 @@ describe.skipIf(!Bun.which("openssl"))("HTTPS", () => {
     key = readFileSync(join(dir, "key.pem"), "utf8");
   });
 
-  test("có chứng chỉ thì phục vụ qua https và WebSocket qua wss", async () => {
+  test("with a certificate it serves https and WebSocket over wss", async () => {
     const s = start({ cert, key });
     expect(s.url.protocol).toBe("https:");
     const url = new URL("/api/health", `https://localhost:${s.port}`);

@@ -1,7 +1,3 @@
-// API REST và WebSocket cho web, bằng Bun.serve (có sẵn trong Bun, không thêm thư viện).
-// Tài liệu: https://bun.com/docs/runtime/http/server và https://bun.com/docs/runtime/http/websockets
-// Danh sách đường dẫn và nội dung: docs/server.md.
-
 import type { BunRequest, Server } from "bun";
 import { DEVICES, ROOMS } from "./core/devices.ts";
 import { Access } from "./core/access.ts";
@@ -24,12 +20,9 @@ export interface HttpDeps {
   store: Store;
   broker: Broker;
   port: number;
-  /** Đường dẫn thêm (các phần sau gắn vào: chế độ, luật, trang web...). */
   routes?: Record<string, unknown>;
   development?: boolean;
-  /** Nội dung chứng chỉ và khóa (PEM), không phải đường dẫn. Có thì chạy HTTPS và WebSocket wss. */
   tls?: { cert: string; key: string };
-  /** Khóa PIN. Không đưa vào thì không khóa. */
   access?: Access;
 }
 
@@ -45,7 +38,6 @@ export class HttpError extends Error {
 export const json = (data: unknown, status = 200) => Response.json(data, { status });
 export const errorResponse = (status: number, error: string) => Response.json({ error }, { status });
 
-/** Đọc thân yêu cầu JSON, sai thì ném HttpError 400. */
 export async function readJson(req: Request): Promise<unknown> {
   try {
     return await req.json();
@@ -54,20 +46,18 @@ export async function readJson(req: Request): Promise<unknown> {
   }
 }
 
-/** Bọc handler: HttpError thành mã lỗi tương ứng, lỗi khác thành 500. */
 export function handle<R extends Request>(fn: (req: R, server: Server<undefined>) => Promise<Response> | Response) {
   return async (req: R, server: Server<undefined>): Promise<Response> => {
     try {
       return await fn(req, server);
     } catch (e) {
       if (e instanceof HttpError) return errorResponse(e.status, e.message);
-      console.error(`Lỗi ở ${req.method} ${new URL(req.url).pathname}`, e);
+      console.error(`Failed on ${req.method} ${new URL(req.url).pathname}`, e);
       return errorResponse(500, "lỗi máy chủ");
     }
   };
 }
 
-/** Số nguyên trong query, ngoài khoảng thì ném 400. */
 export function intParam(url: URL, name: string, fallback: number, min: number, max: number): number {
   const raw = url.searchParams.get(name);
   if (raw === null) return fallback;
@@ -78,12 +68,10 @@ export function intParam(url: URL, name: string, fallback: number, min: number, 
   return value;
 }
 
-/** Chọn độ rộng mỗi điểm sao cho biểu đồ có khoảng 360 điểm, tối thiểu 10 giây (board gửi mỗi 10 giây). */
 export function bucketSecondsFor(minutes: number): number {
   return Math.max(10, Math.ceil((minutes * 60) / 360));
 }
 
-/** Cài đặt luật tự động cố định: GET xem, PUT đổi một phần. */
 export function fixedRuleRoutes(rules: FixedRules) {
   return {
     "/api/settings/rules": {
@@ -96,7 +84,6 @@ export function fixedRuleRoutes(rules: FixedRules) {
   };
 }
 
-/** Luật người dùng tạo. */
 export function userRuleRoutes(rules: UserRules) {
   const idOf = (raw: string) => (/^\d+$/.test(raw) ? Number(raw) : undefined);
   return {
@@ -132,7 +119,6 @@ export function userRuleRoutes(rules: UserRules) {
   };
 }
 
-/** Thông báo đẩy về điện thoại. Chưa cấu hình VAPID thì chỉ có `/api/push/key`, trả 404 để web biết mà ẩn nút. */
 export function pushRoutes(push: { notifier: PushNotifier; store: Store; publicKey: string } | undefined) {
   if (!push) {
     return { "/api/push/key": { GET: () => errorResponse(404, "máy chủ chưa cấu hình thông báo đẩy (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT)") } };
@@ -162,7 +148,6 @@ export function pushRoutes(push: { notifier: PushNotifier; store: Store; publicK
 
 const CARD_UID = /^[0-9A-F]{4,20}$/;
 
-/** Chế độ, thẻ từ và nút giả lập gas. */
 export function modeRoutes(modes: HomeModes, store: Store) {
   return {
     "/api/mode": {
@@ -180,7 +165,6 @@ export function modeRoutes(modes: HomeModes, store: Store) {
     "/api/cards": {
       GET: handle(async () => {
         const cards = await store.listCards();
-        // Thẻ lạ vừa quẹt mà đã được đăng ký rồi thì không còn là thẻ lạ nữa.
         const unknown = modes.unknownCard();
         const lastUnknown = unknown && !cards.some((c) => c.uid === unknown.uid) ? unknown : null;
         return json({ cards, lastUnknown });
@@ -213,10 +197,8 @@ export function modeRoutes(modes: HomeModes, store: Store) {
   };
 }
 
-/** Các đường dẫn /api không cần token: xem có khóa không, đăng nhập, và kiểm tra server sống. */
 const PUBLIC_API = new Set(["/api/health", "/api/auth", "/api/login"]);
 
-/** Token trong tiêu đề `Authorization: Bearer ...` (WebSocket dùng `?token=` vì trình duyệt không đặt được tiêu đề). */
 export function tokenOf(req: Request): string | undefined {
   const header = req.headers.get("authorization");
   if (header?.startsWith("Bearer ")) return header.slice(7);
@@ -225,7 +207,6 @@ export function tokenOf(req: Request): string | undefined {
 
 type RouteHandler = (req: never, server: never) => Response | Promise<Response>;
 
-/** Bọc mọi đường dẫn /api (trừ PUBLIC_API) để chỉ chạy khi có token đúng, không thì trả 401. */
 export function protectRoutes(routes: Record<string, unknown>, access: Access): Record<string, unknown> {
   const wrap = (handler: unknown): unknown =>
     typeof handler === "function"
@@ -247,7 +228,6 @@ export function protectRoutes(routes: Record<string, unknown>, access: Access): 
   return out;
 }
 
-/** Hỏi có khóa không, và đăng nhập bằng PIN để lấy token. */
 export function accessRoutes(access: Access) {
   return {
     "/api/auth": { GET: () => json({ required: access.required }) },
@@ -318,11 +298,8 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
 
   const server = Bun.serve({
     port: deps.port,
-    // Chế độ phát triển: Bun gói lại trang web mỗi khi sửa file và hiện lỗi chi tiết.
     development: deps.development ?? false,
-    // Tài liệu: https://bun.com/docs/runtime/http/tls
     ...(deps.tls ? { tls: deps.tls } : {}),
-    // protectRoutes gói từng handler nên mất kiểu của Bun; các handler đã được kiểm kiểu ở nơi định nghĩa.
     routes: protectRoutes(routes, access) as never,
     fetch(req, server) {
       if (new URL(req.url).pathname === "/ws") {
@@ -340,7 +317,6 @@ export function createHttpServer(deps: HttpDeps): Server<undefined> {
         ws.send(JSON.stringify(hello));
       },
       message() {
-        // Web gửi lệnh qua REST, WebSocket chỉ để server đẩy xuống.
       },
     },
   });

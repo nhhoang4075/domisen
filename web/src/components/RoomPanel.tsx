@@ -1,5 +1,3 @@
-// Bảng bên phải mặt bằng: thiết bị của phòng đang chọn. Phía trên có một nhãn tóm tắt: báo động, cần chú ý, bao nhiêu đang chạy, tắt hết.
-
 import { boardOnline, type HouseView } from "../houseState.ts";
 import { BOARD_LABELS } from "../boards.ts";
 import { ROOM_LAYOUT } from "../layout.ts";
@@ -15,7 +13,6 @@ export interface RoomSummary {
   text: string;
 }
 
-/** Nhãn của phòng, hoặc null nếu phòng chỉ có cảm biến (không có gì để "tắt hết"). */
 export function roomSummary(devices: DeviceInfo[], view: HouseView): RoomSummary | null {
   const looks = devices.map((d): [DeviceInfo, Look] => [d, lookIn(d, view.devices)]);
   if (looks.some(([, l]) => l === "alarm")) return { tone: "alarm", text: "Báo động" };
@@ -25,13 +22,11 @@ export function roomSummary(devices: DeviceInfo[], view: HouseView): RoomSummary
   return devices.some((d) => CONTROLLABLE.has(d.kind)) ? { tone: "idle", text: "Tắt hết" } : null;
 }
 
-/** Có bo mạch mất kết nối thì nhãn phòng nói thế, trừ khi đang báo động (báo động vẫn nổi hơn). */
 export function offlineSummary(offline: string[], summary: RoomSummary | null): RoomSummary | null {
   if (offline.length === 0 || summary?.tone === "alarm") return summary;
   return { tone: "warning", text: "Mất kết nối" };
 }
 
-/** "Bo mạch Tiện nghi mất kết nối" hoặc "Bo mạch An ninh, Tiện nghi mất kết nối". */
 export const offlineText = (boards: string[]): string => `Bo mạch ${boards.map((b) => BOARD_LABELS[b] ?? b).join(", ")} mất kết nối`;
 
 const TONES: Record<RoomSummary["tone"], TagTone> = { idle: "", active: "ok", warning: "warn", alarm: "bad" };
@@ -39,7 +34,6 @@ const TONES: Record<RoomSummary["tone"], TagTone> = { idle: "", active: "ok", wa
 export function RoomPanel({ view, room }: { view: HouseView; room: string }) {
   const layout = ROOM_LAYOUT.find((r) => r.id === room) ?? ROOM_LAYOUT[0]!;
   const devices = layout.devices.map(findDevice).filter((d): d is DeviceInfo => d !== undefined);
-  // Bo mạch nào của phòng đang mất kết nối: nói một lần ở đầu bảng, không lặp ở từng thiết bị.
   const offline = [...new Set(devices.map((d) => d.board))].filter((b) => !boardOnline(view, b));
   const summary = offlineSummary(offline, roomSummary(devices, view));
   return (

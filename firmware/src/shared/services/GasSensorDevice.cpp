@@ -7,7 +7,6 @@ namespace domisen::services {
 
 GasSensorDevice::GasSensorDevice(std::string id, core::AnalogInput& input, core::Clock& clock, Config config)
     : id_(std::move(id)), input_(input), clock_(clock), config_(config) {
-  // Ngưỡng tắt cao hơn ngưỡng bật thì mất độ trễ và alarm có thể kẹt bật: ép về bằng ngưỡng bật.
   config_.offRaw = std::min(config_.offRaw, config_.onRaw);
   config_.samples = std::max(config_.samples, 1);
 }
@@ -50,4 +49,4 @@ std::string GasSensorDevice::stateJson() const {
   return protocol::encodeGasState(*raw_, alarm_);
 }
 
-}  // namespace domisen::services
+}

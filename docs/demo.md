@@ -1,6 +1,6 @@
 # Chuẩn bị và kịch bản demo
 
-Theo kịch bản 6 phút trong `docs/plan/ke-hoach.html`, thêm phần chuẩn bị và việc cần kiểm tra trước. In ra mang theo.
+Theo kịch bản 6 phút trong `docs/plan/plan.html`, thêm phần chuẩn bị và việc cần kiểm tra trước. In ra mang theo.
 
 ## Trước buổi demo một ngày
 

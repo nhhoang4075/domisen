@@ -1,5 +1,3 @@
-// Trung tâm của một board: nhận thiết bị, đăng ký topic lệnh, chuyển lệnh, báo trạng thái, nhịp uptime.
-// Thêm thiết bị mới chỉ cần hub.add(...), không phải sửa Hub.
 #pragma once
 #include <shared/core/Ports.h>
 #include <shared/services/Device.h>
@@ -13,9 +11,9 @@ class Hub {
  public:
   Hub(std::string node, core::Transport& transport, core::Clock& clock, uint32_t heartbeatMs = 5000);
 
-  void add(Device& device);  // gọi trước begin()
+  void add(Device& device);
   void begin();
-  void loop();               // gọi trong loop() của board
+  void loop();
 
  private:
   void handleConnect();
@@ -27,9 +25,9 @@ class Hub {
   core::Clock& clock_;
   uint32_t heartbeatMs_;
   uint32_t lastBeat_ = 0;
-  uint32_t lastTick_ = 0;   // lần loop() trước, để cộng dồn uptime
-  uint64_t uptimeMs_ = 0;   // không quay vòng như millis() (khoảng 49,7 ngày)
+  uint32_t lastTick_ = 0;
+  uint64_t uptimeMs_ = 0;
   std::vector<Device*> devices_;
 };
 
-}  // namespace domisen::services
+}

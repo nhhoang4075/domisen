@@ -23,7 +23,7 @@ bool PositionDevice::onCommand(const std::string& payload, std::string& error) {
       return true;
     }
   }
-  error = "position không hợp lệ";  // không tới đây: decode đã kiểm tra tên
+  error = "position không hợp lệ";
   return false;
 }
 
@@ -37,4 +37,4 @@ void PositionDevice::moveTo(std::size_t index) {
   pwm_.write(core::servoDuty(positions_[index].angle));
 }
 
-}  // namespace domisen::services
+}

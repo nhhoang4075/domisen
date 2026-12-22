@@ -1,4 +1,3 @@
-// Lưu cấu hình mạng vào flash của board (NVS, thư viện Preferences). Mất điện vẫn còn, nạp lại firmware vẫn còn.
 #pragma once
 #include <shared/setup/NetConfigStore.h>
 
@@ -11,4 +10,4 @@ class NvsNetConfigStore : public setup::NetConfigStore {
   void clear() override;
 };
 
-}  // namespace domisen::adapters::esp32
+}

@@ -21,4 +21,4 @@ std::string encodeGasWarmup() {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

@@ -44,4 +44,4 @@ void SwitchDevice::unlock() {
   lockReason_.clear();
 }
 
-}  // namespace domisen::services
+}

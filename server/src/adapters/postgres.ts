@@ -1,6 +1,3 @@
-// Store thật bằng PostgreSQL, dùng client có sẵn của Bun (Bun.SQL), không thêm thư viện.
-// Tài liệu: https://bun.com/docs/runtime/sql
-
 import { SQL } from "bun";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -9,6 +6,8 @@ import type { Card, ClimatePoint, HouseEvent, NewEvent, PushSubscription, Readin
 import type { Action, Condition, RuleInput, UserRule } from "../core/userRules.ts";
 
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "..", "migrations");
+
+const migrationId = (fileName: string): string => fileName.split("_")[0]!;
 
 export class PostgresStore implements Store {
   constructor(readonly sql: SQL) {}
@@ -19,17 +18,17 @@ export class PostgresStore implements Store {
     return new PostgresStore(sql);
   }
 
-  /** Chạy các file migrations/*.sql chưa chạy, theo thứ tự tên. Trả về tên các file vừa chạy. */
   async migrate(): Promise<string[]> {
     await this.sql`CREATE TABLE IF NOT EXISTS schema_migrations (
       name text PRIMARY KEY,
       applied_at timestamptz NOT NULL DEFAULT now()
     )`;
-    const done = new Set((await this.sql`SELECT name FROM schema_migrations`).map((r: { name: string }) => r.name));
+    const rows = await this.sql`SELECT name FROM schema_migrations`;
+    const done = new Set(rows.map((r: { name: string }) => migrationId(r.name)));
     const files = (await readdir(MIGRATIONS_DIR)).filter((f) => f.endsWith(".sql")).sort();
     const applied: string[] = [];
     for (const name of files) {
-      if (done.has(name)) continue;
+      if (done.has(migrationId(name))) continue;
       const text = await Bun.file(join(MIGRATIONS_DIR, name)).text();
       await this.sql.begin(async (tx) => {
         await tx.unsafe(text);
@@ -171,8 +170,6 @@ export class PostgresStore implements Store {
   }
 }
 
-// Tự đổi sang chuỗi JSON rồi ép `::text::jsonb`, không dùng `sql.json`: Bun 1.4.3 chưa có hàm đó.
-// Phải qua `::text` để Bun gửi nguyên chuỗi, không mã hóa JSON thêm lần nữa.
 const toJson = (value: unknown) => JSON.stringify(value);
 
 function toCard(row: { uid: string; name: string; created_at: Date }): Card {

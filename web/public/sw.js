@@ -1,10 +1,3 @@
-// Service worker của Domisen. Chỉ giữ khung trang (HTML, JS, CSS, biểu tượng) để app mở nhanh
-// và còn hiện trang khi mất mạng. Không bao giờ lưu đệm API hay WebSocket: trạng thái thiết bị
-// phải luôn là thật, lấy từ server.
-// Cách làm: lấy từ mạng trước, lưu bản mới vào bộ đệm; mạng lỗi thì dùng bản trong bộ đệm.
-// Ngoài ra nhận thông báo đẩy (Web Push) từ server và hiện ra, kể cả khi không mở trang.
-// Server phục vụ file này ở /sw.js (server/src/pwa.ts), không qua bộ gói của Bun.
-
 const CACHE = "domisen-shell-v1";
 
 function cacheable(request) {
@@ -48,7 +41,6 @@ self.addEventListener("fetch", (event) => {
   );
 });
 
-// Thông báo đẩy: server gửi JSON { title, body, tag } (server/src/core/push.ts).
 self.addEventListener("push", (event) => {
   let data = { title: "Domisen", body: "", tag: "domisen" };
   try {
@@ -60,7 +52,6 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title, {
       body: data.body,
       tag: data.tag,
-      // Cùng tag thì thay thông báo cũ, vẫn rung và kêu lại để không bỏ lỡ báo động mới.
       renotify: true,
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
@@ -68,7 +59,6 @@ self.addEventListener("push", (event) => {
   );
 });
 
-// Bấm thông báo thì mở (hoặc đưa lên trước) trang dashboard.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   event.waitUntil(

@@ -1,6 +1,3 @@
-// Màn nhập PIN, hiện khi server có đặt ACCESS_PIN và máy này chưa có token (hoặc token hết hạn).
-// Bàn phím số tự vẽ cho điện thoại; trên máy tính gõ phím số cũng được. PIN dài bao nhiêu cũng được, bấm "Mở" để gửi.
-
 import { useEffect, useState } from "react";
 import { ApiError, post } from "../api.ts";
 import { setToken } from "../auth.ts";

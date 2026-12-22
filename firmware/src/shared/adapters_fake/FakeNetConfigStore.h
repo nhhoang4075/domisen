@@ -23,4 +23,4 @@ class FakeNetConfigStore : public setup::NetConfigStore {
   int saves_ = 0;
 };
 
-}  // namespace domisen::adapters::fake
+}

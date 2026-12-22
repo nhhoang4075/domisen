@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { ACK_TIMEOUT_MS, PendingBook } from "../src/pending.ts";
 
-describe("lệnh đang chờ board", () => {
-  test("board trả lời kịp thì không báo trễ", () => {
+describe("commands pending at the board", () => {
+  test("a timely answer is not marked late", () => {
     const book = new PendingBook();
     book.start("living/fan", 0);
     expect(book.status("living/fan")).toBe("waiting");
@@ -11,7 +11,7 @@ describe("lệnh đang chờ board", () => {
     expect(book.expire(ACK_TIMEOUT_MS * 2)).toEqual([]);
   });
 
-  test("quá hạn thì báo trễ đúng một lần, trả lời muộn vẫn gỡ được", () => {
+  test("late is reported once, a late answer still clears it", () => {
     const book = new PendingBook();
     book.start("living/fan", 0);
     book.start("entrance/door", 3000);
@@ -25,7 +25,7 @@ describe("lệnh đang chờ board", () => {
     expect(book.status("living/fan")).toBeUndefined();
   });
 
-  test("gửi lại lệnh mới thì tính giờ lại từ đầu", () => {
+  test("sending again restarts the timer", () => {
     const book = new PendingBook();
     book.start("living/fan", 0);
     book.expire(ACK_TIMEOUT_MS);
@@ -34,7 +34,7 @@ describe("lệnh đang chờ board", () => {
     expect(book.expire(10_000 + ACK_TIMEOUT_MS - 1)).toEqual([]);
   });
 
-  test("gỡ thiết bị không có lệnh chờ thì không làm gì", () => {
+  test("clearing a device with nothing pending does nothing", () => {
     expect(new PendingBook().settle("living/fan")).toBe(false);
   });
 });

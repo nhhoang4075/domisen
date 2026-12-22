@@ -14,4 +14,4 @@ class FakeTextDisplay : public core::TextDisplay {
   std::vector<std::vector<std::string>> history;
 };
 
-}  // namespace domisen::adapters::fake
+}

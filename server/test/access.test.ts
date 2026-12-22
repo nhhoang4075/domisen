@@ -6,15 +6,15 @@ import { loadConfig } from "../src/config.ts";
 import { createHttpServer } from "../src/http.ts";
 import { setup } from "./helpers.ts";
 
-describe("Access (lõi)", () => {
-  test("không đặt PIN thì không khóa, token nào cũng qua", () => {
+describe("Access (core)", () => {
+  test("no PIN means no lock and any token passes", () => {
     const access = new Access(undefined, new FakeClock());
     expect(access.required).toBe(false);
     expect(access.check(undefined)).toBe(true);
     expect(access.login("bất kỳ", "ip")).toEqual({ ok: true, token: "" });
   });
 
-  test("PIN đúng cho token, token đúng thì qua, thiếu hoặc sai thì không", () => {
+  test("the right PIN gives a token that passes; missing or wrong tokens do not", () => {
     const access = new Access("1234", new FakeClock());
     const result = access.login("1234", "ip");
     expect(result.ok).toBe(true);
@@ -27,14 +27,14 @@ describe("Access (lõi)", () => {
     expect(access.check(token.replace(/^\d+/, (n) => String(Number(n) + 1)))).toBe(false);
   });
 
-  test("PIN sai: báo sai, không cấp token; PIN không phải chuỗi cũng sai", () => {
+  test("wrong or non-string PIN: rejected, no token", () => {
     const access = new Access("1234", new FakeClock());
     expect(access.login("0000", "ip")).toMatchObject({ ok: false, reason: "wrong" });
     expect(access.login(1234, "ip")).toMatchObject({ ok: false, reason: "wrong" });
     expect(access.login(undefined, "ip")).toMatchObject({ ok: false, reason: "wrong" });
   });
 
-  test("token hết hạn sau 30 ngày", () => {
+  test("tokens expire after 30 days", () => {
     const clock = new FakeClock();
     const access = new Access("1234", clock);
     const token = (access.login("1234", "ip") as { token: string }).token;
@@ -44,14 +44,14 @@ describe("Access (lõi)", () => {
     expect(access.check(token)).toBe(false);
   });
 
-  test("token của PIN khác không dùng được (đổi PIN thì mọi máy phải nhập lại)", () => {
+  test("a token of another PIN fails (changing the PIN signs everyone out)", () => {
     const clock = new FakeClock();
     const old = (new Access("1234", clock).login("1234", "ip") as { token: string }).token;
     expect(new Access("1234", clock).check(old)).toBe(true);
     expect(new Access("9999", clock).check(old)).toBe(false);
   });
 
-  test(`sai ${MAX_FAILURES} lần liền thì bị khóa, đúng PIN cũng không vào được, hết giờ khóa thì vào lại`, () => {
+  test(`locked after ${MAX_FAILURES} wrong tries even with the right PIN, open again after the lockout`, () => {
     const clock = new FakeClock();
     const access = new Access("1234", clock);
     for (let i = 1; i < MAX_FAILURES; i++) {
@@ -60,13 +60,12 @@ describe("Access (lõi)", () => {
     const locked = access.login("x", "ip");
     expect(locked).toMatchObject({ ok: false, reason: "locked", retryAfterSeconds: LOCK_MS / 1000 });
     expect(access.login("1234", "ip")).toMatchObject({ ok: false, reason: "locked" });
-    // Người khác (địa chỉ khác) không bị khóa theo.
     expect(access.login("1234", "ip-khac").ok).toBe(true);
     clock.advance(LOCK_MS + 1);
     expect(access.login("1234", "ip").ok).toBe(true);
   });
 
-  test("nhập đúng thì đếm sai về 0", () => {
+  test("a correct entry resets the failure count", () => {
     const access = new Access("1234", new FakeClock());
     for (let i = 1; i < MAX_FAILURES; i++) access.login("x", "ip");
     expect(access.login("1234", "ip").ok).toBe(true);
@@ -75,7 +74,7 @@ describe("Access (lõi)", () => {
     }
   });
 
-  test("pinProblem: 4 đến 32 ký tự", () => {
+  test("pinProblem: 4 to 32 characters", () => {
     expect(pinProblem("123")).toBeTruthy();
     expect(pinProblem("1234")).toBeUndefined();
     expect(pinProblem("x".repeat(32))).toBeUndefined();
@@ -83,13 +82,13 @@ describe("Access (lõi)", () => {
   });
 });
 
-describe("cấu hình ACCESS_PIN", () => {
+describe("ACCESS_PIN setting", () => {
   const base = { MQTT_URL: "mqtt://x", MQTT_USERNAME: "u", MQTT_PASSWORD: "p", DATABASE_URL: "postgres://x" };
-  test("không đặt hoặc để trống: không khóa", () => {
+  test("unset or empty: no lock", () => {
     expect(loadConfig(base).accessPin).toBeUndefined();
     expect(loadConfig({ ...base, ACCESS_PIN: "" }).accessPin).toBeUndefined();
   });
-  test("đặt hợp lệ thì đọc được; quá ngắn thì dừng và nói rõ", () => {
+  test("a valid value is read; a short one stops with a reason", () => {
     expect(loadConfig({ ...base, ACCESS_PIN: "4321" }).accessPin).toBe("4321");
     expect(() => loadConfig({ ...base, ACCESS_PIN: "12" })).toThrow("ACCESS_PIN");
   });
@@ -112,14 +111,14 @@ function start(pin: string | undefined) {
 const login = (url: (p: string) => string, pin: unknown) =>
   fetch(url("/api/login"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin }) });
 
-describe("HTTP khi có PIN", () => {
-  test("/api/health và /api/auth mở cho mọi người", async () => {
+describe("HTTP with a PIN", () => {
+  test("/api/health and /api/auth are public", async () => {
     const { url } = start("1234");
     expect((await fetch(url("/api/health"))).status).toBe(200);
     expect(await (await fetch(url("/api/auth"))).json()).toEqual({ required: true });
   });
 
-  test("không token thì /api/state, lệnh, nhật ký đều 401 và lệnh không tới broker", async () => {
+  test("without a token state, commands and events give 401 and nothing reaches the broker", async () => {
     const { url, broker } = start("1234");
     for (const path of ["/api/state", "/api/devices", "/api/events", "/api/climate/history", "/api/history", "/api/nope"]) {
       const res = await fetch(url(path));
@@ -135,7 +134,7 @@ describe("HTTP khi có PIN", () => {
     expect(broker.sentTo("domisen/entrance/door/cmd")).toEqual([]);
   });
 
-  test("đăng nhập đúng PIN, dùng token thì qua, lệnh tới broker", async () => {
+  test("signing in with the PIN lets commands reach the broker", async () => {
     const { url, broker } = start("1234");
     const res = await login(url, "1234");
     expect(res.status).toBe(200);
@@ -151,7 +150,7 @@ describe("HTTP khi có PIN", () => {
     expect(broker.sentTo("domisen/entrance/door/cmd")).toEqual([{ position: "open" }]);
   });
 
-  test("PIN sai: 401; sai quá nhiều: 429 kèm Retry-After", async () => {
+  test("wrong PIN: 401; too many: 429 with Retry-After", async () => {
     const { url } = start("1234");
     expect((await login(url, "0000")).status).toBe(401);
     for (let i = 1; i < MAX_FAILURES - 1; i++) await login(url, "0000");
@@ -160,7 +159,7 @@ describe("HTTP khi có PIN", () => {
     expect(locked.headers.get("retry-after")).toBe(String(LOCK_MS / 1000));
   });
 
-  test("WebSocket: không token bị từ chối, có token vào được và nhận snapshot", async () => {
+  test("WebSocket: refused without a token, gets a snapshot with one", async () => {
     const { url } = start("1234");
     const wsUrl = (t?: string) => url(`/ws${t ? `?token=${t}` : ""}`).replace("http", "ws");
     const denied = await new Promise<string>((resolve) => {
@@ -182,7 +181,7 @@ describe("HTTP khi có PIN", () => {
     expect(first.type).toBe("snapshot");
   });
 
-  test("không đặt PIN thì mọi thứ mở như cũ và /api/auth báo required false", async () => {
+  test("without a PIN everything stays open and /api/auth reports required false", async () => {
     const { url } = start(undefined);
     expect(await (await fetch(url("/api/auth"))).json()).toEqual({ required: false });
     expect((await fetch(url("/api/state"))).status).toBe(200);

@@ -16,4 +16,4 @@ class FakeDigitalOutput : public core::DigitalOutput {
   std::vector<bool> history;
 };
 
-}  // namespace domisen::adapters::fake
+}

@@ -4,8 +4,8 @@ import type { HouseEvent } from "../src/shared.ts";
 
 const event = (id: number): HouseEvent => ({ id, at: "2026-12-14T10:00:00Z", kind: "command", severity: "info", deviceId: null, message: `e${id}`, data: null });
 
-describe("trạng thái nhà từ tin WebSocket", () => {
-  test("snapshot thay toàn bộ, tin device chỉ đổi một thiết bị", () => {
+describe("house state from WebSocket messages", () => {
+  test("a snapshot replaces everything, a device message changes one device", () => {
     let v = applyMessage(EMPTY_VIEW, {
       type: "snapshot",
       devices: { "living/fan": { state: { on: false, level: 0 }, at: "t0" } },
@@ -32,7 +32,7 @@ describe("trạng thái nhà từ tin WebSocket", () => {
     expect(v.lastCard).toEqual({ uid: "A3F2", known: false, name: null, at: "t" });
   });
 
-  test("nhật ký: mới nhất trước, bỏ trùng, giữ tối đa MAX_EVENTS dòng", () => {
+  test("log: newest first, deduplicated, at most MAX_EVENTS rows", () => {
     expect(mergeEvents([event(2), event(1)], [event(3), event(2)]).map((e) => e.id)).toEqual([3, 2, 1]);
     const many = Array.from({ length: MAX_EVENTS + 10 }, (_, i) => event(i + 1));
     const merged = mergeEvents([], many);

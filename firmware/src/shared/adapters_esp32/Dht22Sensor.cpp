@@ -15,4 +15,4 @@ std::optional<core::ClimateReading> Dht22Sensor::read() {
   return core::ClimateReading{temp, humidity};
 }
 
-}  // namespace domisen::adapters::esp32
+}

@@ -16,7 +16,6 @@ bool decodePositionCommand(const std::string& payload, const std::vector<std::st
     error = "lệnh phải là một đối tượng JSON";
     return false;
   }
-  // Ba lỗi (thiếu, sai kiểu, sai tên) dùng chung một thông báo nêu đủ danh sách hợp lệ.
   std::string valid;
   for (size_t i = 0; i < names.size(); i++) {
     if (i > 0) valid += ", ";
@@ -44,4 +43,4 @@ std::string encodePositionState(const std::string& position) {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

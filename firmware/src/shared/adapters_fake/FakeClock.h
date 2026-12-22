@@ -13,4 +13,4 @@ class FakeClock : public core::Clock {
   uint32_t now_ = 0;
 };
 
-}  // namespace domisen::adapters::fake
+}

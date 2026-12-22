@@ -1,4 +1,3 @@
-// Luật tự động cố định. Giá trị mặc định lấy từ docs/server.md, mục "Luật tự động cố định".
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_RULE_SETTINGS, loadRuleSettings, mergeRuleSettings } from "../src/core/ruleSettings.ts";
 import { FixedRules, RULE_SETTINGS_KEY } from "../src/services/fixedRules.ts";
@@ -18,8 +17,8 @@ async function setupRules(allowed?: (rule: string) => boolean) {
   return { ...ctx, rules, send, light, fan };
 }
 
-describe("mặc định", () => {
-  test("đúng như tài liệu", () => {
+describe("defaults", () => {
+  test("match the documentation", () => {
     expect(DEFAULT_RULE_SETTINGS).toEqual({
       autoLight: { enabled: true, level: 80 },
       autoFan: { enabled: true, onAtOrAbove: 30, offBelow: 29, level: 100 },
@@ -28,8 +27,8 @@ describe("mặc định", () => {
   });
 });
 
-describe("trời tối thì bật đèn trần, sáng lại thì tắt", () => {
-  test("trời tối: bật đèn mức 80", async () => {
+describe("on in the dark, off in the light", () => {
+  test("dark: turns the light on at level 80", async () => {
     const { send, light, store } = await setupRules();
     await send("living/ceiling-light", { on: false, level: 100 });
     await send("living/light-sensor", { light_raw: 1900, dark: false });
@@ -39,14 +38,14 @@ describe("trời tối thì bật đèn trần, sáng lại thì tắt", () => {
     expect(store.events.at(-1)?.message).toBe("Luật (trời tối): Đèn trần: bật, mức 80%");
   });
 
-  test("đèn đang bật thì không gửi lại", async () => {
+  test("does not resend if the light is already on", async () => {
     const { send, light } = await setupRules();
     await send("living/ceiling-light", { on: true, level: 50 });
     await send("living/light-sensor", { light_raw: 500, dark: true });
     expect(light()).toEqual([]);
   });
 
-  test("sáng lại thì tắt đèn luật đã bật", async () => {
+  test("turns off the light it turned on when bright again", async () => {
     const { send, light } = await setupRules();
     await send("living/light-sensor", { light_raw: 1900, dark: false });
     await send("living/light-sensor", { light_raw: 500, dark: true });
@@ -55,7 +54,7 @@ describe("trời tối thì bật đèn trần, sáng lại thì tắt", () => {
     expect(light()).toEqual([{ on: true, level: 80 }, { on: false }]);
   });
 
-  test("người dùng tự điều khiển đèn thì sáng lại luật không tắt", async () => {
+  test("leaves a manually controlled light alone", async () => {
     const { send, light, domisen } = await setupRules();
     await send("living/light-sensor", { light_raw: 1900, dark: false });
     await send("living/light-sensor", { light_raw: 500, dark: true });
@@ -65,7 +64,7 @@ describe("trời tối thì bật đèn trần, sáng lại thì tắt", () => {
     expect(light()).toEqual([{ on: true, level: 80 }, { level: 30 }]);
   });
 
-  test("đèn người dùng tự bật thì sáng lại luật không tắt", async () => {
+  test("leaves a manually switched-on light alone", async () => {
     const { send, light } = await setupRules();
     await send("living/light-sensor", { light_raw: 1900, dark: false });
     await send("living/ceiling-light", { on: true, level: 100 });
@@ -74,15 +73,15 @@ describe("trời tối thì bật đèn trần, sáng lại thì tắt", () => {
     expect(light()).toEqual([]);
   });
 
-  test("tin retain lúc server mới nối không làm bật đèn", async () => {
+  test("retained messages at startup do not turn the light on", async () => {
     const { send, light } = await setupRules();
     await send("living/light-sensor", { light_raw: 500, dark: true }, true);
     expect(light()).toEqual([]);
   });
 });
 
-describe("nóng thì bật quạt", () => {
-  test("từ 30 độ bật quạt mức 100, dưới 29 độ tắt", async () => {
+describe("fan when hot", () => {
+  test("fan on at 100 from 30 degrees, off below 29", async () => {
     const { send, fan } = await setupRules();
     await send("living/fan", { on: false, level: 100 });
     await send("living/climate", { temp: 29.9, humidity: 60 });
@@ -90,13 +89,13 @@ describe("nóng thì bật quạt", () => {
     await send("living/climate", { temp: 30, humidity: 60 });
     expect(fan()).toEqual([{ on: true, level: 100 }]);
     await send("living/fan", { on: true, level: 100 });
-    await send("living/climate", { temp: 29.2, humidity: 60 }); // giữa hai ngưỡng: giữ nguyên
+    await send("living/climate", { temp: 29.2, humidity: 60 });
     expect(fan()).toHaveLength(1);
     await send("living/climate", { temp: 28.9, humidity: 60 });
     expect(fan()).toEqual([{ on: true, level: 100 }, { on: false }]);
   });
 
-  test("quạt người dùng tự bật thì mát cũng không tắt", async () => {
+  test("leaves a manually switched-on fan alone", async () => {
     const { send, fan, domisen } = await setupRules();
     await domisen.sendCommand("living/fan", { on: true, level: 40 }, "web");
     await send("living/fan", { on: true, level: 40 });
@@ -104,7 +103,7 @@ describe("nóng thì bật quạt", () => {
     expect(fan()).toEqual([{ on: true, level: 40 }]);
   });
 
-  test("người dùng đổi mức quạt sau khi luật bật thì luật không tắt nữa", async () => {
+  test("stops managing the fan after the user changes its level", async () => {
     const { send, fan, domisen } = await setupRules();
     await send("living/climate", { temp: 31, humidity: 60 });
     await send("living/fan", { on: true, level: 100 });
@@ -113,13 +112,13 @@ describe("nóng thì bật quạt", () => {
     expect(fan()).toEqual([{ on: true, level: 100 }, { level: 50 }]);
   });
 
-  test("cảm biến lỗi (temp null) thì không làm gì", async () => {
+  test("does nothing when the sensor fails (temp null)", async () => {
     const { send, fan } = await setupRules();
     await send("living/climate", { temp: null, humidity: null });
     expect(fan()).toEqual([]);
   });
 
-  test("ngưỡng đổi được và được lưu", async () => {
+  test("thresholds can be changed and are saved", async () => {
     const { send, fan, rules, store } = await setupRules();
     const r = await rules.updateSettings({ autoFan: { onAtOrAbove: 27, offBelow: 26.5 } });
     expect(r.ok).toBe(true);
@@ -129,8 +128,8 @@ describe("nóng thì bật quạt", () => {
   });
 });
 
-describe("giàn phơi", () => {
-  test("trời mưa thì thu giàn phơi vào; đã ở trong thì không gửi", async () => {
+describe("clothesline", () => {
+  test("pulls the clothesline in on rain, sends nothing if already in", async () => {
     const { send, broker } = await setupRules();
     await send("balcony/clothesline", { position: "out" });
     await send("balcony/rain", { raining: true });
@@ -142,8 +141,8 @@ describe("giàn phơi", () => {
   });
 });
 
-describe("bật tắt luật", () => {
-  test("tắt luật thì không chạy", async () => {
+describe("switching rules", () => {
+  test("a disabled rule does not run", async () => {
     const { send, fan, broker, rules } = await setupRules();
     await rules.updateSettings({ autoFan: { enabled: false }, autoClothesline: { enabled: false } });
     await send("living/climate", { temp: 35, humidity: 60 });
@@ -152,30 +151,29 @@ describe("bật tắt luật", () => {
     expect(broker.published).toEqual([]);
   });
 
-  test("chế độ tạm dừng được từng luật", async () => {
+  test("a mode can pause individual rules", async () => {
     const { send, light } = await setupRules((rule) => rule !== "autoLight");
     await send("living/light-sensor", { light_raw: 500, dark: true });
     expect(light()).toEqual([]);
   });
 });
 
-describe("kiểm tra cài đặt", () => {
+describe("settings validation", () => {
   const base = DEFAULT_RULE_SETTINGS;
-  test("nhận một phần cài đặt", () => {
+  test("accepts a partial patch", () => {
     const r = mergeRuleSettings(base, { autoLight: { level: 50 } });
     expect(r.ok && r.settings.autoLight).toEqual({ enabled: true, level: 50 });
   });
-  test("từ chối khóa lạ, sai kiểu, ngưỡng tắt không nhỏ hơn ngưỡng bật", () => {
+  test("rejects unknown keys, wrong types and off thresholds not below on", () => {
     expect(mergeRuleSettings(base, { autoDoor: {} })).toEqual({ ok: false, error: "không có luật autoDoor" });
     expect(mergeRuleSettings(base, { autoFan: { speed: 1 } })).toEqual({ ok: false, error: "autoFan không có trường speed" });
     expect(mergeRuleSettings(base, { autoFan: { onAtOrAbove: "30" } })).toEqual({ ok: false, error: "autoFan.onAtOrAbove sai kiểu" });
     expect(mergeRuleSettings(base, { autoFan: { offBelow: 30 } }).ok).toBe(false);
     expect(mergeRuleSettings(base, { autoLight: { level: 0 } }).ok).toBe(false);
   });
-  test("cài đặt đã lưu thiếu trường thì lấy mặc định cho trường thiếu", () => {
+  test("missing saved fields fall back to defaults", () => {
     expect(loadRuleSettings({ autoFan: { onAtOrAbove: 28, offBelow: 27 } }).autoFan).toEqual({ enabled: true, onAtOrAbove: 28, offBelow: 27, level: 100 });
     expect(loadRuleSettings("rác")).toEqual(base);
-    // Bản cũ từng lưu luật rèm (đã bỏ thiết bị): bỏ qua, giữ phần còn lại.
     const old = loadRuleSettings({ autoCurtain: { enabled: false }, autoClothesline: { enabled: false }, autoFan: { enabled: false } });
     expect(old).toEqual({ ...base, autoFan: { ...base.autoFan, enabled: false }, autoClothesline: { enabled: false } });
     expect(Object.keys(old).sort()).toEqual(["autoClothesline", "autoFan", "autoLight"]);

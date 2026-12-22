@@ -1,5 +1,3 @@
-// Câu tiếng Việt ngắn cho nhật ký: lệnh nào, thiết bị nào đổi ra sao.
-
 import type { DeviceInfo } from "./devices.ts";
 import type { Command } from "./commands.ts";
 
@@ -14,7 +12,6 @@ export function positionLabel(position: string): string {
   return POSITION_LABELS[position] ?? position;
 }
 
-/** Ví dụ "bật 80%", "tắt", "mở", "hiện chữ: Xin chào". */
 export function describeCommand(device: DeviceInfo, command: Command): string {
   const parts: string[] = [];
   if (typeof command.position === "string") parts.push(positionLabel(command.position));

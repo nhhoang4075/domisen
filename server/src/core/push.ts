@@ -1,16 +1,10 @@
-// Thông báo đẩy: kiểm tra dữ liệu đăng ký từ trình duyệt và soạn nội dung thông báo. Thuần, không biết mạng.
-
 import type { Alert, PushSubscription } from "./types.ts";
 
-/**
- * Chỉ nhận địa chỉ của các dịch vụ push thật của trình duyệt. Server sẽ gửi yêu cầu tới `endpoint`,
- * nên nếu nhận địa chỉ tùy ý thì ai có token cũng bắt được server gọi tới địa chỉ bất kỳ.
- */
 const PUSH_HOSTS = [
-  /^fcm\.googleapis\.com$/, // Chrome, Edge, Opera, Samsung Internet (Android)
-  /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, // Firefox
-  /^([a-z0-9-]+\.)*notify\.windows\.com$/, // Edge cũ trên Windows
-  /^([a-z0-9-]+\.)*push\.apple\.com$/, // Safari, iPhone, iPad
+  /^fcm\.googleapis\.com$/,
+  /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/,
+  /^([a-z0-9-]+\.)*notify\.windows\.com$/,
+  /^([a-z0-9-]+\.)*push\.apple\.com$/,
 ];
 
 export function isPushEndpoint(endpoint: string): boolean {
@@ -27,7 +21,6 @@ const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 export type SubscriptionCheck = { ok: true; subscription: PushSubscription } | { ok: false; error: string };
 
-/** Kiểm tra thân yêu cầu đăng ký (đúng dạng `PushSubscription.toJSON()` của trình duyệt). */
 export function checkSubscription(body: unknown): SubscriptionCheck {
   const b = body as { endpoint?: unknown; keys?: { p256dh?: unknown; auth?: unknown } } | null;
   if (typeof b?.endpoint !== "string" || b.endpoint.length > 2048 || !isPushEndpoint(b.endpoint)) {
@@ -39,11 +32,9 @@ export function checkSubscription(body: unknown): SubscriptionCheck {
   return { ok: true, subscription: { endpoint: b.endpoint, keys: { p256dh, auth } } };
 }
 
-/** Nội dung thông báo gửi cho thiết bị (service worker đọc, xem web/public/sw.js). */
 export interface PushPayload {
   title: string;
   body: string;
-  /** Cùng `tag` thì thông báo mới thay thông báo cũ thay vì chồng lên. */
   tag: string;
 }
 

@@ -21,4 +21,4 @@ std::string encodeLightSensorUnavailable() {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

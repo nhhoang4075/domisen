@@ -1,5 +1,3 @@
-// Cổng vào: hỏi server có khóa PIN không, có thì bắt nhập PIN rồi mới vẽ trang chính.
-
 import { useCallback, useEffect, useState } from "react";
 import { App } from "./App.tsx";
 import { api, ApiError } from "./api.ts";
@@ -9,7 +7,6 @@ import { Logo } from "./logo.tsx";
 
 type Gate = "checking" | "login" | "open" | "down";
 
-/** Server có đòi PIN không, và token đang giữ còn dùng được không. */
 export async function checkGate(): Promise<"login" | "open"> {
   const { required } = await api<{ required: boolean }>("/api/auth");
   if (!required) return "open";

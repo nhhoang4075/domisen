@@ -44,4 +44,4 @@ std::string encodeLightState(bool on, int level) {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

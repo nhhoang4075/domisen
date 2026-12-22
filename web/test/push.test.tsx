@@ -5,29 +5,28 @@ import { NoServiceWorkerError, pushSupport, urlBase64ToUint8Array, workerRegistr
 
 describe("pushSupport", () => {
   const all = { secure: true, hasServiceWorker: true, hasPushManager: true, hasNotification: true };
-  test("đủ điều kiện thì ok", () => expect(pushSupport(all)).toBe("ok"));
-  test("thiếu một trong service worker, Push API, Notification thì không hỗ trợ", () => {
+  test("ok when everything is available", () => expect(pushSupport(all)).toBe("ok"));
+  test("unsupported without service worker, Push API or Notification", () => {
     expect(pushSupport({ ...all, hasServiceWorker: false })).toBe("unsupported");
     expect(pushSupport({ ...all, hasPushManager: false })).toBe("unsupported");
     expect(pushSupport({ ...all, hasNotification: false })).toBe("unsupported");
   });
-  test("mở bằng http thường (không phải localhost) thì cần https", () => {
+  test("plain http (not localhost) needs https", () => {
     expect(pushSupport({ ...all, secure: false })).toBe("insecure");
   });
-  test("trình duyệt không hỗ trợ được báo trước, kể cả khi cũng không https", () => {
+  test("unsupported is reported first, even without https", () => {
     expect(pushSupport({ ...all, secure: false, hasPushManager: false })).toBe("unsupported");
   });
 });
 
 describe("urlBase64ToUint8Array", () => {
-  test("giải mã base64 an toàn cho URL (có - và _, không có dấu =)", () => {
-    // 0xfb 0xff 0xbe -> "-_--" ở dạng URL-safe
+  test("decodes URL-safe base64 (with - and _, no =)", () => {
     expect([...urlBase64ToUint8Array("-_--")]).toEqual([0xfb, 0xff, 0xbe]);
     expect([...urlBase64ToUint8Array("YQ")]).toEqual([0x61]);
     expect([...urlBase64ToUint8Array("YWI")]).toEqual([0x61, 0x62]);
     expect(urlBase64ToUint8Array("").length).toBe(0);
   });
-  test("khóa VAPID công khai (65 byte) giải ra đủ 65 byte, bắt đầu bằng 0x04", () => {
+  test("a 65-byte VAPID public key decodes to 65 bytes starting with 0x04", () => {
     const key = "BGtkbcjrO12YMoDuq2sCQeHlu47uPx3SHTgFKZFYiBW8Qr0D9vgyZSZPdw6_4ZFEI9Snk1VEAj2qTYI1I1YxBXE";
     const bytes = urlBase64ToUint8Array(key);
     expect(bytes.length).toBe(65);
@@ -39,13 +38,13 @@ describe("workerRegistration", () => {
   const g = globalThis as unknown as { navigator?: unknown };
   const saved = g.navigator;
   const withReady = (ready: Promise<unknown>) => Object.defineProperty(globalThis, "navigator", { value: { serviceWorker: { ready } }, configurable: true });
-  test("service worker sẵn sàng thì trả về đăng ký", async () => {
+  test("returns the registration when the worker is ready", async () => {
     const registration = { id: 1 };
     withReady(Promise.resolve(registration));
     expect(await workerRegistration(50)).toBe(registration as never);
     Object.defineProperty(globalThis, "navigator", { value: saved, configurable: true });
   });
-  test("không bao giờ sẵn sàng thì báo lỗi rõ thay vì chờ mãi", async () => {
+  test("fails clearly instead of waiting forever", async () => {
     withReady(new Promise(() => {}));
     await expect(workerRegistration(20)).rejects.toBeInstanceOf(NoServiceWorkerError);
     Object.defineProperty(globalThis, "navigator", { value: saved, configurable: true });
@@ -53,7 +52,7 @@ describe("workerRegistration", () => {
 });
 
 describe("PushPanel", () => {
-  test("lần vẽ đầu hiện tiêu đề và đang kiểm tra, chưa có nút bật", () => {
+  test("first render shows the title and checking state, no button yet", () => {
     const html = renderToString(<PushPanel />);
     expect(html).toContain("Thông báo");
     expect(html).toContain("Đang kiểm tra");
@@ -61,7 +60,6 @@ describe("PushPanel", () => {
   });
 });
 
-/** Chạy sw.js với một `self` giả để thử phần nhận thông báo. */
 async function loadServiceWorker() {
   const listeners: Record<string, (event: unknown) => void> = {};
   const shown: { title: string; options: Record<string, unknown> }[] = [];
@@ -100,8 +98,8 @@ async function loadServiceWorker() {
   };
 }
 
-describe("service worker: thông báo đẩy", () => {
-  test("nhận JSON {title, body, tag} thì hiện thông báo", async () => {
+describe("service worker: push notifications", () => {
+  test("shows a notification from JSON {title, body, tag}", async () => {
     const sw = await loadServiceWorker();
     await sw.push({ json: () => ({ title: "Domisen: báo động", body: "Phát hiện gas trong bếp", tag: "gas" }) });
     expect(sw.shown).toHaveLength(1);
@@ -109,7 +107,7 @@ describe("service worker: thông báo đẩy", () => {
     expect(sw.shown[0]!.options).toMatchObject({ body: "Phát hiện gas trong bếp", tag: "gas", renotify: true, icon: "/icons/icon-192.png" });
   });
 
-  test("nội dung không phải JSON thì dùng nguyên chữ làm nội dung; không có nội dung thì vẫn hiện thông báo", async () => {
+  test("non-JSON content becomes the body; empty content still notifies", async () => {
     const sw = await loadServiceWorker();
     await sw.push({
       json: () => {
@@ -123,7 +121,7 @@ describe("service worker: thông báo đẩy", () => {
     expect(sw.shown[1]!.options.body).toBe("");
   });
 
-  test("bấm thông báo: đóng thông báo, đưa trang đang mở lên trước, nếu chưa mở thì mở trang chủ", async () => {
+  test("click closes it and focuses the open page, or opens the home page", async () => {
     const sw = await loadServiceWorker();
     expect(await sw.click(true)).toBe(true);
     expect(sw.focused).toEqual(["focus"]);

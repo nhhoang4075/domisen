@@ -9,10 +9,9 @@ CardReaderDevice::CardReaderDevice(std::string id, core::CardReader& reader, uin
 bool CardReaderDevice::tick(uint32_t nowMs) {
   std::optional<std::string> uid = reader_.poll();
   if (!uid) {
-    seenEmpty_ = true;  // không có thẻ: thẻ vừa rồi (nếu có) đã rời đi
+    seenEmpty_ = true;
     return false;
   }
-  // Gửi nếu: UID khác lần gửi trước, hoặc thẻ đã rời đi rồi quay lại, hoặc đã qua repeatMs_ kể từ lần gửi trước.
   bool send = !lastUid_ || *uid != *lastUid_ || seenEmpty_ || nowMs - lastSentMs_ >= repeatMs_;
   if (!send) return false;
   lastUid_ = *uid;
@@ -31,4 +30,4 @@ std::string CardReaderDevice::stateJson() const {
   return protocol::encodeCardReaderState(*lastUid_);
 }
 
-}  // namespace domisen::services
+}

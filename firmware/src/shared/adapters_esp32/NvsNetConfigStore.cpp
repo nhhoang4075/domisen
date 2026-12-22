@@ -28,7 +28,6 @@ bool NvsNetConfigStore::save(const setup::NetConfig& c) {
   Preferences prefs;
   if (!prefs.begin(kNamespace, false)) return false;
   prefs.remove("ssid");
-  // Ghi "ssid" cuối cùng: load() coi có khóa này là đã lưu đủ, nên mất điện giữa chừng không để lại bản dở dang.
   const bool ok = prefs.putString("wpass", c.wifiPass.c_str()) == c.wifiPass.size() &&
                   prefs.putString("host", c.host.c_str()) == c.host.size() && prefs.putUShort("port", c.port) == 2 &&
                   prefs.putString("user", c.user.c_str()) == c.user.size() &&
@@ -45,4 +44,4 @@ void NvsNetConfigStore::clear() {
   prefs.end();
 }
 
-}  // namespace domisen::adapters::esp32
+}

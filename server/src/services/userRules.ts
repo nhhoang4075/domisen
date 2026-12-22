@@ -1,14 +1,9 @@
-// Chạy luật người dùng tạo trên web. Luật chạy khi điều kiện chuyển từ sai sang đúng (sườn lên), không
-// chạy lại liên tục khi điều kiện vẫn đúng. Mô tả: docs/server.md, mục "Luật người dùng tạo".
-
 import type { Mode } from "../core/modes.ts";
 import type { Clock, Logger, Store, Timers } from "../core/ports.ts";
 import { checkRule, ruleHolds, type RuleContext, type UserRule } from "../core/userRules.ts";
 import type { Automation, DeviceChange, Domisen } from "./domisen.ts";
 
-/** Luật có điều kiện giờ được xét lại mỗi bấy nhiêu giây. */
 export const TIME_CHECK_SECONDS = 30;
-/** Một luật chạy tối đa một lần trong bấy nhiêu giây, để hai luật không bật tắt qua lại mãi. */
 export const COOLDOWN_SECONDS = 2;
 
 export interface UserRulesDeps {
@@ -17,9 +12,7 @@ export interface UserRulesDeps {
   clock: Clock;
   timers: Timers;
   log: Logger;
-  /** Đổi chế độ (việc "mode" trong luật). */
   setMode: (mode: Mode) => Promise<void>;
-  /** Số phút từ nửa đêm theo giờ máy chạy server. Test thay bằng hàm cố định. */
   minuteOfDay?: (now: Date) => number;
 }
 
@@ -27,10 +20,8 @@ export type RuleResult = { ok: true; rule: UserRule } | { ok: false; error: stri
 
 interface RuleState {
   rule: UserRule;
-  /** Kết quả lần xét trước. */
   holds: boolean;
   lastFired: number | undefined;
-  /** Hủy các lệnh hẹn giờ của luật khi sửa, tắt hoặc xóa luật. */
   pending: Set<() => void>;
 }
 
@@ -45,7 +36,6 @@ export class UserRules implements Automation {
     this.mode = deps.domisen.house.mode;
   }
 
-  /** Đọc luật đã lưu, ghi nhận điều kiện hiện tại mà không chạy, rồi bắt đầu nghe chế độ và đồng hồ. */
   async load(): Promise<void> {
     for (const rule of await this.deps.store.listRules()) this.track(rule);
     this.deps.domisen.subscribe((message) => {
@@ -93,11 +83,9 @@ export class UserRules implements Automation {
   }
 
   async onDeviceChange(change: DeviceChange): Promise<void> {
-    // Tin retain lúc mới nối chỉ cập nhật "điều kiện đang đúng hay sai", không chạy luật.
     await this.evaluate(change.retained);
   }
 
-  /** Thêm hoặc thay một luật, ghi nhận điều kiện hiện tại. Luật mới tạo khi điều kiện đã đúng sẽ đợi lần sau. */
   private track(rule: UserRule): void {
     const old = this.states.get(rule.id);
     this.states.set(rule.id, {
@@ -126,7 +114,7 @@ export class UserRules implements Automation {
       if (!rising || silent) continue;
       const now = this.deps.clock.now().getTime();
       if (state.lastFired !== undefined && now - state.lastFired < COOLDOWN_SECONDS * 1000) {
-        this.deps.log.warn(`Luật "${state.rule.name}" chạy quá dày, bỏ qua lần này`);
+        this.deps.log.warn(`Rule "${state.rule.name}" fired too often, skipping`);
         continue;
       }
       state.lastFired = now;
@@ -151,7 +139,7 @@ export class UserRules implements Automation {
               state.pending.delete(cancel);
               send()
                 .then((r) => this.report(rule, r))
-                .catch((e) => this.deps.log.error(`Luật "${rule.name}" lỗi khi gửi lệnh hẹn giờ`, e));
+                .catch((e) => this.deps.log.error(`Rule "${rule.name}" failed to send a delayed command`, e));
             });
             state.pending.add(cancel);
             break;
@@ -164,7 +152,7 @@ export class UserRules implements Automation {
             break;
         }
       } catch (e) {
-        this.deps.log.error(`Luật "${rule.name}" lỗi khi làm việc ${action.type}`, e);
+        this.deps.log.error(`Rule "${rule.name}" failed on action ${action.type}`, e);
       }
     }
   }
@@ -187,7 +175,7 @@ export class UserRules implements Automation {
   private scheduleTick(): void {
     this.cancelTick = this.deps.timers.after(TIME_CHECK_SECONDS * 1000, () => {
       this.evaluate(false)
-        .catch((e) => this.deps.log.error("Lỗi khi xét luật theo giờ", e))
+        .catch((e) => this.deps.log.error("Time rule check failed", e))
         .finally(() => this.scheduleTick());
     });
   }

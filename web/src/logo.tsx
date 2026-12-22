@@ -1,5 +1,3 @@
-// Biểu tượng Domisen: nút nguồn xoay 40 độ, cánh sen hổ phách ở giữa. Bản vẽ gốc: design/logo/mark.svg.
-
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" className="logo">

@@ -1,5 +1,3 @@
-// Contract của từng port: hành vi mà Hub và thiết bị dựa vào. Chạy cho mọi adapter chạy được trên laptop
-// (hiện là bản giả). Adapter thật cần board nên chỉ kiểm tra được khi nạp lên thiết bị.
 #include <shared/adapters_fake/FakeAnalogInput.h>
 #include <shared/adapters_fake/FakeCardReader.h>
 #include <shared/adapters_fake/FakeClimateSensor.h>
@@ -16,7 +14,6 @@ using namespace domisen;
 void setUp() {}
 void tearDown() {}
 
-// ---- Transport ----
 template <typename T> void transportContract() {
   T t;
   int connects = 0;
@@ -24,20 +21,17 @@ template <typename T> void transportContract() {
   t.onConnect([&] { connects++; });
   t.onMessage([&](const std::string& topic, const std::string&) { received.push_back(topic); });
 
-  // chưa nối: publish phải trả false
   TEST_ASSERT_FALSE(t.publish("a/b", "x", false));
-  t.subscribe("a/b");  // đăng ký trước khi nối được phép
+  t.subscribe("a/b");
   t.simulateConnect();
   TEST_ASSERT_TRUE(t.connected());
   TEST_ASSERT_EQUAL(1, connects);
   TEST_ASSERT_TRUE(t.publish("a/b", "x", true));
 
-  // chỉ nhận topic đã đăng ký
   t.simulateMessage("a/b", "1");
   t.simulateMessage("khac/topic", "2");
   TEST_ASSERT_EQUAL(1, received.size());
 
-  // đăng ký giữ qua lần nối lại, onConnect báo lại
   t.simulateDisconnect();
   TEST_ASSERT_FALSE(t.connected());
   t.simulateConnect();
@@ -45,23 +39,20 @@ template <typename T> void transportContract() {
   t.simulateMessage("a/b", "3");
   TEST_ASSERT_EQUAL(2, received.size());
 
-  // đăng ký trùng không nhân đôi
   t.subscribe("a/b");
   TEST_ASSERT_EQUAL(1, t.subscriptions.size());
 }
 
-// ---- PwmOutput ----
 template <typename P> void pwmContract() {
   P p;
   p.write(0.5f);
   TEST_ASSERT_EQUAL_FLOAT(0.5f, p.last);
-  p.write(-1.0f);  // ngoài khoảng thì bị cắt về 0..1
+  p.write(-1.0f);
   TEST_ASSERT_EQUAL_FLOAT(0.0f, p.last);
   p.write(7.0f);
   TEST_ASSERT_EQUAL_FLOAT(1.0f, p.last);
 }
 
-// ---- ClimateSensor ----
 template <typename S> void climateContract() {
   S s;
   s.next = core::ClimateReading{27.5f, 62.0f};
@@ -69,11 +60,10 @@ template <typename S> void climateContract() {
   TEST_ASSERT_TRUE(ok.has_value());
   TEST_ASSERT_EQUAL_FLOAT(27.5f, ok->temp);
   TEST_ASSERT_EQUAL_FLOAT(62.0f, ok->humidity);
-  s.next = std::nullopt;  // đọc lỗi phải là nullopt, không phải NaN
+  s.next = std::nullopt;
   TEST_ASSERT_FALSE(s.read().has_value());
 }
 
-// ---- DigitalOutput ----
 template <typename O> void digitalOutputContract() {
   O o;
   o.write(true);
@@ -82,7 +72,6 @@ template <typename O> void digitalOutputContract() {
   TEST_ASSERT_FALSE(o.last);
 }
 
-// ---- DigitalInput ----
 template <typename I> void digitalInputContract() {
   I input;
   input.value = true;
@@ -91,7 +80,6 @@ template <typename I> void digitalInputContract() {
   TEST_ASSERT_FALSE(input.read());
 }
 
-// ---- AnalogInput ----
 template <typename I> void analogInputContract() {
   I input;
   input.value = 1830;
@@ -104,16 +92,15 @@ template <typename I> void analogInputContract() {
 
 void test_fake_analog_input() { analogInputContract<adapters::fake::FakeAnalogInput>(); }
 
-// ---- CardReader ----
 template <typename R> void cardReaderContract(R& r) {
   r.push("A3F2197C");
   auto card = r.poll();
   TEST_ASSERT_TRUE(card.has_value());
-  TEST_ASSERT_EQUAL_STRING("A3F2197C", card->c_str());  // hex chữ hoa, không dấu cách
+  TEST_ASSERT_EQUAL_STRING("A3F2197C", card->c_str());
   for (char c : *card) TEST_ASSERT_TRUE((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'));
   r.pushEmpty();
-  TEST_ASSERT_FALSE(r.poll().has_value());  // không có thẻ mới là nullopt, không phải chuỗi rỗng
-  TEST_ASSERT_FALSE(r.poll().has_value());  // hết hàng cũng là không có thẻ
+  TEST_ASSERT_FALSE(r.poll().has_value());
+  TEST_ASSERT_FALSE(r.poll().has_value());
 }
 
 void test_fake_transport() { transportContract<adapters::fake::FakeTransport>(); }
@@ -126,7 +113,6 @@ void test_fake_card_reader() {
   cardReaderContract(reader);
 }
 
-// ---- TextDisplay ----
 template <typename D> void textDisplayContract() {
   D display;
   display.show({"Xin chao", "Dong 2"});

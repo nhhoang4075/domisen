@@ -19,4 +19,4 @@ std::string encodeCardReaderEmpty() {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

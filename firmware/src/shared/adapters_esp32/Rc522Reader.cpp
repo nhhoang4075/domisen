@@ -10,13 +10,12 @@ Rc522Reader::Rc522Reader(int ssPin, int rstPin, int sckPin, int misoPin, int mos
 void Rc522Reader::begin() {
   SPI.begin(sckPin_, misoPin_, mosiPin_, ssPin_);
   mfrc_.PCD_Init();
-  // Đọc thanh ghi phiên bản để biết dây SPI và nguồn có đúng không. Chip thật trả 0x91 hoặc 0x92.
   const byte version = mfrc_.PCD_ReadRegister(MFRC522::VersionReg);
   if (version == 0x91 || version == 0x92) {
-    Serial.printf("RC522 phản hồi, phiên bản chip 0x%02X\n", version);
+    Serial.printf("RC522 responding, chip version 0x%02X\n", version);
   } else {
     Serial.printf(
-        "RC522 không phản hồi (đọc được 0x%02X, chip thật trả 0x91 hoặc 0x92). Kiểm tra nguồn 3,3V và dây SPI: "
+        "RC522 not responding (read 0x%02X, a real chip returns 0x91 or 0x92). Check 3.3V power and SPI wiring: "
         "SS GPIO%d, SCK GPIO%d, MOSI GPIO%d, MISO GPIO%d\n",
         version, ssPin_, sckPin_, mosiPin_, misoPin_);
   }
@@ -30,9 +29,9 @@ std::optional<std::string> Rc522Reader::poll() {
     uid += kHex[mfrc_.uid.uidByte[i] >> 4];
     uid += kHex[mfrc_.uid.uidByte[i] & 0x0F];
   }
-  mfrc_.PICC_HaltA();  // cho thẻ nghỉ, để thẻ còn nằm trên đầu đọc không bị đọc lại ngay
+  mfrc_.PICC_HaltA();
   mfrc_.PCD_StopCrypto1();
   return uid;
 }
 
-}  // namespace domisen::adapters::esp32
+}

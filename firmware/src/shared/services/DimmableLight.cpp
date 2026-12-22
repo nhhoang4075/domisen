@@ -29,4 +29,4 @@ void DimmableLight::setOn(bool on) {
 
 std::string DimmableLight::stateJson() const { return protocol::encodeLightState(state_.on, state_.level); }
 
-}  // namespace domisen::services
+}

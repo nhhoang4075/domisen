@@ -25,4 +25,4 @@ std::string encodeClimateUnavailable() {
   return out;
 }
 
-}  // namespace domisen::protocol
+}

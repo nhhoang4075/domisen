@@ -1,6 +1,6 @@
 # Báo cáo đồ án môn IoT: Nhà thông minh Domisen
 
-> **Bản nháp.** Nội dung lấy từ kế hoạch (`docs/plan/ke-hoach.html`), tài liệu kỹ thuật trong `docs/` và code đã viết.
+> **Bản nháp.** Nội dung lấy từ kế hoạch (`docs/plan/plan.html`), tài liệu kỹ thuật trong `docs/` và code đã viết.
 > Chỗ có dấu **[CẦN ĐIỀN]** là phần nhóm tự điền: tên, ảnh, video, số đo thật trên mô hình.
 > Trước khi nộp, xóa hết các khung ghi chú này và đổi sang định dạng trường yêu cầu (Word hoặc PDF).
 
@@ -47,7 +47,7 @@ Mục tiêu của đồ án:
 - Phần mềm làm kỹ: luật tự động do người dùng tạo, nhật ký, biểu đồ, cập nhật trạng thái tức thì.
 
 > **[CẦN ĐIỀN]** Ảnh toàn cảnh mô hình (chụp từ trên xuống và từ phía trước).
-> `![Mô hình nhà Domisen](anh/mo-hinh.jpg)`
+> `![Mô hình nhà Domisen](images/model.jpg)`
 
 ## 2. Yêu cầu và phạm vi
 
@@ -170,9 +170,9 @@ Nhờ vậy gần như toàn bộ logic được kiểm thử tự động mà k
 
 Bảng chân GPIO chính thức nằm ở `docs/gpio.md`. Sơ đồ nối dây từng board vẽ từ bảng đó:
 
-![Sơ đồ nối dây board guard](../hinh/noi-day-guard.svg)
+![Sơ đồ nối dây board guard](../images/wiring-guard.svg)
 
-![Sơ đồ nối dây board comfort](../hinh/noi-day-comfort.svg)
+![Sơ đồ nối dây board comfort](../images/wiring-comfort.svg)
 
 > Hai sơ đồ trên nằm ở PR sơ đồ nối dây (#38). Nếu PR đó chưa gộp thì ảnh chưa hiện.
 > **[CẦN ĐIỀN]** Thay hoặc bổ sung bằng sơ đồ Fritzing và ảnh chụp dây thật trong hộp kỹ thuật.

@@ -1,5 +1,3 @@
-// Quản lý thẻ từ được mở cửa (GET/POST/DELETE /api/cards). Thẻ lạ vừa quẹt có thể thêm bằng một nút.
-
 import { useEffect, useState } from "react";
 import { ask } from "../confirm.ts";
 import { api, del, post } from "../api.ts";
@@ -76,7 +74,6 @@ export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
   );
 }
 
-/** Công tắc giả lập rò gas cho buổi trình diễn (POST /api/demo/gas): bật còi và quạt hút như khi có gas thật. */
 export function ExperimentPanel({ active }: { active: boolean }) {
   return (
     <Panel title="Thử nghiệm">

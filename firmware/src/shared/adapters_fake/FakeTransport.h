@@ -1,4 +1,3 @@
-// Transport giả: ghi lại tin đã gửi, giả lập nối, ngắt và nhận tin. Hành vi giống adapter thật.
 #pragma once
 #include <shared/core/Ports.h>
 
@@ -30,20 +29,17 @@ class FakeTransport : public core::Transport {
   void onMessage(MessageHandler handler) override { messageHandler_ = std::move(handler); }
   void onConnect(ConnectHandler handler) override { connectHandler_ = std::move(handler); }
 
-  // ---- điều khiển trong test ----
   void simulateConnect() {
     connected_ = true;
     if (connectHandler_) connectHandler_();
   }
   void simulateDisconnect() { connected_ = false; }
-  // Chỉ chuyển tin tới handler nếu đã đăng ký topic đó, như broker thật.
   void simulateMessage(const std::string& topic, const std::string& payload) {
     if (!connected_ || !messageHandler_) return;
     if (std::find(subscriptions.begin(), subscriptions.end(), topic) == subscriptions.end()) return;
     messageHandler_(topic, payload);
   }
 
-  // ---- đọc kết quả trong test ----
   int count(const std::string& topic) const {
     return static_cast<int>(std::count_if(published.begin(), published.end(),
                                           [&](const Published& p) { return p.topic == topic; }));
@@ -64,4 +60,4 @@ class FakeTransport : public core::Transport {
   ConnectHandler connectHandler_;
 };
 
-}  // namespace domisen::adapters::fake
+}

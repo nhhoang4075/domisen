@@ -1,5 +1,3 @@
-// Hộp thoại hẹn giờ gọn: giờ, thiết bị, việc. Tạo một luật người dùng (xem schedule.ts).
-
 import { useState, type FormEvent } from "react";
 import { post } from "../api.ts";
 import { notify, reportError } from "../notify.ts";

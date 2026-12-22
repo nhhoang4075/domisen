@@ -1,6 +1,3 @@
-// Tab Tự động: luật có sẵn của server, luật do người dùng tạo ("Nếu ... thì ...", hẹn giờ).
-// Mô tả API: docs/server.md, "Luật người dùng tạo". Luật chạy một lần khi mọi điều kiện chuyển từ sai sang đúng.
-
 import { useEffect, useState } from "react";
 import { api, del, post, put } from "../api.ts";
 import { ask } from "../confirm.ts";
@@ -40,7 +37,6 @@ const EMPTY_RULE: RuleInput = {
 const strip = (r: UserRule): RuleInput => ({ name: r.name, enabled: r.enabled, conditions: r.conditions, actions: r.actions });
 const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Hai nhóm chip nối bằng mũi tên: điều kiện, rồi việc làm. */
 export function Flow({ conditions, actions }: { conditions: string[]; actions: string[] }) {
   return (
     <span className="flow">
@@ -59,7 +55,6 @@ export function Flow({ conditions, actions }: { conditions: string[]; actions: s
   );
 }
 
-/** Luật hẹn giờ thì nói "Mỗi ngày 22:00", luật khác liệt kê từng điều kiện. */
 export function ruleFlow(r: Pick<RuleInput, "conditions" | "actions">): { conditions: string[]; actions: string[]; schedule: boolean } {
   const schedule = asSchedule(r);
   if (schedule) return { conditions: [`Mỗi ngày ${schedule.time}`], actions: [describeAction(schedule.action)], schedule: true };

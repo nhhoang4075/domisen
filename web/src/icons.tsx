@@ -1,6 +1,3 @@
-// Biểu tượng tự vẽ (khung 24x24, nét theo currentColor), không thêm thư viện.
-// Dùng chung cho mặt bằng và danh sách thiết bị, để một thiết bị có cùng một hình ở cả hai chỗ.
-
 import type { ReactNode } from "react";
 
 const bulb = <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.3 1 2.1h5c0-.8.4-1.6 1-2.1A6 6 0 0 0 12 3Z" />;
@@ -48,7 +45,6 @@ const PATHS: Record<string, ReactNode> = {
   mic: <path d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3ZM5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21" />,
 };
 
-/** `x`, `y`, `size` chỉ dùng khi đặt trong một SVG khác (mặt bằng). */
 export function Icon({ name, size = 20, x, y }: { name: string; size?: number; x?: number; y?: number }) {
   return (
     <svg className="icon" x={x} y={y} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -1,5 +1,3 @@
-// Adapter MQTT thật nối vào một broker chạy ngay trong test (Aedes), không cần cài Mosquitto.
-
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { Aedes } from "aedes";
 import { createServer, type Server } from "node:net";
@@ -34,8 +32,7 @@ const waitFor = async (cond: () => boolean, ms = 3000) => {
   }
 };
 
-test("nhận state retain có cờ retained, tin mới không có; gửi lệnh tới board", async () => {
-  // Một "board" giả gửi state retain trước khi server nối.
+test("retained states are flagged, new messages are not; commands reach the board", async () => {
   const board = connect(url, { username: "domisen", password: "bi-mat" });
   await new Promise<void>((resolve) => board.on("connect", () => resolve()));
   await board.publishAsync("domisen/living/fan/state", '{"on":false,"level":100}', { retain: true });
@@ -62,7 +59,7 @@ test("nhận state retain có cờ retained, tin mới không có; gửi lệnh 
   await board.endAsync();
 });
 
-test("báo khi nối được broker", async () => {
+test("reports a successful connection", async () => {
   const server = MqttBroker.start({ url, username: "domisen", password: "bi-mat" }, new SilentLogger());
   const changes: boolean[] = [];
   server.onConnectionChange((c) => changes.push(c));
@@ -71,7 +68,7 @@ test("báo khi nối được broker", async () => {
   await server.close();
 });
 
-test("sai mật khẩu thì không nối được, và báo mất kết nối", async () => {
+test("a wrong password does not connect and reports the loss", async () => {
   const log = new SilentLogger();
   const server = MqttBroker.start({ url, username: "domisen", password: "sai" }, log);
   const changes: boolean[] = [];

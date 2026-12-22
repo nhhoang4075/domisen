@@ -1,4 +1,3 @@
-// Phản hồi cho người bấm: lệnh đang chờ board, board từ chối lệnh, chế độ có giải thích ngay trên nút.
 import { afterEach, describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { DeviceCard, send } from "../src/components/DeviceCard.tsx";
@@ -34,8 +33,8 @@ const event = (e: Partial<HouseEvent>): HouseEvent => ({
   ...e,
 });
 
-describe("lệnh đang chờ board", () => {
-  test("ô thiết bị hiện 'đang gửi...' tới khi board gửi state", () => {
+describe("commands waiting for the board", () => {
+  test("the device shows sending until the board reports state", () => {
     startPending("living/fan", () => {});
     expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).toContain("đang gửi...");
 
@@ -44,7 +43,7 @@ describe("lệnh đang chờ board", () => {
     expect(renderToString(<DeviceCard device={fan} snapshot={snapshot} online />)).not.toContain("đang gửi...");
   });
 
-  test("bo mạch mất kết nối thì ô thiết bị chỉ ghi 'Không có tín hiệu', không hiện chờ", () => {
+  test("a lost board shows no signal instead of waiting", () => {
     startPending("living/fan", () => {});
     const html = renderToString(<DeviceCard device={fan} snapshot={snapshot} online={false} />);
     expect(html).toContain("Không có tín hiệu");
@@ -52,7 +51,7 @@ describe("lệnh đang chờ board", () => {
     expect(html).not.toContain("đang gửi...");
   });
 
-  test("board báo lỗi thì thôi chờ và hiện lý do", () => {
+  test("a board error ends the wait and shows the reason", () => {
     startPending("living/fan", () => {});
     reactTo({
       type: "event",
@@ -62,7 +61,7 @@ describe("lệnh đang chờ board", () => {
     expect(toasts()).toMatchObject([{ message: "Quạt phòng khách báo lỗi: thiếu on", tone: "warning" }]);
   });
 
-  test("board trả state trước khi server trả lời HTTP thì không còn chờ", async () => {
+  test("state arriving before the HTTP response leaves nothing pending", async () => {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async () => {
       reactTo({ type: "device", deviceId: "living/fan", state: { on: true, level: 100 }, at: "t" });
@@ -77,22 +76,22 @@ describe("lệnh đang chờ board", () => {
     }
   });
 
-  test("luật báo tin thì hiện thông báo; sự kiện thường thì không", () => {
+  test("a rule notification shows a toast; ordinary events do not", () => {
     reactTo({ type: "event", event: event({ kind: "rule-notify", severity: "alarm", message: "Nóng quá" }) });
     reactTo({ type: "event", event: event({ kind: "command", message: "Web: Quạt: bật" }) });
     expect(toasts().map((t) => t.message)).toEqual(["Nóng quá"]);
   });
 });
 
-describe("nút chế độ", () => {
-  test("đủ bốn chế độ, chế độ hiện tại được đánh dấu, mỗi nút nói rõ việc nó làm cho người dùng đọc màn hình", () => {
+describe("mode buttons", () => {
+  test("four modes, the current one marked, each described for screen readers", () => {
     const html = renderToString(<ModeDock mode="away" />);
     for (const m of MODE_BUTTONS) expect(html).toContain(m.label);
     expect(html.match(/aria-pressed="true"/g)?.length).toBe(1);
     expect(html).toContain("Vắng nhà");
   });
 
-  test("mỗi chế độ có ít nhất một việc để hiện trong gợi ý", () => {
+  test("every mode has at least one action to show in its hint", () => {
     for (const m of MODE_BUTTONS) expect(m.info.length).toBeGreaterThan(0);
   });
 });

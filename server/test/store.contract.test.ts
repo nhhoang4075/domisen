@@ -1,7 +1,3 @@
-// Contract test của port Store: cùng một bộ test chạy cho bản giả (MemoryStore) và PostgreSQL.
-// PostgreSQL chỉ chạy khi có TEST_DATABASE_URL, và tên database phải kết thúc bằng _test vì test xóa sạch dữ liệu.
-//   TEST_DATABASE_URL=postgres://postgres@localhost:5432/domisen_test bun test
-
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { MemoryStore } from "../src/adapters/memory.ts";
 import { PostgresStore } from "../src/adapters/postgres.ts";
@@ -9,7 +5,6 @@ import type { Store } from "../src/core/ports.ts";
 
 const TEST_URL = process.env.TEST_DATABASE_URL;
 
-/** Kết nối tới database test, xóa sạch rồi chạy migration. */
 export async function freshPostgres(): Promise<PostgresStore> {
   if (!TEST_URL) throw new Error("thiếu TEST_DATABASE_URL");
   const name = new URL(TEST_URL).pathname.slice(1);
@@ -35,7 +30,7 @@ describe.each(factories)("Store: %s", (_name, make) => {
     if (store instanceof PostgresStore) opened.push(store);
   });
 
-  test("addEvent trả về id tăng dần và đủ trường", async () => {
+  test("addEvent returns increasing ids and every field", async () => {
     const at = new Date("2026-12-14T10:00:00Z");
     const a = await store.addEvent({ at, kind: "gas", severity: "alarm", deviceId: "kitchen/gas", message: "Có gas", data: { alarm: true } });
     const b = await store.addEvent({ at, kind: "node", severity: "info", message: "Board guard đã kết nối" });
@@ -44,7 +39,7 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(b).toMatchObject({ deviceId: null, data: null });
   });
 
-  test("listEvents: mới nhất trước, giới hạn và phân trang theo id", async () => {
+  test("listEvents: newest first, limited and paged by id", async () => {
     const at = new Date("2026-12-14T10:00:00Z");
     for (let i = 1; i <= 5; i++) await store.addEvent({ at, kind: "command", severity: "info", message: `lệnh ${i}` });
     const page1 = await store.listEvents({ limit: 2 });
@@ -53,14 +48,14 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(page2.map((e) => e.message)).toEqual(["lệnh 3", "lệnh 2"]);
   });
 
-  test("climateHistory: trung bình theo khoảng, bỏ giá trị null, cũ trước, trong khoảng thời gian", async () => {
+  test("climateHistory: averaged per bucket, nulls skipped, oldest first, within range", async () => {
     const t = (s: string) => new Date(`2026-12-14T10:${s}Z`);
     await store.saveReading("living/climate", { temp: 27, humidity: 60 }, t("00:05"));
     await store.saveReading("living/climate", { temp: 28, humidity: 62 }, t("00:35"));
     await store.saveReading("living/climate", { temp: null, humidity: null }, t("00:50"));
     await store.saveReading("living/climate", { temp: 30, humidity: 70 }, t("01:10"));
     await store.saveReading("living/fan", { on: true, level: 50 }, t("00:20"));
-    await store.saveReading("living/climate", { temp: 40, humidity: 90 }, t("09:00")); // ngoài khoảng
+    await store.saveReading("living/climate", { temp: 40, humidity: 90 }, t("09:00"));
 
     const points = await store.climateHistory({ from: t("00:00"), to: t("05:00"), bucketSeconds: 60 });
     expect(points).toEqual([
@@ -69,14 +64,14 @@ describe.each(factories)("Store: %s", (_name, make) => {
     ]);
   });
 
-  test("readingHistory: một trường của một thiết bị, trung bình theo khoảng, bỏ lần không có số, cũ trước", async () => {
+  test("readingHistory: one field of one device, averaged per bucket, empty skipped, oldest first", async () => {
     const t = (s: string) => new Date(`2026-12-14T10:${s}Z`);
     await store.saveReading("kitchen/gas", { ppm_raw: 800, alarm: false }, t("00:05"));
     await store.saveReading("kitchen/gas", { ppm_raw: 900, alarm: false }, t("00:35"));
     await store.saveReading("kitchen/gas", { ppm_raw: null, alarm: false }, t("00:50"));
     await store.saveReading("kitchen/gas", { ppm_raw: 1300, alarm: true }, t("01:10"));
     await store.saveReading("living/light-sensor", { light_raw: 2000, dark: false }, t("00:20"));
-    await store.saveReading("kitchen/gas", { ppm_raw: 5000, alarm: true }, t("09:00")); // ngoài khoảng
+    await store.saveReading("kitchen/gas", { ppm_raw: 5000, alarm: true }, t("09:00"));
 
     const points = await store.readingHistory({ deviceId: "kitchen/gas", field: "ppm_raw", from: t("00:00"), to: t("05:00"), bucketSeconds: 60 });
     expect(points).toEqual([
@@ -87,7 +82,7 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(light).toEqual([{ at: "2026-12-14T10:00:00.000Z", value: 2000 }]);
   });
 
-  test("setting: chưa có thì undefined, ghi đè được, giữ kiểu JSON", async () => {
+  test("setting: undefined when missing, can be overwritten, keeps JSON types", async () => {
     expect(await store.getSetting("thresholds")).toBeUndefined();
     await store.setSetting("thresholds", { fanOn: 30 });
     await store.setSetting("thresholds", { fanOn: 29.5, fanOff: 28 });
@@ -96,7 +91,7 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(await store.getSetting<string>("mode")).toBe("sleep");
   });
 
-  test("đăng ký thông báo đẩy: thêm, đổi khóa khi trùng endpoint, liệt kê, xóa", async () => {
+  test("push subscriptions: add, replace keys for the same endpoint, list, delete", async () => {
     const a = { endpoint: "https://fcm.googleapis.com/fcm/send/a", keys: { p256dh: "P-a", auth: "A-a" } };
     const b = { endpoint: "https://fcm.googleapis.com/fcm/send/b", keys: { p256dh: "P-b", auth: "A-b" } };
     expect(await store.listPushSubscriptions()).toEqual([]);
@@ -111,7 +106,7 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(await store.listPushSubscriptions()).toEqual([b]);
   });
 
-  test("thẻ: thêm, tìm, đổi tên, liệt kê cũ trước, xóa", async () => {
+  test("cards: add, find, rename, list oldest first, delete", async () => {
     expect(await store.findCard("A3F2197C")).toBeUndefined();
     const a = await store.saveCard("A3F2197C", "Thẻ của Hoàng");
     await Bun.sleep(5);
@@ -125,7 +120,7 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect((await store.listCards()).map((c) => c.uid)).toEqual(["04B2C3D4"]);
   });
 
-  test("luật: thêm, liệt kê, sửa, xóa; điều kiện và việc giữ nguyên dạng JSON", async () => {
+  test("rules: add, list, edit, delete; conditions and actions stay JSON", async () => {
     const input = {
       name: "Nóng bật quạt",
       enabled: true,
@@ -133,7 +128,6 @@ describe.each(factories)("Store: %s", (_name, make) => {
       actions: [{ type: "command" as const, deviceId: "living/fan", command: { on: true, level: 80 } }],
     };
     const a = await store.addRule(input);
-    // Không dùng expect.any trong toMatchObject: Bun gán matcher vào chính đối tượng được so.
     expect(typeof a.id).toBe("number");
     expect(a).toMatchObject(input);
     const b = await store.addRule({ ...input, name: "Thứ hai", enabled: false });
@@ -147,4 +141,11 @@ describe.each(factories)("Store: %s", (_name, make) => {
     expect(rest).toEqual([]);
     expect(left).toMatchObject({ id: a.id, conditions: input.conditions, actions: input.actions });
   });
+});
+
+test.skipIf(!TEST_URL)("a renamed migration file is not applied again", async () => {
+  const store = await freshPostgres();
+  opened.push(store);
+  await store.sql`UPDATE schema_migrations SET name = split_part(name, '_', 1) || '_previous_name.sql'`;
+  expect(await store.migrate()).toEqual([]);
 });

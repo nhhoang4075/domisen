@@ -7,7 +7,6 @@ namespace domisen::services {
 
 LightSensorDevice::LightSensorDevice(std::string id, core::AnalogInput& input, Config config)
     : id_(std::move(id)), input_(input), config_(config) {
-  // Ngưỡng tắt thấp hơn ngưỡng bật thì mất độ trễ và dark có thể kẹt bật: ép về bằng ngưỡng bật.
   config_.brightAtOrAboveRaw = std::max(config_.brightAtOrAboveRaw, config_.darkBelowRaw);
   config_.samples = std::max(config_.samples, 1);
 }
@@ -42,4 +41,4 @@ std::string LightSensorDevice::stateJson() const {
   return protocol::encodeLightSensorState(*lightRaw_, dark_);
 }
 
-}  // namespace domisen::services
+}

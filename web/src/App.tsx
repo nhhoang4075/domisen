@@ -1,6 +1,3 @@
-// Khung trang: thanh trên cùng (logo, các tab, tình trạng bo mạch, khóa, giao diện), dải cảnh báo, và nội dung từng tab.
-// Tab chuyển bằng địa chỉ #... Trên điện thoại các tab nằm thành thanh nổi ở đáy màn hình.
-
 import { useEffect, useState } from "react";
 import { getToken, lock } from "./auth.ts";
 import { AlertBanner, Toasts } from "./components/Alerts.tsx";
@@ -30,7 +27,6 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]["id"];
 
-/** Đường dẫn cũ bằng tiếng Việt (liên kết đã lưu, lối tắt đã cài) vẫn mở đúng mục. */
 const LEGACY_HASH: Record<string, TabId> = { nha: "home", "bieu-do": "charts", "tu-dong": "automation", "nhat-ky": "log", "cai-dat": "settings" };
 
 function useTab(): TabId {
@@ -53,7 +49,6 @@ function useTab(): TabId {
 
 export function App() {
   const { view, connection } = useHouse();
-  // Đã từng có dữ liệu mà mất WebSocket thì làm mờ phần dưới, để không ai tin nhầm số liệu cũ.
   const stale = connection !== "open" && Object.keys(view.devices).length > 0;
   const tab = useTab();
   useEffect(runShortcut, []);
@@ -104,7 +99,6 @@ export function App() {
   );
 }
 
-/** Hai chấm trên thanh trên: bo mạch nào đang chạy (xanh) hay mất kết nối (đỏ). */
 function Boards({ view, connection }: { view: HouseView; connection: Connection }) {
   if (connection !== "open") return null;
   return (

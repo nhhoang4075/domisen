@@ -10,8 +10,8 @@ class FakeClimateSensor : public core::ClimateSensor {
     return next;
   }
 
-  std::optional<core::ClimateReading> next;  // giá trị lần đọc sau; rỗng là đọc lỗi
+  std::optional<core::ClimateReading> next;
   int reads = 0;
 };
 
-}  // namespace domisen::adapters::fake
+}

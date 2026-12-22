@@ -1,8 +1,5 @@
-/* Geist và Geist Mono (Vercel), giấy phép OFL 1.1, xem fonts/LICENSE.txt. Font biến thiên: một file cho mọi độ đậm. */
 @font-face{font-family:"Geist";src:url("./fonts/Geist-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url("./fonts/GeistMono-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
-/* Giao diện Domisen (design system v0.1). Màu theo vai trò; chế độ tối theo máy hoặc theo lựa chọn.
-   Bản mẫu: design/ui-preview.html. Cấu trúc token theo Xóm: trung tính trước, màu sau; thẻ đặt trong khay; thanh nổi. */
 :root {
   color-scheme: light;
   --font:"Geist","Be Vietnam Pro",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -55,7 +52,6 @@
   --series-blue:#3D7FD1;
   --series-violet:#8B6FD1;
 }
-/* Màu tối ở hai nơi phải giống nhau (có test): theo máy khi chưa chọn, và khi chọn Tối. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
@@ -156,7 +152,6 @@ button{background:none;border:0;cursor:pointer}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
-/* Thanh trên: thẻ nổi, không dính mép */
 .top{position:sticky;top:12px;z-index:100;margin:12px auto 0;max-width:1240px;width:calc(100% - 32px);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;
   background:var(--hud);backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--shadow-hud)}
 .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px;letter-spacing:-.02em}
@@ -176,7 +171,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .banner{display:flex;justify-content:center;margin-bottom:12px}
 .stale{opacity:.5;pointer-events:none;filter:saturate(.6)}
 
-/* Thành phần chung */
 .tray{background:var(--tray);border-radius:var(--r-2xl);padding:8px}
 .card{background:var(--surface);border-radius:var(--r-lg);padding:16px}
 .card h2{font-size:18px;line-height:28px;font-weight:500;letter-spacing:-.01em}
@@ -226,7 +220,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .input.num{width:84px;font-family:var(--mono)}
 .more{display:inline-block;margin-top:8px;font-size:13px;color:var(--accent-soft-text);font-weight:500}
 
-/* Nhà */
 .stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;align-items:start}
 .plan{position:relative;background:var(--surface);border-radius:var(--r-lg);overflow:hidden;min-height:540px;display:flex;flex-direction:column}
 .plan-top{flex-wrap:wrap;position:absolute;left:16px;right:16px;top:16px;display:flex;align-items:center;justify-content:space-between;gap:8px;z-index:2;pointer-events:none}
@@ -250,7 +243,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .log div.l{display:flex;gap:10px;font-size:13px;padding:6px 0;border-top:1px solid var(--border)}
 .log div.l:first-child{border-top:0}.log time{font:12px var(--mono);color:var(--subtle);flex:none;padding-top:1px}.log .warn{color:var(--danger-text);font-weight:500}
 
-/* Biểu đồ */
 .stats{display:flex;gap:24px;flex-wrap:wrap;margin:4px 0 8px}
 .stat b{display:block;font:500 28px/36px var(--mono);letter-spacing:-.02em;font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--subtle)}
 .chart{position:relative;touch-action:none}.chart svg{width:100%;height:auto;display:block;overflow:visible}
@@ -258,7 +250,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .chart .tip{position:absolute;top:0;pointer-events:none;background:var(--ink);color:var(--on-ink);border-radius:var(--r-sm);padding:4px 8px;font-size:12px;white-space:nowrap;display:none;transform:translate(-50%,-110%)}
 .chart .tip b{font-family:var(--mono);font-weight:500}
 
-/* Luật */
 .rule{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
 .rule:first-of-type{border-top:0}
 .rule .t{flex:1;min-width:0}.rule .t b{font-weight:500;display:block}.rule.off .t{opacity:.55}
@@ -266,7 +257,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .templates{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .tpl{height:30px;padding:0 12px;border-radius:99px;border:1px dashed var(--border-strong);font-size:13px;color:var(--muted)}.tpl:hover{border-color:var(--accent);color:var(--accent-soft-text);background:var(--accent-soft)}
 
-/* Nhật ký */
 .day{margin:14px 0 2px}.day:first-child{margin-top:0}
 .ev{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
 .day+.ev{border-top:0}
@@ -274,7 +264,6 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ev .m{flex:1;min-width:0}.ev .m small{color:var(--subtle);font-size:12px;margin-left:6px}
 .ev.alarm .m{color:var(--danger-text);font-weight:500}.ev.warning .m{color:var(--warn-text);font-weight:500}
 
-/* Hộp thoại, màn hình PIN */
 .ov{position:fixed;inset:0;z-index:500;display:grid;place-items:center;background:var(--scrim);backdrop-filter:blur(4px);padding:12px}
 .dialog{background:var(--surface);border-radius:var(--r-xl);box-shadow:var(--shadow-lg);width:min(560px,100%);max-height:calc(100vh - 24px);overflow:auto;padding:20px}
 .dialog.sm{width:min(440px,100%)}
@@ -360,7 +349,6 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(-
 .iconbtn.on{background:var(--accent-soft);color:var(--accent-soft-text)}
 .iconbtn.danger{background:var(--danger-soft);color:var(--danger-text)}.iconbtn.danger:hover{background:var(--danger-soft);color:var(--danger-text);filter:brightness(.97)}
 
-/* ---------- Bổ sung cho bản React ---------- */
 a{color:inherit;text-decoration:none}
 .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .muted{color:var(--subtle)}.danger{color:var(--danger-text)}
@@ -372,7 +360,6 @@ a{color:inherit;text-decoration:none}
 .status{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .btn.block{text-decoration:none}
 
-/* Mặt bằng */
 .mk .icon{color:var(--muted)}
 .mk.on .icon{color:#141417}
 .mk.act .icon{color:var(--on-accent)}
@@ -388,7 +375,6 @@ a{color:inherit;text-decoration:none}
 .row.warn .chipic{background:var(--warn-soft);color:var(--warn-text)}
 .row .n small.late{color:var(--warn-text)}
 .row .v.oled{font-size:12px}
-/* Chữ trên màn hình cửa dài, để chung hàng thì tên thiết bị bị ép thành nhiều dòng (cột thiết bị hẹp cả trên máy tính): cho xuống hàng riêng, thẳng cột với tên */
 .row:has(>.v.oled){flex-wrap:wrap;row-gap:0;padding:8px 0 12px}
 .row .v.oled{order:3;flex:0 0 100%;max-width:none;padding-left:44px;white-space:normal;overflow:visible;margin-top:-8px}
 .row code.tag{font-family:var(--mono)}
@@ -401,12 +387,10 @@ a{color:inherit;text-decoration:none}
 .log li.l time{font:12px var(--mono);color:var(--subtle);flex:none;padding-top:1px}
 .log li.l .warn{color:var(--danger-text);font-weight:500}
 
-/* Biểu đồ */
 .grid2.second{margin-top:12px}
 .chart .tip{display:block}
 .chart .tip span{opacity:.7;font-family:var(--mono);margin-left:4px}
 
-/* Tự động */
 .rulelist{margin-top:6px}
 .tplhead{margin-top:14px}
 .addbtn{margin-top:6px}
@@ -420,7 +404,6 @@ a{color:inherit;text-decoration:none}
 .dialog .head{margin-bottom:12px}
 .rule .flow{margin-top:4px}
 
-/* Nhật ký, cài đặt */
 .headtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .events{list-style:none;padding:0}
 .ev .chipic{width:24px;height:24px}
@@ -432,7 +415,6 @@ a{color:inherit;text-decoration:none}
 .chipic.warn{background:var(--warn-soft);color:var(--warn-text)}
 .tag.warn{background:var(--warn-soft);color:var(--warn-text)}
 
-/* Hộp thoại (thẻ <dialog>) và thông báo */
 dialog.dialog{border:0;color:var(--text);padding:0;margin:auto;overflow:auto}
 dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .dialog-body{padding:20px}
@@ -440,7 +422,6 @@ dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .toasts .toast{position:static;transform:none}
 .toast.warning{background:var(--warn);color:#141417}.toast.alarm{background:var(--danger);color:var(--on-danger)}
 
-/* Màn PIN */
 .lock h1{font-size:22px;line-height:30px;font-weight:500;margin:12px 0 2px;letter-spacing:-.015em}
 .lockcard .sub{color:var(--muted)}
 .lockcard .err{margin-top:8px}
@@ -460,6 +441,5 @@ dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .offnote{margin:-4px 0 4px;color:var(--warn-text)}
 .pill .aside{color:var(--subtle)}
 
-/* Kiểu chữ "Hệ thống" (Cài đặt, Kiểu chữ): chữ mặc định của máy thay cho Geist. */
 :root[data-font="system"]{--font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
 .chartnote{margin:-6px 0 6px}

@@ -1,7 +1,3 @@
-// Kiểm tra lệnh trước khi gửi xuống board. Luật lấy từ docs/mqtt-topics.md, mục của từng loại thiết bị.
-// Board vẫn tự kiểm tra lại (board là nơi quyết định cuối), server chỉ chặn sớm để web báo lỗi ngay.
-// Lệnh hợp lệ chỉ giữ lại các trường board hiểu, trường lạ bị bỏ.
-
 import { findDevice, isReadOnly, type DeviceInfo } from "./devices.ts";
 
 export type Command = Record<string, unknown>;
@@ -30,7 +26,6 @@ function checkLevel(body: Record<string, unknown>): string | null {
   return null;
 }
 
-/** Kiểm tra lệnh `body` cho thiết bị `deviceId`. */
 export function checkCommand(deviceId: string, body: unknown): CheckResult {
   const device = findDevice(deviceId);
   if (!device) return fail(`không có thiết bị ${deviceId}`);
@@ -61,7 +56,6 @@ export function checkCommandFor(device: DeviceInfo, body: unknown): CheckResult 
     }
     case "display": {
       if (typeof body.text !== "string") return fail("text phải là chuỗi");
-      // Board chỉ nhận chữ có dấu dạng dựng sẵn (NFC). Gõ trên máy Mac hay ra dạng tổ hợp, nên chuẩn hóa ở đây.
       const text = body.text.normalize("NFC");
       const lines = text.split("\n");
       if (lines.length > MAX_LINES) return fail(`tối đa ${MAX_LINES} dòng`);
