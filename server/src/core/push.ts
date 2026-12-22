@@ -41,7 +41,11 @@ export interface PushPayload {
 export const alertPayload = (alert: Alert): PushPayload => ({
   title: alert.severity === "alarm" ? "Domisen: báo động" : "Domisen",
   body: alert.message,
-  tag: alert.id,
+  tag: `${alert.id}:${alert.since}`,
 });
 
-export const TEST_PAYLOAD: PushPayload = { title: "Domisen", body: "Thông báo thử: thiết bị này đã nhận được thông báo.", tag: "test" };
+export const testPayload = (at: Date): PushPayload => ({
+  title: "Domisen",
+  body: "Thông báo thử: thiết bị này đã nhận được thông báo.",
+  tag: `test:${at.toISOString()}`,
+});

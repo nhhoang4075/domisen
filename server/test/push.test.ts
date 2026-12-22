@@ -1,3 +1,4 @@
+import { alertPayload, testPayload } from "../src/core/push.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { createECDH, randomBytes } from "node:crypto";
 import type { Server } from "bun";
@@ -71,7 +72,7 @@ describe("PushNotifier", () => {
     await flushAll();
     domisen.setAlert("gas", { severity: "alarm", message: "Phát hiện gas trong bếp, nồng độ tăng" });
     await flushAll();
-    expect(bodies()).toEqual([{ title: "Domisen: báo động", body: "Phát hiện gas trong bếp", tag: "gas" }]);
+    expect(bodies()).toEqual([{ title: "Domisen: báo động", body: "Phát hiện gas trong bếp", tag: expect.stringMatching(/^gas:/) }]);
   });
 
   test("normal alerts are not sent; a re-raised alert is sent again", async () => {
@@ -97,7 +98,7 @@ describe("PushNotifier", () => {
     ctx.domisen.setAlert("intrusion", { severity: "alarm", message: "Có người mở cửa sổ" });
     await flush();
     expect(sender.sent).toHaveLength(1);
-    expect(JSON.parse(sender.sent[0]!.payload).tag).toBe("intrusion");
+    expect(JSON.parse(sender.sent[0]!.payload).tag).toStartWith("intrusion:");
   });
 
   test("unsubscribed devices are removed, temporary errors keep them", async () => {
@@ -210,7 +211,7 @@ describe("push API", () => {
 
     const test = (await (await post("/api/push/test", {})).json()) as { delivered: number };
     expect(test.delivered).toBe(1);
-    expect(JSON.parse(sender.sent[0]!.payload).tag).toBe("test");
+    expect(JSON.parse(sender.sent[0]!.payload).tag).toStartWith("test:");
 
     expect(await (await post("/api/push/unsubscribe", { endpoint: sub.endpoint })).json()).toEqual({ ok: true, removed: true });
     expect(await (await post("/api/push/unsubscribe", { endpoint: sub.endpoint })).json()).toEqual({ ok: true, removed: false });
@@ -223,5 +224,13 @@ describe("push API", () => {
     expect(res.status).toBe(400);
     expect(await store.listPushSubscriptions()).toEqual([]);
     expect((await post("/api/push/unsubscribe", { endpoint: 5 })).status).toBe(400);
+  });
+});
+
+describe("notification tags", () => {
+  test("a repeat of the same alarm gets its own tag, so it is shown again", () => {
+    const alert = { id: "gas", severity: "alarm" as const, message: "m", since: "2026-12-22T09:00:00.000Z" };
+    expect(alertPayload(alert).tag).not.toBe(alertPayload({ ...alert, since: "2026-12-22T10:00:00.000Z" }).tag);
+    expect(testPayload(new Date(1)).tag).not.toBe(testPayload(new Date(2)).tag);
   });
 });

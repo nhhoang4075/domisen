@@ -29,4 +29,4 @@ Pure rules and types: no sockets, no database. `web` imports `types.ts` for type
 - **Modes:** `domisen/mode/set` accepts `{"mode":"away"}` or plain `away` (easy in MQTTX). Devices not listed keep their state. The door opened by "home" closes by itself; "away" waits before arming so people can leave.
 - **Rule settings:** a patch is merged and validated; unknown keys or bad values change nothing. Saved settings are merged over the defaults so older records still work.
 - **User rules:** a time window `[from, to)` with `to < from` crosses midnight and uses the server's clock. A missing or failed reading makes a condition false. Card swipes are events, not states.
-- **Push:** only real browser push services are accepted as `endpoint`, otherwise anyone with a token could make the server call any address. The same `tag` replaces a notification instead of stacking.
+- **Push:** only real browser push services are accepted as `endpoint`, otherwise anyone with a token could make the server call any address. The same `tag` replaces a notification silently (macOS shows no banner), so every alarm occurrence and every test gets its own tag.
