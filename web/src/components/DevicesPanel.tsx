@@ -35,19 +35,31 @@ export function DevicesPanel() {
     <Panel title="Thiết bị đang đăng nhập">
       <div className="cardlist">
         {!data && <Row name="Đang tải..." sub={"\u00a0"} />}
-        {data?.sessions.map((s) => {
-          const open = editing?.id === s.id;
-          return (
-            <Row
+        {data?.sessions.map((s) =>
+          editing?.id === s.id ? (
+            <form
               key={s.id}
-              name={open ? <input className="input rename" aria-label="Tên thiết bị" value={editing.name} maxLength={40} autoFocus onChange={(e) => setEditing({ id: s.id, name: e.target.value })} onKeyDown={(e) => e.key === "Enter" && rename()} /> : s.name}
-              sub={`${s.current ? "Thiết bị này" : seenLabel(s.lastSeenAt, s.online)}, IP ${s.ip}`}
+              className="row renamerow"
+              onSubmit={(e) => {
+                e.preventDefault();
+                rename();
+              }}
             >
-              <IconButton icon={open ? "check" : "sliders"} label={open ? "Lưu tên" : `Đổi tên ${s.name}`} on={open} onClick={() => (open ? rename() : setEditing({ id: s.id, name: s.name }))} />
+              <input className="input" aria-label="Tên thiết bị" value={editing.name} maxLength={40} autoFocus onChange={(e) => setEditing({ id: s.id, name: e.target.value })} onKeyDown={(e) => e.key === "Escape" && setEditing(undefined)} />
+              <button type="button" className="btn ghost" onClick={() => setEditing(undefined)}>
+                Huỷ
+              </button>
+              <button className="btn soft" disabled={!editing.name.trim()}>
+                Lưu
+              </button>
+            </form>
+          ) : (
+            <Row key={s.id} name={s.name} sub={`${s.current ? "Thiết bị này" : seenLabel(s.lastSeenAt, s.online)}, IP ${s.ip}`}>
+              <IconButton icon="pencil" label={`Đổi tên ${s.name}`} onClick={() => setEditing({ id: s.id, name: s.name })} />
               {!s.current && <IconButton icon="x" label={`Đăng xuất ${s.name}`} onClick={() => signOut(s)} />}
             </Row>
-          );
-        })}
+          ),
+        )}
       </div>
     </Panel>
   );
