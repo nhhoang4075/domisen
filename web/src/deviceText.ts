@@ -23,8 +23,10 @@ export function stateText(device: DeviceInfo, state: Record<string, unknown> | u
       return positionLabel(String(state.position));
     case "climate":
       return `${state.temp ?? "?"}°C, ${state.humidity ?? "?"}%`;
-    case "gas":
-      return state.alarm === true ? "CÓ GAS" : "bình thường";
+    case "gas": {
+      const level = typeof state.ppm_raw === "number" ? ` (${state.ppm_raw})` : "";
+      return `${state.alarm === true ? "CÓ GAS" : "bình thường"}${level}`;
+    }
     case "light-sensor":
       return state.dark === true ? "trời tối" : "trời sáng";
     case "binary": {

@@ -118,14 +118,13 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
       );
     case "gas":
       return only(
-        state.alarm === true ? (
-          <span className="tag bad">Có gas</span>
-        ) : (
+        <>
           <span className="v">
             {typeof state.ppm_raw === "number" ? state.ppm_raw : "lỗi cảm biến"}
-            <small>bình thường</small>
+            {state.alarm !== true && <small>bình thường</small>}
           </span>
-        ),
+          {state.alarm === true && <span className="tag bad">Có gas</span>}
+        </>,
       );
     case "light-sensor":
       return only(

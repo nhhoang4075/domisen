@@ -77,7 +77,7 @@ export function CardsPanel({ lastCard }: { lastCard: LastCard | null }) {
 export function ExperimentPanel({ active }: { active: boolean }) {
   return (
     <Panel title="Thử nghiệm">
-      <Row className="noline" name="Giả lập rò gas" sub="Bật còi và quạt hút để trình diễn">
+      <Row className="noline" name="Giả lập rò gas" sub="Bật còi và quạt hút">
         <Switch on={active} label="Giả lập rò gas" onChange={(on) => post("/api/demo/gas", { on }).catch(reportError)} />
       </Row>
     </Panel>

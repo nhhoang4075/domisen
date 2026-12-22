@@ -275,7 +275,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .lockcard{width:min(360px,100%);text-align:center}
 .lockcard h2{font-size:22px;line-height:30px;font-weight:500;margin:12px 0 2px;letter-spacing:-.015em}
 .pins{display:flex;justify-content:center;gap:12px;margin:20px 0 6px;height:14px}
-.pins i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--control)}.pins i.f{background:var(--ink);border-color:var(--ink)}
+.pins i{width:12px;height:12px;border-radius:50%;background:var(--ink)}
 .pins.shake{animation:sh .3s}@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 .pad button{height:56px;border-radius:var(--r-lg);background:var(--surface);font:500 20px var(--mono);border:1px solid var(--border)}
@@ -426,7 +426,7 @@ dialog.dialog::backdrop{background:var(--scrim);backdrop-filter:blur(4px)}
 .lockcard .sub{color:var(--muted)}
 .lockcard .err{margin-top:8px}
 .pad .go{background:var(--ink);color:var(--on-ink);border:0;font:500 15px var(--font)}
-.pad .go[disabled]{opacity:.45}
+.pad .go:hover{background:var(--ink)}.pad .go:not([disabled]):hover{opacity:.88}.pad .go[disabled]{opacity:.45}
 .pad button svg{margin:auto}
 
 @media(max-width:760px){
