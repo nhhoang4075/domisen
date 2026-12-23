@@ -1,6 +1,6 @@
 import { Icon } from "../icons.tsx";
 import { setMode } from "../mode.ts";
-import { MODE_BUTTONS, modeSentence } from "../modes.ts";
+import { MODE_BUTTONS } from "../modes.ts";
 import { notify } from "../notify.ts";
 import { tipProps } from "../tip.tsx";
 import { useVoice, VoiceCard, voiceSupported } from "./Voice.tsx";
@@ -22,8 +22,9 @@ export function ModeDock({ mode }: { mode: string }) {
             aria-pressed={m.id === mode}
             aria-description={m.info.join(". ")}
             onClick={() => {
-              setMode(m.id, mode);
-              if (!hasHover() && m.id !== mode) notify(`Chế độ ${m.label}: ${modeSentence(m.id)}`);
+              void setMode(m.id, mode).then((ok) => {
+                if (ok && !hasHover() && m.id !== mode) notify(`Chế độ ${m.label}`);
+              });
             }}
             {...tipProps(
               () => (
