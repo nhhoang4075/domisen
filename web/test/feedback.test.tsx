@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { DeviceCard, send } from "../src/components/DeviceCard.tsx";
 import { ModeDock } from "../src/components/ModeDock.tsx";
+import { onQuestion } from "../src/confirm.ts";
+import { setMode } from "../src/mode.ts";
 import { MODE_BUTTONS } from "../src/modes.ts";
 import { dismiss, onToasts, type Toast } from "../src/notify.ts";
 import { pendingStatus, settlePending, startPending } from "../src/pending.ts";
@@ -101,4 +103,10 @@ describe("mode buttons", () => {
   test("every mode has at least one action to show in its hint", () => {
     for (const m of MODE_BUTTONS) expect(m.info.length).toBeGreaterThan(0);
   });
+});
+
+test("a declined mode change is reported as declined, so no toast follows", async () => {
+  const off = onQuestion((question) => question?.answer(false));
+  expect(await setMode("home", "away")).toBe(false);
+  off();
 });
