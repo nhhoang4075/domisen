@@ -338,6 +338,8 @@ input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px var(-
 .caret{display:inline-block;width:2px;height:18px;background:var(--accent);margin-left:2px;vertical-align:-3px;animation:bl 1s steps(1) infinite}
 @keyframes bl{50%{opacity:0}}
 .pill{white-space:nowrap}
+.banner .pill{white-space:normal;height:auto;min-height:32px;padding-block:6px;line-height:20px;border-radius:var(--r-lg);max-width:100%}
+.banner .pill .dot{flex:none}
 .btn.block{width:100%;margin-top:10px}
 
 .mode{position:relative}
