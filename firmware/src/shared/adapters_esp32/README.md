@@ -34,5 +34,6 @@ The only code that touches ESP32 hardware, WiFi and libraries. Pins and channels
 
 - AP + STA: the board keeps trying the router while the setup WiFi is on.
 - Captive portal probes from phones and computers are redirected so the page opens by itself. Scanning does not block.
+- The ESP32 cannot scan while it is joining a network. If the board is not connected, it stops joining for the few seconds a scan takes, then joins again.
 - Only requests that arrive through the setup WiFi are served: the destination must be the AP address, the sender must be inside the AP subnet, and a POST `Origin` must be the board's own page. Otherwise the answer is 403. The server also listens on the home network, where a stranger or a malicious web page must not change settings.
 - The "connecting" page polls `/status` every second.

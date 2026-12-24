@@ -32,5 +32,6 @@ Mã duy nhất đụng tới phần cứng ESP32, WiFi và thư viện. Chân v�
 
 - AP + STA: vẫn thử nối router trong lúc phát WiFi cấu hình.
 - Các địa chỉ điện thoại, máy tính dùng để dò internet được chuyển hướng để trang tự mở. Quét WiFi không chặn.
+- ESP32 không quét được khi đang nối dở. Nếu chưa vào được mạng, bo mạch ngừng nối trong vài giây quét rồi nối lại.
 - Chỉ phục vụ yêu cầu đến qua WiFi cấu hình: đích phải là địa chỉ AP, người gửi phải nằm trong dải mạng AP, `Origin` của POST phải là trang của board, không thì trả 403. Máy chủ cũng nghe trên WiFi nhà, nơi người lạ hay trang web độc không được đổi cấu hình.
 - Trang "Đang nối" hỏi `/status` mỗi giây.

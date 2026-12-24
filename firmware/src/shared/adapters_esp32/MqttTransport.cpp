@@ -30,7 +30,12 @@ MqttTransport::MqttTransport(MqttConfig config)
             apply_.start(millis());
             policy_.markSaved(millis());
           },
-          [this] { return apply_.state(); }),
+          [this] { return apply_.state(); },
+          [this] {
+            if (!setup::hasNetConfig(netCfg_)) return;
+            startWifi();
+            lastRecoverMs_ = millis();
+          }),
       mqtt_(plain_) {
   netCfg_ = defaultNetConfig(config_);
   secure_.setCACert(kBrokerCa);
@@ -147,10 +152,11 @@ void MqttTransport::updatePortal(unsigned long nowMs, bool wifiUp) {
 }
 
 void MqttTransport::loop() {
-  const unsigned long nowMs = millis();
   const bool wifiUp = WiFi.status() == WL_CONNECTED;
-  updatePortal(nowMs, wifiUp);
+  updatePortal(millis(), wifiUp);
+  if (portal_.holdsStation()) return;
   if (!setup::hasNetConfig(netCfg_)) return;
+  const unsigned long nowMs = millis();
   if (wifiUp && mqtt_.connected()) {
     lastOkMs_ = nowMs;
     backoffMs_ = 1000;

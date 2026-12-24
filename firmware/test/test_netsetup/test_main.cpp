@@ -304,6 +304,15 @@ void test_page_shows_error_scanning_and_no_wifi() {
   TEST_ASSERT_TRUE(has(renderSetupPage(d), "Không thấy mạng nào"));
 }
 
+void test_page_tells_a_failed_scan_from_no_network() {
+  SetupPageData d;
+  d.scanFailed = true;
+  const std::string failed = renderSetupPage(d);
+  TEST_ASSERT_TRUE(has(failed, "Không quét được mạng"));
+  TEST_ASSERT_FALSE(has(failed, "Không thấy mạng nào"));
+  TEST_ASSERT_TRUE(has(failed, "Quét lại"));
+}
+
 void test_apply_page_polls_result_and_escapes() {
   std::string html = renderApplyPage("<guard>");
   TEST_ASSERT_TRUE(has(html, "Đang nối WiFi và broker"));
@@ -531,6 +540,7 @@ int main() {
   RUN_TEST(test_page_reloads_while_scanning);
   RUN_TEST(test_page_escapes_dangerous_text);
   RUN_TEST(test_page_shows_error_scanning_and_no_wifi);
+  RUN_TEST(test_page_tells_a_failed_scan_from_no_network);
   RUN_TEST(test_apply_page_polls_result_and_escapes);
   RUN_TEST(test_page_fills_every_placeholder);
   RUN_TEST(test_ssid_like_placeholder_is_shown_literally);

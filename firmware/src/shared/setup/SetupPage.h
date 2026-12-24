@@ -17,6 +17,7 @@ struct SetupPageData {
   NetConfig form;
   std::vector<ScannedNetwork> networks;
   bool scanning = false;
+  bool scanFailed = false;
   std::string error;
 };
 
