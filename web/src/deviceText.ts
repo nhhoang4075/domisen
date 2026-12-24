@@ -23,10 +23,9 @@ export function stateText(device: DeviceInfo, state: Record<string, unknown> | u
       return positionLabel(String(state.position));
     case "climate":
       return `${state.temp ?? "?"}°C, ${state.humidity ?? "?"}%`;
-    case "gas": {
-      const level = typeof state.ppm_raw === "number" ? ` (${state.ppm_raw})` : "";
-      return `${state.alarm === true ? "CÓ GAS" : "bình thường"}${level}`;
-    }
+    case "gas":
+      if (typeof state.ppm_raw !== "number") return "đang khởi động";
+      return `${state.alarm === true ? "CÓ GAS" : "bình thường"} (${state.ppm_raw})`;
     case "light-sensor":
       return state.dark === true ? "trời tối" : "trời sáng";
     case "binary": {

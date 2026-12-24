@@ -125,10 +125,11 @@ function parts(device: DeviceInfo, state: Record<string, unknown>, ui: { editing
         </span>,
       );
     case "gas":
+      if (typeof state.ppm_raw !== "number") return only(<span className="muted">Đang khởi động</span>);
       return only(
         <>
           <span className="v">
-            {typeof state.ppm_raw === "number" ? state.ppm_raw : "lỗi cảm biến"}
+            {state.ppm_raw}
             {state.alarm !== true && <small>bình thường</small>}
           </span>
           {state.alarm === true && <span className="tag bad">Có gas</span>}
