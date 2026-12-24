@@ -57,8 +57,8 @@ static adapters::esp32::Esp32DigitalOut exhaustFanRelay(32, kExhaustFanActiveLow
 static services::SwitchDevice alarmDevice("house/alarm", alarmOutput);
 static services::SwitchDevice exhaustFan("kitchen/exhaust-fan", exhaustFanRelay);
 
-static const int kGasAlarmOnRaw = 1200;
-static const int kGasAlarmOffRaw = 1000;
+static const int kGasAlarmOnRaw = 1250;
+static const int kGasAlarmOffRaw = 1100;
 static const uint32_t kGasWarmupMs = 60000;
 static const uint32_t kGasSampleMs = 1000;
 static const uint32_t kGasPublishMs = 5000;

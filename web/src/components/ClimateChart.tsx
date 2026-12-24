@@ -14,8 +14,8 @@ const RANGES = [
 
 const REFRESH_SECONDS = 30;
 
-export const GAS_ALARM_ON = 1200;
-export const GAS_ALARM_OFF = 1000;
+export const GAS_ALARM_ON = 1250;
+export const GAS_ALARM_OFF = 1100;
 
 export const RAIN_WET_BELOW = 3300;
 export const RAIN_DRY_FROM = 3800;
