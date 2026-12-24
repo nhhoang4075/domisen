@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToString } from "react-dom/server";
 import { DeviceCard } from "../src/components/DeviceCard.tsx";
+import { stateText } from "../src/deviceText.ts";
 import { DEVICES } from "../src/shared.ts";
 
 const SAMPLE: Record<string, Record<string, unknown>> = {
@@ -28,6 +29,15 @@ describe("device tile", () => {
     expect(renderToString(<DeviceCard device={climate} snapshot={{ state: SAMPLE.climate!, at: "t" }} online />)).toContain("lỗi cảm biến");
     const gas = DEVICES.find((d) => d.id === "kitchen/gas")!;
     expect(renderToString(<DeviceCard device={gas} snapshot={{ state: SAMPLE.gas!, at: "t" }} online />)).toContain("Có gas");
+  });
+
+  test("a warming gas sensor says it is starting up, without calling it normal", () => {
+    const gas = DEVICES.find((d) => d.id === "kitchen/gas")!;
+    const state = { ppm_raw: null, alarm: false };
+    const html = renderToString(<DeviceCard device={gas} snapshot={{ state, at: "t" }} online />);
+    expect(html).toContain("Đang khởi động");
+    expect(html).not.toContain("bình thường");
+    expect(stateText(gas, state)).toBe("đang khởi động");
   });
 });
 
