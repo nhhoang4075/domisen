@@ -76,6 +76,8 @@ std::string renderSetupPage(const SetupPageData& d) {
     networks = "<div class=\"nets\" aria-busy=\"true\">";
     for (int i = 0; i < 6; ++i) networks += "<div class=\"sk\"></div>";
     networks += "</div>";
+  } else if (d.scanFailed) {
+    networks = "<p class=\"hint\">Không quét được mạng, bấm Quét lại hoặc nhập tên tay.</p>";
   } else if (unique.empty()) {
     networks = "<p class=\"hint\">Không thấy mạng nào, nhập tên tay.</p>";
   } else {

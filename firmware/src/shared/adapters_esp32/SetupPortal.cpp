@@ -6,15 +6,17 @@
 namespace domisen::adapters::esp32 {
 
 static const uint16_t kDnsPort = 53;
+static const uint32_t kStationStopMs = 100;
 
 SetupPortal::SetupPortal(std::string nodeName, std::string apPass, setup::NetConfigStore& store, CurrentConfig current,
-                         Saved onSaved, Status status)
+                         Saved onSaved, Status status, Rejoin rejoin)
     : nodeName_(std::move(nodeName)),
       apPass_(std::move(apPass)),
       store_(store),
       current_(std::move(current)),
       onSaved_(std::move(onSaved)),
-      status_(std::move(status)) {}
+      status_(std::move(status)),
+      rejoin_(std::move(rejoin)) {}
 
 void SetupPortal::start() {
   if (running_) return;
@@ -22,7 +24,7 @@ void SetupPortal::start() {
   const std::string ssid = "Domisen-" + nodeName_;
   const bool secured = apPass_.size() >= 8;
   WiFi.softAP(ssid.c_str(), secured ? apPass_.c_str() : nullptr);
-  WiFi.scanNetworks(true);
+  startScan();
 
   dns_ = std::make_unique<DNSServer>();
   dns_->start(kDnsPort, "*", WiFi.softAPIP());
@@ -49,6 +51,10 @@ void SetupPortal::stop() {
   WiFi.softAPdisconnect(true);
   WiFi.mode(WIFI_STA);
   running_ = false;
+  if (holdingStation_) {
+    releaseStation();
+    rejoin_();
+  }
   Serial.println("[domisen] setup access point closed");
 }
 
@@ -56,6 +62,26 @@ void SetupPortal::loop() {
   if (!running_) return;
   dns_->processNextRequest();
   server_->handleClient();
+  if (holdingStation_ && WiFi.scanComplete() != WIFI_SCAN_RUNNING) {
+    releaseStation();
+    rejoin_();
+  }
+}
+
+void SetupPortal::startScan() {
+  if (WiFi.status() != WL_CONNECTED) {
+    holdingStation_ = true;
+    WiFi.setAutoReconnect(false);
+    WiFi.disconnect();
+    delay(kStationStopMs);
+  }
+  WiFi.scanDelete();
+  WiFi.scanNetworks(true);
+}
+
+void SetupPortal::releaseStation() {
+  holdingStation_ = false;
+  WiFi.setAutoReconnect(true);
 }
 
 bool SetupPortal::allowed() {
@@ -88,7 +114,9 @@ void SetupPortal::sendPage(const setup::NetConfig& form, const std::string& erro
   const int found = WiFi.scanComplete();
   if (found == WIFI_SCAN_RUNNING) {
     data.scanning = true;
-  } else if (found >= 0) {
+  } else if (found == WIFI_SCAN_FAILED) {
+    data.scanFailed = true;
+  } else {
     for (int i = 0; i < found; ++i) {
       data.networks.push_back({WiFi.SSID(i).c_str(), WiFi.RSSI(i), WiFi.encryptionType(i) != WIFI_AUTH_OPEN});
     }
@@ -110,8 +138,7 @@ void SetupPortal::handleStatus() {
 }
 
 void SetupPortal::handleScan() {
-  WiFi.scanDelete();
-  WiFi.scanNetworks(true);
+  startScan();
   server_->sendHeader("Location", "/", true);
   server_->send(302, "text/plain", "");
 }
@@ -146,6 +173,7 @@ void SetupPortal::handleSave() {
   }
   server_->sendHeader("Cache-Control", "no-store");
   server_->send(200, "text/html; charset=utf-8", setup::renderApplyPage(nodeName_).c_str());
+  releaseStation();
   onSaved_(merged);
 }
 

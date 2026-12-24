@@ -16,16 +16,20 @@ class SetupPortal {
   using CurrentConfig = std::function<setup::NetConfig()>;
   using Saved = std::function<void(const setup::NetConfig&)>;
   using Status = std::function<setup::ApplyState()>;
+  using Rejoin = std::function<void()>;
 
   SetupPortal(std::string nodeName, std::string apPass, setup::NetConfigStore& store, CurrentConfig current, Saved onSaved,
-              Status status);
+              Status status, Rejoin rejoin);
 
   void start();
   void stop();
   bool running() const { return running_; }
   void loop();
+  bool holdsStation() const { return holdingStation_; }
 
  private:
+  void startScan();
+  void releaseStation();
   void handleRoot();
   void handleScan();
   void handleSave();
@@ -41,9 +45,11 @@ class SetupPortal {
   CurrentConfig current_;
   Saved onSaved_;
   Status status_;
+  Rejoin rejoin_;
   std::unique_ptr<WebServer> server_;
   std::unique_ptr<DNSServer> dns_;
   bool running_ = false;
+  bool holdingStation_ = false;
 };
 
 }
