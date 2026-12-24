@@ -245,7 +245,7 @@ export function RuleDialog(props: Editing & { fields: FieldDevice[]; onSave: (ru
           <button type="button" className="btn ghost" onClick={props.onClose}>
             Huỷ
           </button>
-          <button className="btn ink">{kind === "schedule" && !editingSaved ? "Hẹn giờ" : "Lưu luật"}</button>
+          <button className="btn ink">{kind === "schedule" && !editingSaved ? "Hẹn giờ" : "Lưu"}</button>
         </div>
       </form>
     </Modal>
