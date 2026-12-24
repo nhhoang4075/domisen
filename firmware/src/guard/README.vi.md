@@ -28,7 +28,7 @@ Chủ dự án chọn ngày 08/11/2026 từ số đo thật (mỗi giá trị l�
 | Bật lửa đang cháy trước cảm biến | 60 đến 90 |
 | Gas từ bật lửa bóp van không châm | 1485, 942, 530, 421, rồi dưới 50 sau khoảng 30 giây |
 
-Ngưỡng (bật 1200, tắt 1000) nằm trong vùng ADC đo chính xác (150 đến 3100 mV tại chân) và cao hơn không khí sạch khoảng 40 lần. Muốn nhạy hơn thì hạ, muốn ít báo giả hơn thì nâng. `kGasAlarmOffRaw` phải nhỏ hơn `kGasAlarmOnRaw`.
+Ngưỡng (bật 1250, tắt 1100) nằm trong vùng ADC đo chính xác (150 đến 3100 mV tại chân) và cao hơn không khí sạch khoảng 40 lần. Muốn nhạy hơn thì hạ, muốn ít báo giả hơn thì nâng. `kGasAlarmOffRaw` phải nhỏ hơn `kGasAlarmOnRaw`.
 
 ## An toàn
 

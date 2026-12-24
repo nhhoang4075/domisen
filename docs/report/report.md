@@ -235,7 +235,7 @@ Viết bằng C++ trên PlatformIO (khung Arduino). Mã nguồn ở `firmware/sr
 Một số điểm kỹ thuật:
 
 - **Báo gas có ngưỡng trễ.** MQ-2 đọc trung bình 8 mẫu mỗi giây, gửi số đo 5 giây một lần, chờ 60 giây cho sợi đốt nóng.
-  Báo động khi giá trị thô vượt 1200 và chỉ tắt khi xuống dưới 1000, để giá trị dao động quanh ngưỡng không làm còi nhấp nháy.
+  Báo động khi giá trị thô vượt 1250 và chỉ tắt khi xuống dưới 1100, để giá trị dao động quanh ngưỡng không làm còi nhấp nháy.
   Ngưỡng chọn sau khi đo: không khí sạch khoảng 0 đến 30; xả gas bật lửa (không châm) lên tới khoảng 1485.
 - **Ánh sáng** cũng dùng hai ngưỡng như vậy.
 - **Lõi thuần được kiểm tra hai lần:** môi trường `native` không có `Arduino.h` nên lõi lỡ dính phần cứng sẽ biên dịch lỗi,

@@ -30,7 +30,7 @@ Chosen by the project owner on 8 November 2026 from measured values (one state m
 | Lit lighter in front of the sensor | 60 to 90 |
 | Unlit gas from a lighter | 1485, 942, 530, 421, then below 50 after about 30 s |
 
-The thresholds (on 1200, off 1000) sit inside the accurate ADC range (150 to 3100 mV at the pin) and about 40 times above clean air. Lower them for more sensitivity, raise them for fewer false alarms. `kGasAlarmOffRaw` must stay below `kGasAlarmOnRaw`.
+The thresholds (on 1250, off 1100) sit inside the accurate ADC range (150 to 3100 mV at the pin) and about 40 times above clean air. Lower them for more sensitivity, raise them for fewer false alarms. `kGasAlarmOffRaw` must stay below `kGasAlarmOnRaw`.
 
 ## Safety
 
