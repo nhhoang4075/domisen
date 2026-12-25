@@ -25,6 +25,13 @@ describe("happening panel", () => {
     expect(summaryLine({ ...calm, alerts: [alert("warning", "Cửa sổ mở")] })).toEqual({ tone: "warning", text: "Cửa sổ mở", since: "t" });
   });
 
+  test("a board that stays down gets a short line on the map, so it fits beside the chips", () => {
+    const long = "Board comfort mất kết nối hơn 5 phút. Kiểm tra nguồn và WiFi của board.";
+    const alert = { id: "node:comfort", severity: "alarm", message: long, since: "t" } as HouseView["alerts"][number];
+    const down = { ...calm, nodes: { guard: online }, alerts: [alert] };
+    expect(summaryLine(down)).toEqual({ tone: "alarm", text: "Bo mạch tiện nghi mất kết nối", since: "t" });
+  });
+
   test("shows only the latest log rows with a link to the log tab", () => {
     const events = [6, 5, 4, 3, 2, 1].map((id) => event(id));
     const html = renderToString(<Happening view={{ ...calm, events }} />);
