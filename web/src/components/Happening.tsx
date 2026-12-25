@@ -22,10 +22,11 @@ export interface Summary {
 }
 
 export function summaryLine(view: HouseView): Summary {
-  const alarm = view.alerts.find((a) => a.severity === "alarm");
-  if (alarm) return { tone: "alarm", text: alarm.message, since: alarm.since };
   const offline = BOARDS.filter((b) => !boardOnline(view, b.id));
-  if (offline.length > 0) return { tone: "warning", text: `Bo mạch ${offline.map((b) => b.label.toLowerCase()).join(", ")} mất kết nối` };
+  const lost = offline.length > 0 ? `Bo mạch ${offline.map((b) => b.label.toLowerCase()).join(", ")} mất kết nối` : "";
+  const alarm = view.alerts.find((a) => a.severity === "alarm");
+  if (alarm) return { tone: "alarm", text: (alarm.id.startsWith("node:") && lost) || alarm.message, since: alarm.since };
+  if (lost) return { tone: "warning", text: lost };
   const warning = view.alerts[0];
   if (warning) return { tone: "warning", text: warning.message, since: warning.since };
   return { tone: "good", text: "Mọi thứ bình thường" };

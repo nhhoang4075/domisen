@@ -142,6 +142,21 @@ describe("door cards", () => {
     await flush();
     expect(cmds("entrance/display")).toEqual([{ text: "Thẻ không\nhợp lệ" }, { text: "Vắng nhà" }]);
   });
+
+  test("unknown card twice within 5 seconds: the screen still goes back to the earlier text", async () => {
+    const { send, cmds, clock } = await setupModes("away");
+    await send("entrance/display", { text: "Vắng nhà" });
+    await send("entrance/card-reader", { uid: "DEADBEEF" });
+    await send("entrance/display", { text: "Thẻ không\nhợp lệ" });
+    clock.advance(2_000);
+    await send("entrance/card-reader", { uid: "DEADBEEF" });
+    clock.advance(3_000);
+    await flush();
+    expect(cmds("entrance/display").at(-1)).toEqual({ text: "Thẻ không\nhợp lệ" });
+    clock.advance(2_000);
+    await flush();
+    expect(cmds("entrance/display").at(-1)).toEqual({ text: "Vắng nhà" });
+  });
 });
 
 describe("away alarm", () => {
