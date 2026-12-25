@@ -53,7 +53,7 @@ export class HomeModes implements Automation {
   private mode: Mode = DEFAULT_MODE;
   private armedAt: number | undefined;
   private cancelDoorClose: (() => void) | undefined;
-  private cancelDisplayRestore: (() => void) | undefined;
+  private displayRestore: { text: string; cancel: () => void } | undefined;
   private lastUnknownCard: { uid: string; at: string } | undefined;
 
   constructor(private readonly deps: HomeModesDeps) {}
@@ -120,8 +120,8 @@ export class HomeModes implements Automation {
       this.cancelDoorClose = undefined;
     }
     if (deviceId === DISPLAY && source !== "security") {
-      this.cancelDisplayRestore?.();
-      this.cancelDisplayRestore = undefined;
+      this.displayRestore?.cancel();
+      this.displayRestore = undefined;
     }
   }
 
@@ -179,16 +179,18 @@ export class HomeModes implements Automation {
 
   private async showBriefly(text: string): Promise<void> {
     const domisen = this.deps.domisen;
-    const before = domisen.house.device(DISPLAY)?.text;
+    const current = domisen.house.device(DISPLAY)?.text;
+    const before = this.displayRestore?.text ?? (typeof current === "string" ? current : "");
     const result = await domisen.sendCommand(DISPLAY, { text }, "security", "thẻ lạ");
     if (!result.ok) return;
-    this.cancelDisplayRestore?.();
-    this.cancelDisplayRestore = this.deps.timers.after(INVALID_CARD_SECONDS * 1000, () => {
-      this.cancelDisplayRestore = undefined;
+    this.displayRestore?.cancel();
+    const cancel = this.deps.timers.after(INVALID_CARD_SECONDS * 1000, () => {
+      this.displayRestore = undefined;
       domisen
-        .sendCommand(DISPLAY, { text: typeof before === "string" ? before : "" }, "security", "trả lại chữ cũ")
+        .sendCommand(DISPLAY, { text: before }, "security", "trả lại chữ cũ")
         .catch((e) => this.deps.log.error("Could not restore the display text", e));
     });
+    this.displayRestore = { text: before, cancel };
   }
 
   private async arm(): Promise<void> {
