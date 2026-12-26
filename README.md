@@ -2,7 +2,7 @@
 
 [Tiếng Việt](README.vi.md)
 
-A smart home model built on two ESP32 boards. The boards send sensor data and receive commands over MQTT; a server stores the data and pushes it to a web dashboard.
+A smart home model built on two ESP32 boards. The boards send sensor data and receive commands over MQTT; a server stores the data, runs automations and serves the web app.
 
 <p align="center">
   <img src="docs/screenshots/overview.png" width="100%" alt="The Domisen web app on a computer and on two phones: home floor plan, living room devices and automation rules">
@@ -12,84 +12,24 @@ A smart home model built on two ESP32 boards. The boards send sensor data and re
   <img src="docs/images/system.svg" width="100%" alt="Two ESP32 boards, an MQTT broker, the server with PostgreSQL and the web app">
 </p>
 
-Full diagram, the path of commands and alerts, and how to run everything: [`docs/system.md`](docs/system.md). Demo preparation and script: [`docs/demo.md`](docs/demo.md). The documents in `docs/` are in Vietnamese.
+## Features
+
+- Control lights, fan, door and clothesline from the web, by home mode or by voice.
+- Monitor temperature, humidity, light, rain and gas, with charts and an event log.
+- Gas safety handled on the board, intrusion detection while away, push notifications.
+- Built-in automations, user-defined rules and schedules.
+
+## Layout
 
 | Folder | Content |
 | --- | --- |
-| `firmware/` | PlatformIO, boards `guard` and `comfort`. Core and adapters, see [`docs/architecture.md`](docs/architecture.md). |
-| `.railway/` | Cloud deployment on Railway, see [`.railway/README.md`](.railway/README.md). |
-| `broker/` | Mosquitto configuration with a password, see [`broker/README.md`](broker/README.md). |
-| `server/` | Bun + PostgreSQL: MQTT in, readings and log, API and WebSocket, see [`server/README.md`](server/README.md). |
-| `web/` | React dashboard served by the server at <http://localhost:3000>, see [`web/README.md`](web/README.md). |
-| `design/` | Logo sources. |
-| `docs/` | GPIO table, MQTT contract, firmware architecture, system overview, server, demo, plan. Open `docs/code-walkthrough.html` in a browser for an illustrated explanation of the code. |
+| `firmware/` | Programs for the `guard` and `comfort` boards (C++, PlatformIO) |
+| `server/` | Server (Bun, TypeScript, PostgreSQL) |
+| `web/` | Web app (React) |
+| `broker/` | Mosquitto configuration |
+| `.railway/` | Deployment on Railway |
+| `docs/` | Documentation, in Vietnamese |
 
-## Board names
+## Getting started
 
-The two ESP32 boards are identical, so they are named by role. Older documents (plan, model building guide) call them A and B.
-
-| Name | Older name | Role |
-| --- | --- | --- |
-| `guard` | ESP32 A | Door, kitchen, security: door servo, RC522, MC-38, MQ-2, buzzer, OLED, exhaust fan. |
-| `comfort` | ESP32 B | Comfort: lights, fan, DHT22, light sensor, rain sensor, clothesline, touch button. |
-
-The name is used for the PlatformIO environment, the folder `firmware/src/<name>/`, the MQTT client id, the WiFi hostname (`domisen-guard`) and the topic `domisen/node/<name>/status`. Label each board.
-
-## Setup
-
-**macOS**
-
-```bash
-brew install mosquitto platformio
-brew install --cask mqttx
-```
-
-**Windows**
-
-1. Install [VS Code](https://code.visualstudio.com/) and the **PlatformIO IDE** extension (it downloads Python and the toolchain).
-2. If no COM port shows up in Device Manager, install the CH340 or CP2102 USB driver, depending on the chip on the board.
-3. Install [MQTTX](https://mqttx.app/).
-
-### Watching and sending messages
-
-MQTTX is a graphical MQTT client for reading and sending messages by hand. It is not the broker. Connect with host `localhost` (other machines use the broker machine's IP), port `1883`, username `domisen`, the password set by whoever runs the broker, SSL off. **Do not use the public `broker.emqx.io` that MQTTX pre-fills.** Subscribe to `domisen/#`, and keep Retain off when sending commands.
-
-Without a GUI:
-
-```bash
-mosquitto_sub -h localhost -u domisen -P 'PASSWORD' -t 'domisen/#' -v
-```
-
-### Broker
-
-The team shares **one broker** running on one machine, and the firmware points at its IP. See [`broker/`](broker/README.md). The broker listens on the whole network with a password, so run it only on a trusted network. School WiFi usually blocks device to device traffic.
-
-## Firmware
-
-```bash
-cd firmware
-cp include/domisen_config.example.h include/domisen_config.h   # Windows: copy include\domisen_config.example.h include\domisen_config.h
-```
-
-Fill in the WiFi settings and the broker IP in `include/domisen_config.h`, then flash:
-
-```bash
-pio run -e guard -t upload
-pio device monitor
-```
-
-Use `-e comfort` for the other board. Tests need no board: `pio test -e native`.
-
-## Editor
-
-Zed on macOS reports `'Arduino.h' file not found` until clangd knows the ESP32 library paths; the build itself is fine. Run `firmware/tools/setup-editor.sh` once and reopen the file.
-
-VS Code: open the `domisen` folder itself. `.vscode/settings.json` points IntelliSense at `firmware/compile_commands.json`, generated by the same script. Not needed with the PlatformIO IDE extension.
-
-## Working rules
-
-Full rules (architecture, conventions, branches, PRs, review) are in [`AGENTS.md`](AGENTS.md). In short:
-
-- GPIO pins are in `docs/gpio.md`, topics in `docs/mqtt-topics.md`. Change the document first.
-- `firmware/include/domisen_config.h` holds WiFi settings and passwords. **Never commit it.**
-- Library versions are pinned in `platformio.ini`; do not bump them on your own.
+See [`docs/setup.md`](docs/setup.md). All documents: [`docs/README.md`](docs/README.md). Working rules: [`AGENTS.md`](AGENTS.md).

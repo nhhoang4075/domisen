@@ -16,7 +16,7 @@ Khi chạy `bun run dev` trong `server/`, sửa file trong `web/src` thì trang 
 
 | Thẻ (địa chỉ) | Có gì |
 |---|---|
-| Nhà (`/`) | Mặt bằng nhà bấm được (vị trí theo bản vẽ trong `docs/plan`), bấm phòng để xem và điều khiển thiết bị của phòng, "Gần đây", ai vừa về lúc nào (từ lần quẹt thẻ gần nhất), nhiệt độ, độ ẩm |
+| Nhà (`/`) | Mặt bằng nhà bấm được, bấm phòng để xem và điều khiển thiết bị của phòng, "Gần đây", ai vừa về lúc nào (từ lần quẹt thẻ gần nhất), nhiệt độ, độ ẩm |
 | Biểu đồ (`/charts`) | Nhiệt độ, độ ẩm, khí gas (kèm vạch báo động 1250 và ngừng báo 1100, "mức nền"), ánh sáng và mưa (kèm vạch ướt dưới 3300, khô từ 3800); 1 giờ, 6 giờ, 24 giờ, 7 ngày; rê chuột xem số |
 | Tự động (`/automation`) | Luật có sẵn của server (bật tắt, ngưỡng) và luật tự tạo "Nếu ... thì ...", hẹn giờ, luật mẫu |
 | Nhật ký (`/log`) | Lệnh, cảnh báo, chế độ, quẹt thẻ, luật chạy; chia theo ngày, lọc, xem trang cũ hơn, xuất CSV |

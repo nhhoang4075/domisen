@@ -4,12 +4,11 @@ Domisen is a smart home model: two ESP32 boards (`guard` and `comfort`) talk to 
 
 ## Read first
 
-1. `README.md`: setup, running the broker, flashing.
+1. `README.md` and `docs/setup.md`: overview, setup, running the broker, flashing.
 2. `docs/architecture.md`: **the architecture rules, mandatory**. Pure core, devices know nothing about hardware.
 3. `docs/mqtt-topics.md`: topic names and payloads of every device. This is the contract.
 4. `docs/gpio.md`: GPIO pins and wiring.
-5. `docs/code-walkthrough.html`: illustrated explanation of the code and components (open in a browser).
-6. `docs/server.md`: server behaviour, API, WebSocket and tables. For server work treat it like `docs/architecture.md`.
+5. `docs/server.md`: server behaviour, API, WebSocket and tables. For server work treat it like `docs/architecture.md`.
 
 The documents in `docs/` are written in Vietnamese.
 

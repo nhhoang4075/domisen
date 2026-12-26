@@ -22,7 +22,7 @@ Logic lives in plain functions so it can be tested without a DOM; components onl
 | `chart.ts`, `csv.ts`, `boards.ts`, `deviceText.ts`, `look.ts` | Chart maths, CSV, board and device wording, device appearance. |
 | `viewport.ts` | Puts the fixed bars back after the iPhone keyboard closes. |
 | `numberInput.ts` | Number field logic. |
-| `layout.ts` | Rooms and device positions, in the `45 55 470 322` view box of the plan in `docs/plan/plan.html`. |
+| `layout.ts` | Rooms and device positions, in the `45 55 470 322` view box of the floor plan. |
 | `theme.ts`, `font.ts`, `motion.ts` | Theme, font and reduced motion, remembered per browser. |
 | `pwa.ts`, `push.ts` | Service worker registration and Web Push. |
 | `ui.tsx`, `tip.tsx`, `icons.tsx`, `logo.tsx`, `notify.ts`, `styles.css` | Shared pieces. The logo source is `design/logo/mark.svg`; the door icons follow Lucide (ISC). |
