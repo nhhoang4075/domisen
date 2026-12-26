@@ -45,7 +45,7 @@ bun run start      # hoặc bun run dev: tự chạy lại khi sửa code
 ```
 
 Lần đầu server tự tạo bảng. Thấy `Server running at http://localhost:3000/` và `Connected to broker ...` là xong.
-Mở <http://localhost:3000> để dùng dashboard (thư mục `web/`). Cài lên điện thoại như một app: [`web/README.md`](../web/README.md#cài-lên-điện-thoại).
+Mở <http://localhost:3000> để dùng dashboard (thư mục `web/`). Cài lên điện thoại như một app: [`web/README.md`](../web/README.vi.md#cài-lên-điện-thoại).
 Thử nhanh: `curl http://localhost:3000/api/state`, hoặc gửi lệnh:
 
 ```bash

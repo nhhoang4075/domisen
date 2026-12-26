@@ -22,7 +22,7 @@ Logic nằm trong hàm thuần để test không cần DOM; thành phần chỉ 
 | `chart.ts`, `csv.ts`, `boards.ts`, `deviceText.ts`, `look.ts` | Tính biểu đồ, CSV, câu chữ board và thiết bị, vẻ ngoài thiết bị. |
 | `viewport.ts` | Trả các thanh cố định về chỗ cũ sau khi bàn phím iPhone đóng. |
 | `numberInput.ts` | Logic ô nhập số. |
-| `layout.ts` | Phòng và vị trí thiết bị, theo khung `45 55 470 322` của bản vẽ `docs/plan/plan.html`. |
+| `layout.ts` | Phòng và vị trí thiết bị, theo khung `45 55 470 322` của mặt bằng nhà. |
 | `theme.ts`, `font.ts`, `motion.ts` | Giao diện, kiểu chữ và giảm chuyển động, nhớ theo trình duyệt. |
 | `pwa.ts`, `push.ts` | Đăng ký service worker và Web Push. |
 | `ui.tsx`, `tip.tsx`, `icons.tsx`, `logo.tsx`, `notify.ts`, `styles.css` | Phần dùng chung. Bản vẽ gốc của logo: `design/logo/mark.svg`; hai icon cửa theo mẫu của Lucide (ISC). |
